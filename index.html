@@ -18,7 +18,7 @@
   a.journey:hover, a.journey:focus { transform:translateY(-3px); }
   .journey h2 { margin:0; font-family:"Iowan Old Style",Palatino,Georgia,serif; font-weight:400; font-size:clamp(26px,3.6vw,46px); }
   .journey p { margin:.3em 0 .9em; font-size:clamp(15px,1.8vw,20px); opacity:.9; }
-  .strip { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; } .strip div { aspect-ratio:1; border:5px solid #c7a24c; background:#111 center/cover; position:relative; box-shadow:0 6px 14px rgba(0,0,0,.4); }
+  .strip { display:grid; grid-template-columns:repeat(var(--n, 4), 1fr); gap:8px; } .strip div { aspect-ratio:1; border:5px solid #c7a24c; background:#111 center/cover; position:relative; box-shadow:0 6px 14px rgba(0,0,0,.4); }
   .strip div span { position:absolute; left:0; right:0; bottom:0; background:rgba(0,0,0,.6); font-size:clamp(11px,1.2vw,15px); padding:2px 0; text-align:center; } .strip div.done::after { content:"✓"; position:absolute; top:-10px; right:-10px; width:26px; height:26px; line-height:26px; border-radius:50%; background:var(--gold); color:var(--ink); font-weight:800; text-align:center; }
   .play { display:inline-block; margin-top:1em; background:linear-gradient(#ffe08a, #ffd166); color:var(--ink); font-weight:800; font-size:clamp(18px,2.3vw,26px); border-radius:999px; padding:.5em 1.4em; box-shadow:0 8px 18px rgba(0,0,0,.35), inset 0 -3px 0 rgba(0,0,0,.15); }
   .mine { margin-top:.8em; font-size:clamp(14px,1.6vw,18px); } .mine b { color:var(--gold); font-size:1.35em; }
@@ -43,7 +43,7 @@
   <div class="hero">
     <a class="journey" href="/painting-rooms/">
       <h2>🖼️ Painting Rooms</h2>
-      <p>One journey through six hundred years. Run through Florence, Rome, Delft and a Norwegian summer night, step into the paintings, collect the coins, beat your best.</p>
+      <p>One journey through six hundred years. Run through Florence, Rome and Delft, catch a train in the rain, race your sisters on a Norwegian summer night, step into the paintings, collect the coins, beat your best.</p>
       <div class="strip" id="strip"></div>
       <div class="mine" id="mine"></div>
       <span class="play" id="play">Start the journey ▶</span>
@@ -85,6 +85,7 @@
   import { allScores, getName, setName } from '/painting-rooms/common/board.js';
   // her own progress on the journey, from this device
   const mineAll = loadScores(), strip = document.getElementById('strip'); let pts = 0, found = 0, of = 0, done = 0;
+  strip.style.setProperty('--n', LEVELS.length);
   for (const l of LEVELS) { const r = mineAll[l.key], d = document.createElement('div'), s = document.createElement('span'); d.style.backgroundImage = `url(/painting-rooms/${l.img})`; s.textContent = `${l.place} ${l.year}`; d.append(s); of += l.paintings;
     if (r && r.runs) { d.className = 'done'; pts += r.best; found += Math.min(l.paintings, r.paintings || 0); done++; } strip.append(d); }
   document.getElementById('mine').innerHTML = done ? `You: <b>${pts}</b> points · <b>${found}</b> of ${of} paintings · <b>${done}</b> of ${LEVELS.length} ages` : `${of} paintings to find across ${LEVELS.length} ages`;
