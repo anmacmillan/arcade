@@ -4,56 +4,75 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Manon &amp; Margot's Arcade</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root { --paper:#fff8ea; --ink:#1d2030; --gold:#ffd166; }
+  :root { --paper:#fff8ea; --ink:#1d2030; --gold:#ffd166; font-size:clamp(15px, 1.12vw, 34px); }      /* everything is in rem, so the page fills a big screen as well as an iPad */
   * { box-sizing:border-box; }
-  body { margin:0; min-height:100vh; color:var(--paper); font-family:"Avenir Next","Trebuchet MS","Segoe UI",system-ui,sans-serif; text-align:center; padding:clamp(18px,3vw,44px) clamp(14px,3vw,40px) 60px;
-    background:radial-gradient(900px 500px at 15% 0%, rgba(255,126,182,.35), transparent 60%), radial-gradient(900px 520px at 85% 5%, rgba(111,168,220,.35), transparent 60%), linear-gradient(160deg, #2b1d52, #1a2b55 55%, #12324a); }
+  body { margin:0; min-height:100vh; color:var(--paper); font-family:Fredoka,"Avenir Next","Trebuchet MS",system-ui,sans-serif; font-weight:500; text-align:center; padding:1.6rem 2.2vw 4rem; overflow-x:hidden;
+    background:radial-gradient(60vw 34vw at 12% 0%, rgba(255,126,182,.42), transparent 62%), radial-gradient(60vw 36vw at 88% 4%, rgba(111,168,220,.42), transparent 62%), radial-gradient(70vw 40vw at 50% 105%, rgba(143,227,208,.25), transparent 60%), linear-gradient(160deg, #2b1d52, #1a2b55 55%, #12324a); }
   a { color:inherit; text-decoration:none; }
-  h1 { margin:0; font-size:clamp(34px,6.4vw,76px); font-weight:800; letter-spacing:-.01em; background:linear-gradient(90deg, #ff9ecb, #ffd166, #8fe3d0, #9db8ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
-  .sub { margin:.3em 0 1.3em; font-size:clamp(16px,2.2vw,24px); opacity:.9; }
-  .wrap { max-width:1280px; margin:0 auto; }
-  .hero { display:grid; grid-template-columns:1.25fr 1fr; gap:clamp(14px,2vw,26px); text-align:left; margin-bottom:clamp(22px,3vw,40px); }
-  a.journey { display:block; border-radius:26px; padding:clamp(16px,2.2vw,28px); background:linear-gradient(150deg, #5b4326, #2f2a3d); border:2px solid rgba(255,209,102,.6); box-shadow:0 18px 40px rgba(0,0,0,.4); transition:transform .15s; }
-  a.journey:hover, a.journey:focus { transform:translateY(-3px); }
-  .journey h2 { margin:0; font-family:"Iowan Old Style",Palatino,Georgia,serif; font-weight:400; font-size:clamp(26px,3.6vw,46px); }
-  .journey p { margin:.3em 0 .9em; font-size:clamp(15px,1.8vw,20px); opacity:.9; }
-  .strip { display:grid; grid-template-columns:repeat(var(--n, 4), 1fr); gap:8px; } .strip div { aspect-ratio:1; border:5px solid #c7a24c; background:#111 center/cover; position:relative; box-shadow:0 6px 14px rgba(0,0,0,.4); }
-  .strip div span { position:absolute; left:0; right:0; bottom:0; background:rgba(0,0,0,.6); font-size:clamp(11px,1.2vw,15px); padding:2px 0; text-align:center; } .strip div.done::after { content:"✓"; position:absolute; top:-10px; right:-10px; width:26px; height:26px; line-height:26px; border-radius:50%; background:var(--gold); color:var(--ink); font-weight:800; text-align:center; }
-  .play { display:inline-block; margin-top:1em; background:linear-gradient(#ffe08a, #ffd166); color:var(--ink); font-weight:800; font-size:clamp(18px,2.3vw,26px); border-radius:999px; padding:.5em 1.4em; box-shadow:0 8px 18px rgba(0,0,0,.35), inset 0 -3px 0 rgba(0,0,0,.15); }
-  .mine { margin-top:.8em; font-size:clamp(14px,1.6vw,18px); } .mine b { color:var(--gold); font-size:1.35em; }
-  .board { border-radius:26px; padding:clamp(16px,2.2vw,26px); background:rgba(10,14,34,.55); border:2px solid rgba(143,227,208,.5); box-shadow:0 18px 40px rgba(0,0,0,.35); }
-  .board h2 { margin:0 0 .1em; font-size:clamp(22px,2.8vw,34px); } .board .who { font-size:clamp(13px,1.5vw,17px); opacity:.9; margin:0 0 .8em; } .board .who button { font:inherit; background:none; border:0; color:var(--gold); text-decoration:underline; cursor:pointer; padding:0; } .board input { font:inherit; padding:.3em .6em; border-radius:10px; border:0; width:10em; }
-  .board ol { list-style:none; margin:0; padding:0; font-size:clamp(17px,2.1vw,25px); } .board li { display:flex; align-items:center; gap:.6em; padding:.28em .5em; border-radius:12px; } .board li:nth-child(1) { background:rgba(255,209,102,.18); } .board li.me { outline:2px solid var(--gold); }
-  .board li em { font-style:normal; width:1.5em; } .board li span { flex:1; text-align:left; font-weight:700; } .board li b { font-variant-numeric:tabular-nums; color:var(--gold); }
-  .board .empty { font-size:clamp(15px,1.8vw,20px); opacity:.9; padding:.6em 0; } .board .levels { display:grid; grid-template-columns:repeat(2, 1fr); gap:8px; margin-top:1em; font-size:clamp(12px,1.35vw,15px); } .board .levels div { background:rgba(255,255,255,.07); border-radius:10px; padding:6px 9px; } .board .levels i { display:block; opacity:.75; font-style:normal; font-size:.9em; }
-  h3 { margin:1.5em 0 .7em; font-size:clamp(20px,2.6vw,30px); font-weight:800; text-align:left; }
-  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(clamp(200px,22vw,290px), 1fr)); gap:clamp(12px,1.6vw,20px); }
-  a.game { display:flex; flex-direction:column; align-items:flex-start; gap:.25em; text-align:left; padding:clamp(14px,1.8vw,22px); border-radius:22px; color:var(--ink); background:linear-gradient(160deg, var(--a), var(--b)); box-shadow:0 12px 26px rgba(0,0,0,.35), inset 0 -4px 0 rgba(0,0,0,.12); transition:transform .15s; min-height:clamp(130px,13vw,170px); }
-  a.game:hover, a.game:focus { transform:translateY(-4px) rotate(-.6deg); } a.game:active { transform:translateY(1px); }
-  a.game em { font-style:normal; font-size:clamp(34px,4.2vw,54px); line-height:1; } a.game b { font-size:clamp(18px,2.2vw,26px); line-height:1.15; } a.game span { font-size:clamp(13px,1.45vw,17px); opacity:.82; line-height:1.3; }
-  @media (max-width:820px) { .hero { grid-template-columns:1fr; } }
+  /* a sky that twinkles, and a few things drifting up it */
+  #sky { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; } #sky i { position:absolute; width:.28rem; height:.28rem; border-radius:50%; background:#fff; animation:tw 3s ease-in-out infinite; } #sky b { position:absolute; bottom:-4rem; font-size:2.2rem; font-weight:400; opacity:.55; animation:up linear infinite; }
+  @keyframes tw { 0%, 100% { opacity:.15; transform:scale(.6); } 50% { opacity:1; transform:scale(1.3); } } @keyframes up { to { transform:translateY(-120vh) rotate(360deg); } }
+  .wrap { position:relative; z-index:1; width:min(100%, 132rem); margin:0 auto; }
+  h1 { margin:0; font-size:clamp(2.4rem, 6.2vw, 6rem); font-weight:700; line-height:1.05; letter-spacing:.01em; } h1 span { display:inline-block; animation:hop 2.6s ease-in-out infinite; text-shadow:0 .08em 0 rgba(0,0,0,.28), 0 .22em .5em rgba(0,0,0,.3); } h1 .w { display:inline-block; white-space:nowrap; margin:0 .14em; animation:none; text-shadow:none; }
+  @keyframes hop { 0%, 60%, 100% { transform:translateY(0) rotate(0); } 30% { transform:translateY(-.16em) rotate(-4deg); } }
+  .sub { margin:.2em 0 1.2em; font-size:1.5rem; opacity:.95; }
+  /* the gallery: Painting Rooms as a wall of framed pictures, each one a door */
+  .gallery { text-align:left; border-radius:2rem; padding:1.4rem 1.6rem 1.6rem; background:linear-gradient(150deg, #6a4a26, #3a2c3f 70%); border:.18rem solid rgba(255,209,102,.7); box-shadow:0 1.2rem 2.6rem rgba(0,0,0,.42); }
+  .gallery .top { display:flex; align-items:center; flex-wrap:wrap; gap:.6rem 1.4rem; } .gallery h2 { margin:0; font-size:2.6rem; font-weight:700; } .gallery .top p { margin:0; flex:1 1 22rem; font-size:1.2rem; opacity:.92; line-height:1.3; }
+  .play { display:inline-block; background:linear-gradient(#ffe89a, #ffc94a); color:var(--ink); font-weight:700; font-size:1.7rem; border-radius:999px; padding:.42em 1.3em; box-shadow:0 .5rem 1.1rem rgba(0,0,0,.4), inset 0 -.2rem 0 rgba(0,0,0,.16); animation:pulse 1.8s ease-in-out infinite; white-space:nowrap; } .play:hover { animation-play-state:paused; transform:scale(1.07); }
+  @keyframes pulse { 0%, 100% { transform:scale(1); } 50% { transform:scale(1.06); box-shadow:0 .5rem 1.6rem rgba(255,209,102,.6), inset 0 -.2rem 0 rgba(0,0,0,.16); } }
+  .strip { display:grid; grid-template-columns:repeat(auto-fill, minmax(10.5rem, 1fr)); gap:1.5rem 1.2rem; margin-top:1.5rem; padding:.3rem; }
+  .strip a { position:relative; display:block; transform:rotate(var(--r, 0deg)); transition:transform .18s; } .strip a:hover, .strip a:focus { transform:rotate(0) scale(1.1); z-index:2; }
+  .strip a::before { content:""; position:absolute; left:50%; top:-.75rem; width:.7rem; height:.7rem; margin-left:-.35rem; border-radius:50%; background:#d9b65c; box-shadow:0 .1rem .2rem rgba(0,0,0,.5); }      /* the nail it hangs from */
+  .strip .pic { aspect-ratio:1; border:.5rem solid #c7a24c; outline:.12rem solid #7a5a1c; background:#111 center/cover; box-shadow:0 .7rem 1.2rem rgba(0,0,0,.5), inset 0 0 0 .1rem rgba(0,0,0,.4); }
+  .strip .lab { display:block; margin-top:.45rem; text-align:center; font-size:1.12rem; font-weight:600; line-height:1.15; } .strip .lab small { display:block; font-size:.86em; font-weight:500; color:var(--gold); }
+  .strip a.done::after { content:"★"; position:absolute; top:-.9rem; right:-.9rem; width:2.3rem; height:2.3rem; line-height:2.3rem; border-radius:50%; background:var(--gold); color:#7a4a00; font-size:1.4rem; text-align:center; box-shadow:0 .2rem .5rem rgba(0,0,0,.5); animation:spin 5s linear infinite; } .strip a.next .pic { animation:glow 1.4s ease-in-out infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } } @keyframes glow { 0%, 100% { box-shadow:0 .7rem 1.2rem rgba(0,0,0,.5); } 50% { box-shadow:0 0 1.8rem .4rem rgba(255,224,138,.9); } }
+  .mine { margin-top:1.2rem; font-size:1.3rem; } .mine b { color:var(--gold); font-size:1.5em; }
+  /* the family board */
+  .board { margin-top:1.8rem; text-align:left; border-radius:2rem; padding:1.3rem 1.6rem; background:rgba(10,14,34,.6); border:.18rem solid rgba(143,227,208,.55); box-shadow:0 1.2rem 2.6rem rgba(0,0,0,.36); display:grid; grid-template-columns:minmax(16rem, 1fr) 2.2fr; gap:1rem 2rem; align-items:start; }
+  .board h2 { margin:0 0 .1em; font-size:2.1rem; font-weight:700; } .board .who { font-size:1.1rem; opacity:.92; margin:0 0 .7em; } .board .who button { font:inherit; background:none; border:0; color:var(--gold); text-decoration:underline; cursor:pointer; padding:0; } .board input { font:inherit; padding:.3em .6em; border-radius:.6rem; border:0; width:10em; }
+  .board ol { list-style:none; margin:0; padding:0; font-size:1.6rem; } .board li { display:flex; align-items:center; gap:.6em; padding:.25em .55em; border-radius:.8rem; } .board li:nth-child(1) { background:rgba(255,209,102,.2); font-size:1.15em; } .board li.me { outline:.14rem solid var(--gold); }
+  .board li em { font-style:normal; width:1.5em; } .board li span { flex:1; font-weight:600; } .board li b { font-variant-numeric:tabular-nums; color:var(--gold); }
+  .board .empty { font-size:1.25rem; opacity:.92; padding:.5em 0; } .board .levels { display:grid; grid-template-columns:repeat(auto-fill, minmax(11rem, 1fr)); gap:.55rem; font-size:1.08rem; font-weight:600; } .board .levels div { background:rgba(255,255,255,.08); border-radius:.7rem; padding:.4rem .65rem; } .board .levels i { display:block; opacity:.78; font-style:normal; font-weight:500; font-size:.88em; }
+  h3 { margin:2rem 0 .8rem; font-size:2rem; font-weight:700; text-align:left; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(15rem, 1fr)); gap:1.3rem; }
+  a.game { position:relative; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:.2em; text-align:center; padding:1.2rem 1rem 1.1rem; border-radius:1.8rem; color:var(--ink); background:linear-gradient(160deg, var(--a), var(--b)); box-shadow:0 .8rem 1.7rem rgba(0,0,0,.38), inset 0 -.35rem 0 rgba(0,0,0,.14), inset 0 .25rem 0 rgba(255,255,255,.4); transition:transform .16s; min-height:14.5rem; }
+  a.game::before { content:""; position:absolute; width:11rem; height:11rem; border-radius:50%; top:-3rem; left:50%; margin-left:-5.5rem; background:rgba(255,255,255,.34); }
+  a.game:hover, a.game:focus { transform:translateY(-.45rem) rotate(-1.2deg) scale(1.03); } a.game:active { transform:translateY(.1rem); }
+  a.game em { position:relative; font-style:normal; font-size:5.6rem; line-height:1.1; animation:bob 3s ease-in-out infinite; animation-delay:var(--d, 0s); filter:drop-shadow(0 .3rem .3rem rgba(0,0,0,.25)); } a.game:hover em { animation:jig .5s ease-in-out infinite; }
+  @keyframes bob { 0%, 100% { transform:translateY(0) rotate(-3deg); } 50% { transform:translateY(-.5rem) rotate(3deg); } } @keyframes jig { 0%, 100% { transform:rotate(-12deg) scale(1.15); } 50% { transform:rotate(12deg) scale(1.15); } }
+  a.game b { position:relative; font-size:1.65rem; font-weight:700; line-height:1.1; } a.game span { position:relative; font-size:1.08rem; opacity:.85; line-height:1.25; }
+  @media (max-width:820px) { :root { font-size:14px; } .board { grid-template-columns:1fr; } .strip { grid-template-columns:repeat(auto-fill, minmax(8rem, 1fr)); } .grid { grid-template-columns:repeat(auto-fill, minmax(10.5rem, 1fr)); } a.game { min-height:12rem; } a.game em { font-size:4.4rem; } }
+  @media (prefers-reduced-motion:reduce) { *, *::before, *::after { animation:none !important; } }
 </style>
+
 </head>
 <body>
+<div id="sky"></div>
 <div class="wrap">
-  <h1>Manon &amp; Margot's Arcade</h1>
+  <h1 id="title" aria-label="Manon &amp; Margot's Arcade">Manon &amp; Margot's Arcade</h1>
   <p class="sub">every game Daddy has made for you, in one place</p>
 
-  <div class="hero">
-    <a class="journey" href="/painting-rooms/">
+  <div class="gallery">
+    <div class="top">
       <h2>🖼️ Painting Rooms</h2>
-      <p>One journey through six hundred years. Run through Florence, Rome and Delft, catch a train in the rain, race your sisters on a Norwegian summer night, step into the paintings, collect the coins, beat your best.</p>
-      <div class="strip" id="strip"></div>
-      <div class="mine" id="mine"></div>
-      <span class="play" id="play">Start the journey ▶</span>
-    </a>
-    <div class="board">
+      <p>Step inside the paintings. Run through Athens, Florence, Rome and Antwerp, catch a train in the rain, tumble down a rabbit-hole, collect the coins and beat your best.</p>
+      <a class="play" id="play" href="/painting-rooms/">Start the journey ▶</a>
+    </div>
+    <div class="strip" id="strip"></div>
+    <div class="mine" id="mine"></div>
+  </div>
+  <div class="board">
+    <div>
       <h2>🏆 Family board</h2>
       <p class="who" id="who"></p>
       <ol id="top"></ol>
-      <div class="levels" id="levels"></div>
     </div>
+    <div class="levels" id="levels"></div>
   </div>
 
   <h3>Build and explore</h3>
@@ -85,11 +104,12 @@
   import { allScores, getName, setName } from '/painting-rooms/common/board.js';
   // her own progress on the journey, from this device
   const mineAll = loadScores(), strip = document.getElementById('strip'); let pts = 0, found = 0, of = 0, done = 0;
-  strip.style.setProperty('--n', LEVELS.length);
-  for (const l of LEVELS) { const r = mineAll[l.key], d = document.createElement('div'), s = document.createElement('span'); d.style.backgroundImage = `url(/painting-rooms/${l.img})`; s.textContent = `${l.place} ${l.year}`; d.append(s); of += l.paintings;
-    if (r && r.runs) { d.className = 'done'; pts += r.best; found += Math.min(l.paintings, r.paintings || 0); done++; } strip.append(d); }
+  const next = LEVELS.find(l => !(mineAll[l.key] && mineAll[l.key].runs));
+  LEVELS.forEach((l, k) => { const r = mineAll[l.key], a = document.createElement('a'), d = document.createElement('div'), s = document.createElement('span'), y = document.createElement('small'); a.href = `/painting-rooms/${l.href}`; a.style.setProperty('--r', ((k * 37) % 7 - 3) * 0.9 + 'deg');
+    d.className = 'pic'; d.style.backgroundImage = `url(/painting-rooms/${l.img})`; s.className = 'lab'; s.textContent = l.place; y.textContent = l.year; s.append(y); a.append(d, s); of += l.paintings;
+    if (r && r.runs) { a.className = 'done'; pts += r.best; found += Math.min(l.paintings, r.paintings || 0); done++; } else if (l === next) a.className = 'next'; strip.append(a); });
   document.getElementById('mine').innerHTML = done ? `You: <b>${pts}</b> points · <b>${found}</b> of ${of} paintings · <b>${done}</b> of ${LEVELS.length} ages` : `${of} paintings to find across ${LEVELS.length} ages`;
-  const next = LEVELS.find(l => !(mineAll[l.key] && mineAll[l.key].runs)); document.getElementById('play').textContent = !done ? 'Start the journey ▶' : next ? `Continue: ${next.place}, ${next.year} ▶` : 'Go again and beat your best ▶';
+  document.getElementById('play').textContent = !done ? 'Start the journey ▶' : next ? `Continue: ${next.place}, ${next.year} ▶` : 'Go again and beat your best ▶';
   // the family board, from the cloud
   const who = document.getElementById('who'), top = document.getElementById('top'), levels = document.getElementById('levels'), MEDAL = ['🥇', '🥈', '🥉'];
   const showWho = () => { who.textContent = ''; const n = getName(); who.append(n ? `You are ${n}. ` : 'Finish a painting level and add your nickname to get on the board, or '); const b = document.createElement('button'); b.textContent = n ? 'change nickname' : 'choose a nickname now';
@@ -104,6 +124,12 @@
     ranked.forEach(([n, p], k) => { const li = document.createElement('li'), m = document.createElement('em'), s = document.createElement('span'), b = document.createElement('b'); m.textContent = MEDAL[k] || (k + 1) + '.'; s.textContent = n; b.textContent = p; li.append(m, s, b); if (n === getName()) li.className = 'me'; top.append(li); });
   }
   showWho(); draw();
+  // the title in hopping letters of four colours; stars, and a few things drifting up the sky; the cards bob out of step
+  const T = document.getElementById('title'), COL = ['#ff9ecb', '#ffd166', '#8fe3d0', '#9db8ff', '#ffb38a']; const txt = T.textContent; T.textContent = '';
+  let k = 0; for (const word of txt.split(' ')) { const w = document.createElement('span'); w.className = 'w'; w.setAttribute('aria-hidden', 'true'); for (const c of word) { const sp = document.createElement('span'); sp.textContent = c; sp.style.color = COL[k % COL.length]; sp.style.animationDelay = (k * 0.09) + 's'; k++; w.append(sp); } T.append(w, ' '); }
+  const sky = document.getElementById('sky'); for (let k = 0; k < 70; k++) { const st = document.createElement('i'); st.style.left = Math.random() * 100 + '%'; st.style.top = Math.random() * 100 + '%'; st.style.animationDelay = Math.random() * 3 + 's'; sky.append(st); }
+  ['🎨', '⭐', '🦉', '♟️', '🪙', '🖌️', '🧩', '✨'].forEach((e, k) => { const f = document.createElement('b'); f.textContent = e; f.style.left = (4 + k * 12.5) + '%'; f.style.animationDuration = (22 + (k * 7) % 16) + 's'; f.style.animationDelay = -(k * 5) + 's'; sky.append(f); });
+  document.querySelectorAll('a.game').forEach((g, k) => g.style.setProperty('--d', -(k * 0.37) + 's'));
 </script>
 </body>
 </html>
