@@ -3085,6 +3085,11 @@
 
   let syncToken = '';
   let nickname = '';
+  function playerSlug(name) {
+    const s = String(name !== undefined ? name : nickname)
+      .toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+    return s || 'default';
+  }
   try {
     // Capture one-time private sync key from URL fragment (#k=...) and strip it from address bar
     const hashMatch = (location.hash || '').match(/(?:^|[#&])k=([A-Za-z0-9_-]{6,12})/);
@@ -3238,6 +3243,28 @@
 
   function saveState() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ score, lang, soundOn })); } catch (e) {}
+    if (syncToken && navigator.onLine) {
+      fetch(`${FB_BASE}/${syncToken}/study/profiles/${playerSlug()}/maths_state.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ score, bestStreak, firstTryCorrect, retriesConquered, updatedAt: Date.now() })
+      }).catch(() => {});
+    }
+  }
+
+  async function pullCloudMathsState() {
+    if (!syncToken || !navigator.onLine) return;
+    try {
+      const res = await fetch(`${FB_BASE}/${syncToken}/study/profiles/${playerSlug()}/maths_state.json`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const remote = await res.json();
+      if (remote && typeof remote === 'object') {
+        score = Math.max(score, remote.score || 0);
+        bestStreak = Math.max(bestStreak, remote.bestStreak || 0);
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ score, lang, soundOn })); } catch (e) {}
+        if (typeof updateStats === 'function') updateStats();
+      }
+    } catch (e) {}
   }
 
   function applyStaticChrome() {
@@ -3718,6 +3745,7 @@
 
       logStudyEvent({
         app: 'proefenen',
+        player: playerSlug(),
         mode,
         sub: current.sub || '',
         tag: current.tag.nl,
@@ -3750,6 +3778,7 @@
       tone([290, 240], 0.11);
       logStudyEvent({
         app: 'proefenen',
+        player: playerSlug(),
         mode,
         sub: current.sub || '',
         tag: current.tag.nl,
@@ -3996,6 +4025,7 @@
       streak = 0;
       logStudyEvent({
         app: 'proefenen',
+        player: playerSlug(),
         mode,
         sub: current.sub || '',
         tag: current.tag.nl,
@@ -4024,12 +4054,18 @@
   };
 
   document.getElementById('btnNick').onclick = () => {
-    const promptTxt = lang === 'nl' ? 'Kies een korte bijnaam (blijft enkel op jouw iPad):' : 'Choose a short nickname (stored locally on this iPad only):';
+    const promptTxt = lang === 'nl'
+      ? 'Kies je bijnaam (zelfde als in de Arcade — zo blijft je voortgang gescheiden & bewaard):'
+      : 'Choose your nickname (same as the Arcade — keeps your progress synced & separate):';
     const val = window.prompt(promptTxt, nickname);
     if (val === null) return;
     nickname = val.replace(/[^\p{L}\p{N}_ -]/gu, '').trim().slice(0, 16);
-    try { localStorage.setItem(ARCADE_NAME_KEY, nickname); } catch (e) {}
+    try {
+      if (nickname) localStorage.setItem(ARCADE_NAME_KEY, nickname);
+      else localStorage.removeItem(ARCADE_NAME_KEY);
+    } catch (e) {}
     applyStaticChrome();
+    pullCloudMathsState();
   };
 
   document.getElementById('btnSound').onclick = (e) => {
@@ -4065,6 +4101,7 @@
   applyStaticChrome();
   startMode('units');
   flushStudyOutbox();
+  pullCloudMathsState();
 })();
 </script>
 </body>

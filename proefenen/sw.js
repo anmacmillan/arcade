@@ -1,5 +1,5 @@
 // Offline-first Service Worker for L6 Proefenen (network-first with cache fallback)
-const CACHE = 'proefenen-v1';
+const CACHE = 'proefenen-v2';
 const ASSETS = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {

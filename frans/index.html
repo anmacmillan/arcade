@@ -417,7 +417,7 @@
         btnNext: 'Volgende →',
         placeholder: 'Typ je Franse antwoord…',
         nickDefault: '👤 Naam',
-        nickPrompt: 'Hoe mag de trainer je noemen? (Blijft alleen op deze iPad — leeg om te wissen)',
+        nickPrompt: 'Kies je bijnaam (zelfde als in de Arcade — zo blijft je voortgang bewaard op iPad & gsm):',
         readiness: (pct) => `Klaar voor donderdag (FSRS): ${pct}%`,
         chipMastered: (n) => `✓ Beheerst: ${n}`,
         chipLearning: (n) => `↻ Bezig: ${n}`,
@@ -461,7 +461,7 @@
         btnNext: 'Next →',
         placeholder: 'Type your French answer…',
         nickDefault: '👤 Name',
-        nickPrompt: 'Nickname to display on screen? (Saved locally on this iPad only — leave blank to clear)',
+        nickPrompt: 'Choose your nickname (same as the Arcade — keeps your progress synced across devices):',
         readiness: (pct) => `Thursday Readiness (FSRS): ${pct}%`,
         chipMastered: (n) => `✓ Mastered: ${n}`,
         chipLearning: (n) => `↻ Learning: ${n}`,
@@ -516,11 +516,40 @@
     // Nickname & private sync token
     let nickname = '';
     let syncToken = '';
+    let srsDirty = false;
+    function playerSlug(name) {
+      const s = String(name !== undefined ? name : nickname)
+        .toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
+      return s || 'default';
+    }
+    function srsLocalKey(slug) { return `${SRS_STORAGE_KEY}_${slug || playerSlug()}`; }
+    function turnLocalKey(slug) { return `${TURN_STORAGE_KEY}_${slug || playerSlug()}`; }
+    function loadLocalSrs(slug) {
+      const sl = slug || playerSlug();
+      try {
+        const raw = localStorage.getItem(srsLocalKey(sl));
+        if (raw) {
+          srsStore = JSON.parse(raw) || {};
+          turn = parseInt(localStorage.getItem(turnLocalKey(sl)) || '0', 10) || 0;
+          return;
+        }
+        // Migrate pre-profile local progress if present
+        const legacy = localStorage.getItem(SRS_STORAGE_KEY);
+        if (legacy) {
+          srsStore = JSON.parse(legacy) || {};
+          turn = parseInt(localStorage.getItem(TURN_STORAGE_KEY) || '0', 10) || 0;
+          localStorage.setItem(srsLocalKey(sl), JSON.stringify(srsStore));
+          localStorage.setItem(turnLocalKey(sl), String(turn));
+          return;
+        }
+      } catch (e) {}
+      srsStore = {};
+      turn = 0;
+    }
+
     try {
       const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
       if (savedLang === 'nl' || savedLang === 'en') lang = savedLang;
-      srsStore = JSON.parse(localStorage.getItem(SRS_STORAGE_KEY) || '{}') || {};
-      turn = parseInt(localStorage.getItem(TURN_STORAGE_KEY) || '0', 10) || 0;
       const m = (location.hash || '').match(/(?:^|[#&])k=([A-Za-z0-9_-]{6,12})/);
       if (m) {
         syncToken = m[1];
@@ -530,13 +559,80 @@
         syncToken = localStorage.getItem(SYNC_KEY_STORAGE) || '';
       }
       nickname = (localStorage.getItem(ARCADE_NAME_KEY) || '').trim().slice(0, 16);
+      loadLocalSrs(playerSlug());
     } catch (e) {}
 
-    function saveSrs() {
+    function newerSrsCard(a, b) {
+      if (!a) return b;
+      if (!b) return a;
+      if ((a.lastMs || 0) !== (b.lastMs || 0)) return (a.lastMs || 0) > (b.lastMs || 0) ? a : b;
+      const aTot = (a.reps || 0) + (a.lapses || 0);
+      const bTot = (b.reps || 0) + (b.lapses || 0);
+      return aTot >= bTot ? a : b;
+    }
+
+    function mergeSrsStores(localMap, remoteMap) {
+      const out = Object.assign({}, localMap || {});
+      if (remoteMap && typeof remoteMap === 'object') {
+        Object.keys(remoteMap).forEach((k) => {
+          out[k] = newerSrsCard(out[k], remoteMap[k]);
+        });
+      }
+      return out;
+    }
+
+    async function pushCloudSrs() {
+      if (!syncToken || !navigator.onLine) { srsDirty = true; updateSyncBadge(); return; }
+      const slug = playerSlug();
       try {
-        localStorage.setItem(SRS_STORAGE_KEY, JSON.stringify(srsStore));
-        localStorage.setItem(TURN_STORAGE_KEY, String(turn));
+        const res = await fetch(`${FB_BASE}/${syncToken}/study/profiles/${slug}/frans_srs.json`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ cards: srsStore, turn, updatedAt: Date.now() })
+        });
+        if (res.ok) {
+          srsDirty = false;
+          updateSyncBadge('ok');
+        } else {
+          srsDirty = true;
+          updateSyncBadge('err');
+        }
+      } catch (e) {
+        srsDirty = true;
+        updateSyncBadge('err');
+      }
+    }
+
+    async function pullAndMergeCloudSrs() {
+      if (!syncToken || !navigator.onLine) return;
+      const slug = playerSlug();
+      try {
+        const res = await fetch(`${FB_BASE}/${syncToken}/study/profiles/${slug}/frans_srs.json`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const remote = await res.json();
+        if (remote && typeof remote === 'object' && remote.cards) {
+          srsStore = mergeSrsStores(srsStore, remote.cards);
+          turn = Math.max(turn, parseInt(remote.turn || '0', 10) || 0);
+          try {
+            localStorage.setItem(srsLocalKey(slug), JSON.stringify(srsStore));
+            localStorage.setItem(turnLocalKey(slug), String(turn));
+          } catch (e) {}
+          renderHeaderAndStats();
+          if (current) renderCardSrsBadge(current.id);
+        }
       } catch (e) {}
+    }
+
+    function saveSrs(pushCloud) {
+      const slug = playerSlug();
+      try {
+        localStorage.setItem(srsLocalKey(slug), JSON.stringify(srsStore));
+        localStorage.setItem(turnLocalKey(slug), String(turn));
+      } catch (e) {}
+      if (pushCloud !== false && syncToken) {
+        srsDirty = true;
+        pushCloudSrs();
+      }
     }
 
     // Offline-queued telemetry
@@ -594,7 +690,11 @@
       setOutbox(box);
       flushOutbox();
     }
-    window.addEventListener('online', () => flushOutbox());
+    window.addEventListener('online', () => {
+      flushOutbox();
+      if (srsDirty) pushCloudSrs();
+      else pullAndMergeCloudSrs();
+    });
     window.addEventListener('offline', () => updateSyncBadge());
 
     if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
@@ -993,6 +1093,7 @@
 
       logStudyEvent({
         app: 'frans',
+        player: playerSlug(),
         mode: current.mission,
         sub: current.kind,
         tag: current.tag.nl,
@@ -1235,12 +1336,17 @@
     document.getElementById('btnNick').addEventListener('click', () => {
       const val = window.prompt(T().nickPrompt, nickname);
       if (val === null) return;
-      nickname = val.trim().slice(0, 16);
+      saveSrs(false);
+      nickname = val.replace(/[^\p{L}\p{N}_ -]/gu, '').trim().slice(0, 16);
       try {
         if (nickname) localStorage.setItem(ARCADE_NAME_KEY, nickname);
         else localStorage.removeItem(ARCADE_NAME_KEY);
       } catch (e) {}
-      renderHeaderAndStats();
+      loadLocalSrs(playerSlug());
+      recentIds = [];
+      streak = 0;
+      loadNextCard();
+      pullAndMergeCloudSrs();
     });
     document.getElementById('btnReset').addEventListener('click', () => {
       if (!window.confirm(T().resetConfirm)) return;
@@ -1248,7 +1354,7 @@
       turn = 0;
       recentIds = [];
       streak = 0;
-      saveSrs();
+      saveSrs(true);
       loadNextCard();
     });
 
@@ -1257,12 +1363,16 @@
       evaluateTyped,
       getCurrent: () => current,
       getStore: () => srsStore,
+      playerSlug,
+      pullAndMergeCloudSrs,
+      pushCloudSrs,
       setTab: (t) => { activeTab = t; loadNextCard(); }
     };
 
     // Init
     loadNextCard();
     flushOutbox();
+    pullAndMergeCloudSrs();
   })();
   </script>
 </body>
