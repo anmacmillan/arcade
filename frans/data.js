@@ -1,7 +1,7 @@
 /**
  * ZOUFFF! Mission 10 – 11 – 12 – 13 (L6 Written French Exam Trainer)
  *
- * Curriculum-aligned bank (123 items across M10, M11, M12, M13 + Grammaire Mix):
+ * Curriculum-aligned bank (141 items across M10, M11, M12, M13, Grammaire Mix + Lezen & Schrijven):
  *   M10 — Voilà mon école!        (school, telling time, lire, écrire, -ER / commencer)
  *   M11 — Tu achètes quoi?        (food/shopping, article partitif + pas de, acheter, vouloir, manger, boire, payer)
  *   M12 — Les super vacances!     (travel/holidays, en vs à transport, futur proche, partir)
@@ -59,6 +59,33 @@
         nl: 'Alle struikelblokken van M10–M13: accenten, werkwoorden, lidwoorden & voorzetsels',
         en: 'High-yield M10–M13 written exam traps: accents, verbs, articles & prepositions'
       }
+    },
+    lezen: {
+      nl: '📖 Lezen & Schrijven',
+      en: '📖 Reading & Writing',
+      sub: {
+        nl: 'Begrijpend lezen (4 ZOUFFF!-teksten M10–M13) & korte schrijfoefeningen',
+        en: 'Reading comprehension (4 ZOUFFF! M10–M13 passages) & short written sentences'
+      }
+    }
+  };
+
+  const PASSAGES = {
+    p_m10: {
+      title: { nl: 'M10 · Ma journée à l’école', en: 'M10 · Ma journée à l’école (My school day)' },
+      text: 'Salut ! Je m’appelle Lucas. Le matin, notre première leçon commence à huit heures et demie. En classe, nous lisons des textes en néerlandais et nous écrivons des phrases dans notre cahier. À midi, je mange mes tartines avec mes amis. Le soir, je travaille encore vingt minutes sans regarder la télé !'
+    },
+    p_m11: {
+      title: { nl: 'M11 · À la boulangerie', en: 'M11 · À la boulangerie (At the bakery)' },
+      text: 'La boulangère : Bonjour ! Tu achètes quoi aujourd’hui ?\nZoé : Bonjour madame ! Je veux une baguette, deux croissants et un petit gâteau au chocolat, s’il vous plaît.\nLa boulangère : Tu veux aussi de la confiture ?\nZoé : Non merci, je n’achète pas de confiture. Ça fait combien ?\nLa boulangère : Ça fait neuf euros. Tu paies à la caisse.'
+    },
+    p_m12: {
+      title: { nl: 'M12 · Une carte postale de vacances', en: 'M12 · Une carte postale de vacances (Holiday postcard)' },
+      text: 'Chère Emma,\nOn est partis samedi matin en train ! Ma valise était très lourde. Maintenant nous sommes à la mer. Le matin, nous allons à la plage à pied. Demain, nous allons faire une promenade à vélo. C’est chouette ici !\nBises, Noah'
+    },
+    p_m13: {
+      title: { nl: 'M13 · Dans notre classe', en: 'M13 · Dans notre classe (In our classroom)' },
+      text: 'Bienvenue dans ma classe ! Mon banc est devant le tableau, entre Léo et Sofia. Mon cartable est toujours sous mon banc et l’armoire est contre le mur. En classe, il faut écouter et fermer sa trousse pendant la dictée. Aujourd’hui, nous devons apprendre dix nouveaux mots, mais je comprends déjà presque tout !'
     }
   };
 
@@ -366,7 +393,7 @@
     }),
     voc('m11_v14', 'm11', 'Hoeveel kost dat? / Hoeveel is het?', 'How much is that?', 'Ça fait combien ?', {
       articleCheck: false,
-      accept: ['ça fait combien', 'ça coûte combien', 'ça coûte combien ?'],
+      accept: ['ça fait combien', 'ça coûte combien', 'ça coûte combien ?', "c'est combien", "c'est combien ?", 'combien ça coûte', 'combien ça coûte ?'],
       noteNl: 'Vergeet de cédille onder de c niet: Ça fait combien ?',
       noteEn: 'Remember the cedilla on Ç: Ça fait combien ?'
     }),
@@ -1061,7 +1088,228 @@
         hint: { nl: 'voor ↔ achter (en op ↔ onder = sur ↔ sous).', en: 'in front of ↔ behind (and on ↔ under = sur ↔ sous).' },
         example: { nl: 'Voorbeeld: sur (op) ↔ sous (onder).', en: 'Example: sur (on) ↔ sous (under).' },
         work: { nl: '<strong>devant</strong> (voor) ↔ <strong>derrière</strong> (achter).' , en: '<strong>devant</strong> (in front of) ↔ <strong>derrière</strong> (behind).' }
-      })
+      }),
+
+    // =========================================================================
+    // TAB 6: 📖 Lezen & Schrijven (4 ZOUFFF! M10-M13 passages, 18 cards)
+    // =========================================================================
+    // Passage 1: M10 — Ma journée à l'école
+    {
+      id: 'ls_01', mission: 'lezen', kind: 'read', type: 'mcq', passageKey: 'p_m10',
+      tag: { nl: 'M10 · Begrijpend lezen', en: 'M10 · Reading comprehension' },
+      prompt: { nl: 'Om hoe laat begint de eerste les van Lucas?', en: 'What time does Lucas’s first lesson start?' },
+      subPrompt: null,
+      choices: ['Om 8u30 (huit heures et demie)', 'Om 8u00 (huit heures)', 'Om 12u00 (midi)', 'Om 9u30 (neuf heures et demie)'],
+      answer: 'Om 8u30 (huit heures et demie)',
+      speak: 'Notre première leçon commence à huit heures et demie.',
+      hint: { nl: 'Zoek « notre première leçon commence à… » in de tekst.', en: 'Look for “notre première leçon commence à…” in the text.' },
+      example: { nl: 'Voorbeeld: « et demie » betekent « en een half » (bv. 8u30).', en: 'Example: “et demie” means “half past” (e.g. 8:30).' },
+      work: { nl: 'In de tekst staat: « notre première leçon commence à <strong>huit heures et demie</strong> » = <strong>8u30</strong>.', en: 'The text says: “notre première leçon commence à <strong>huit heures et demie</strong>” = <strong>8:30</strong>.' }
+    },
+    {
+      id: 'ls_02', mission: 'lezen', kind: 'read', type: 'mcq', passageKey: 'p_m10',
+      tag: { nl: 'M10 · Begrijpend lezen', en: 'M10 · Reading comprehension' },
+      prompt: { nl: 'Waar of niet waar? Lucas kijkt ’s avonds televisie terwijl hij werkt.', en: 'True or false? Lucas watches TV in the evening while working.' },
+      subPrompt: null,
+      choices: ['Niet waar — hij werkt zonder tv te kijken', 'Waar — hij kijkt twintig minuten tv', 'Waar — hij werkt alleen ’s morgens', 'Niet waar — hij werkt nooit ’s avonds'],
+      answer: 'Niet waar — hij werkt zonder tv te kijken',
+      speak: 'Le soir, je travaille encore vingt minutes sans regarder la télé.',
+      hint: { nl: 'Wat betekent het woord « sans » in de laatste zin?', en: 'What does the word “sans” mean in the last sentence?' },
+      example: { nl: 'Voorbeeld: sans = zonder (M10 vocabulaire!).', en: 'Example: sans = without (M10 vocabulary!).' },
+      work: { nl: '« je travaille encore vingt minutes <strong>sans</strong> regarder la télé » → <strong>zonder</strong> tv te kijken (Niet waar).', en: '“je travaille encore vingt minutes <strong>sans</strong> regarder la télé” → <strong>without</strong> watching TV (False).' }
+    },
+    {
+      id: 'ls_03', mission: 'lezen', kind: 'read', type: 'mcq', passageKey: 'p_m10',
+      tag: { nl: 'M10 · Begrijpend lezen', en: 'M10 · Reading comprehension' },
+      prompt: { nl: 'Wat doet Lucas in de klas tijdens de les?', en: 'What does Lucas do in class during the lesson?' },
+      subPrompt: null,
+      choices: ['Hij leest Nederlandse teksten en schrijft zinnen', 'Hij eet zijn boterhammen in de klas', 'Hij kijkt televisie met zijn vrienden', 'Hij praat alleen over zijn vakantie'],
+      answer: 'Hij leest Nederlandse teksten en schrijft zinnen',
+      speak: 'Nous lisons des textes en néerlandais et nous écrivons des phrases dans notre cahier.',
+      hint: { nl: 'Kijk naar de twee werkwoorden: « nous lisons » en « nous écrivons ».', en: 'Look at the two verbs: “nous lisons” and “nous écrivons”.' },
+      example: { nl: 'Voorbeeld: lire = lezen · écrire = schrijven · une phrase = een zin.', en: 'Example: lire = to read · écrire = to write · une phrase = a sentence.' },
+      work: { nl: '« nous <strong>lisons</strong> des textes en <strong>néerlandais</strong> et nous <strong>écrivons</strong> des <strong>phrases</strong> » = Nederlandse teksten lezen en zinnen schrijven.', en: '“nous <strong>lisons</strong> des textes en <strong>néerlandais</strong> et nous <strong>écrivons</strong> des <strong>phrases</strong>” = reading Dutch texts and writing sentences.' }
+    },
+    {
+      id: 'ls_04', mission: 'lezen', kind: 'write', type: 'type', passageKey: 'p_m10', articleCheck: false,
+      tag: { nl: 'M10 · Schrijfoefening', en: 'M10 · Short writing' },
+      prompt: { nl: 'Schrijf het ontbrekende woord om de zin te vertalen: « ’s Middags (om 12u) eet ik mijn boterhammen. »', en: 'Complete the French sentence: “At noon, I eat my sandwiches.”' },
+      subPrompt: { nl: 'À ___, je mange mes tartines.', en: 'À ___, je mange mes tartines.' },
+      answer: 'midi', accept: ['douze heures', '12 heures'],
+      speak: 'À midi, je mange mes tartines.',
+      hint: { nl: 'Zoek het woord voor 12 uur / middag in de tekst van Lucas.', en: 'Find the word for noon / midday in Lucas’s text.' },
+      example: { nl: 'Voorbeeld: Il est midi = Het is twaalf uur (middag).', en: 'Example: Il est midi = It is noon.' },
+      work: { nl: '<strong>À midi</strong> = om twaalf uur / ’s middags.', en: '<strong>À midi</strong> = at noon.' }
+    },
+    {
+      id: 'ls_05', mission: 'lezen', kind: 'write', type: 'type', passageKey: 'p_m10', articleCheck: false,
+      tag: { nl: 'M10 · Schrijfoefening', en: 'M10 · Short writing' },
+      prompt: { nl: 'Vul het werkwoord « werken » in voor « Nous » (« Wij werken twintig minuten »):', en: 'Fill in “to work” for “Nous” (“We work for twenty minutes”):' },
+      subPrompt: { nl: 'Nous ___ vingt minutes.', en: 'Nous ___ vingt minutes.' },
+      answer: 'travaillons', accept: [],
+      speak: 'Nous travaillons vingt minutes.',
+      hint: { nl: 'travailler is een regelmatig -ER werkwoord → stam travaill- + -ons.', en: 'travailler is a regular -ER verb → stem travaill- + -ons.' },
+      example: { nl: 'Voorbeeld: parler → nous parlons.', en: 'Example: parler → nous parlons.' },
+      work: { nl: 'travailler → nous <strong>travaillons</strong> (let op de dubbele l!).', en: 'travailler → nous <strong>travaillons</strong> (watch the double l!).' }
+    },
+
+    // Passage 2: M11 — À la boulangerie
+    {
+      id: 'ls_06', mission: 'lezen', kind: 'read', type: 'mcq', passageKey: 'p_m11',
+      tag: { nl: 'M11 · Begrijpend lezen', en: 'M11 · Reading comprehension' },
+      prompt: { nl: 'Wat koopt Zoé NIET bij de bakker?', en: 'What does Zoé NOT buy at the bakery?' },
+      subPrompt: null,
+      choices: ['Confituur (de la confiture)', 'Een stokbrood (une baguette)', 'Twee croissants', 'Een chocoladetaartje (un petit gâteau au chocolat)'],
+      answer: 'Confituur (de la confiture)',
+      speak: "Non merci, je n'achète pas de confiture.",
+      hint: { nl: 'Zoek de ontkenning « je n’achète pas de… » in de dialoog.', en: 'Find the negative “je n’achète pas de…” in the dialogue.' },
+      example: { nl: 'Voorbeeld: ne … pas = niet.', en: 'Example: ne … pas = not.' },
+      work: { nl: 'Zoé zegt: « Non merci, je n’achète <strong>pas de confiture</strong>. »', en: 'Zoé says: “Non merci, je n’achète <strong>pas de confiture</strong>.”' }
+    },
+    {
+      id: 'ls_07', mission: 'lezen', kind: 'read', type: 'mcq', passageKey: 'p_m11',
+      tag: { nl: 'M11 · Begrijpend lezen', en: 'M11 · Reading comprehension' },
+      prompt: { nl: 'Hoeveel kost alles samen en waar moet Zoé betalen?', en: 'How much is the total and where does Zoé pay?' },
+      subPrompt: null,
+      choices: ['9 euro, aan de kassa', '8 euro, aan de kassa', '9 euro, buiten de winkel', '10 euro, aan de bakster'],
+      answer: '9 euro, aan de kassa',
+      speak: 'Ça fait neuf euros. Tu paies à la caisse.',
+      hint: { nl: 'Lees de laatste regel van de bakster (« Ça fait… » en « à la… »).', en: 'Read the baker’s last line (“Ça fait…” and “à la…”).' },
+      example: { nl: 'Voorbeeld: la caisse = de kassa.', en: 'Example: la caisse = the till / checkout.' },
+      work: { nl: '« Ça fait <strong>neuf euros</strong>. Tu paies <strong>à la caisse</strong>. » = 9 euro, aan de kassa.', en: '“Ça fait <strong>neuf euros</strong>. Tu paies <strong>à la caisse</strong>.” = 9 euros, at the till.' }
+    },
+    {
+      id: 'ls_08', mission: 'lezen', kind: 'read', type: 'mcq', passageKey: 'p_m11',
+      tag: { nl: 'M11 · Begrijpend lezen', en: 'M11 · Reading comprehension' },
+      prompt: { nl: 'Hoeveel stuks koopt Zoé in totaal bij de bakker?', en: 'How many individual items does Zoé buy in total?' },
+      subPrompt: null,
+      choices: ['4 stuks (1 stokbrood + 2 croissants + 1 taartje)', '3 stuks (1 stokbrood + 1 croissant + 1 taartje)', '5 stuks (inclusief confituur)', '2 stuks (alleen croissants)'],
+      answer: '4 stuks (1 stokbrood + 2 croissants + 1 taartje)',
+      speak: 'Je veux une baguette, deux croissants et un petit gâteau au chocolat.',
+      hint: { nl: 'Tel zorgvuldig: une (1) + deux (2) + un (1)!', en: 'Count carefully: une (1) + deux (2) + un (1)!' },
+      example: { nl: 'Voorbeeld: 1 + 2 + 1 = 4.', en: 'Example: 1 + 2 + 1 = 4.' },
+      work: { nl: '<strong>une</strong> baguette (1) + <strong>deux</strong> croissants (2) + <strong>un</strong> petit gâteau (1) = <strong>4 stuks</strong>.', en: '<strong>une</strong> baguette (1) + <strong>deux</strong> croissants (2) + <strong>un</strong> petit gâteau (1) = <strong>4 items</strong>.' }
+    },
+    {
+      id: 'ls_09', mission: 'lezen', kind: 'write', type: 'type', passageKey: 'p_m11', articleCheck: false,
+      tag: { nl: 'M11 · Schrijfoefening', en: 'M11 · Short writing' },
+      prompt: { nl: 'Vul de ontkenning aan zoals Zoé in de dialoog (« Ik koop geen chocolade »):', en: 'Complete the negative shopping sentence (“I am not buying chocolate”):' },
+      subPrompt: { nl: 'Je n’achète pas ___ chocolat.', en: 'Je n’achète pas ___ chocolat.' },
+      answer: 'de', accept: ['pas de chocolat'],
+      speak: "Je n'achète pas de chocolat.",
+      hint: { nl: 'Na « ne … pas » verandert het partitief (du / de la / des) in één kort woordje (behalve na être)!', en: 'After “ne … pas”, partitive du / de la / des changes to one short word (except after être)!' },
+      example: { nl: 'Voorbeeld uit de tekst: je n’achète pas de confiture.', en: 'Example from the text: je n’achète pas de confiture.' },
+      work: { nl: 'Na <strong>ne … pas</strong> wordt du / de la / des (behalve na être) <strong>de</strong> → Je n’achète pas <strong>de</strong> chocolat.', en: 'After <strong>ne … pas</strong>, partitive du / de la / des (except after être) becomes <strong>de</strong> → Je n’achète pas <strong>de</strong> chocolat.' }
+    },
+    {
+      id: 'ls_10', mission: 'lezen', kind: 'write', type: 'type', passageKey: 'p_m11', articleCheck: false,
+      tag: { nl: 'M11 · Schrijfoefening', en: 'M11 · Short writing' },
+      prompt: { nl: 'Jij bent in de winkel en vraagt wat het kost. Schrijf de hele zin (vergeet de ç niet!):', en: 'You are in the shop and ask how much it costs. Write the full sentence (watch the ç!):' },
+      subPrompt: { nl: '« Hoeveel kost dat? » → ___', en: '“How much is that?” → ___' },
+      answer: 'Ça fait combien ?', accept: ['ça fait combien', 'ça coûte combien', 'ça coûte combien ?', "c'est combien", "c'est combien ?", 'combien ça coûte', 'combien ça coûte ?'],
+      speak: 'Ça fait combien ?',
+      hint: { nl: 'Kijk naar Zoés vraag in de dialoog! Begint met Ça…', en: 'Look at Zoé’s question in the dialogue! Starts with Ça…' },
+      example: { nl: 'Voorbeeld: Ça fait neuf euros.', en: 'Example: Ça fait neuf euros.' },
+      work: { nl: '<strong>Ça fait combien ?</strong> (met cédille op Ç!).', en: '<strong>Ça fait combien ?</strong> (with cedilla on Ç!).' }
+    },
+
+    // Passage 3: M12 — Une carte postale de vacances
+    {
+      id: 'ls_11', mission: 'lezen', kind: 'read', type: 'mcq', passageKey: 'p_m12',
+      tag: { nl: 'M12 · Begrijpend lezen', en: 'M12 · Reading comprehension' },
+      prompt: { nl: 'Hoe is Noah naar de zee gereisd?', en: 'How did Noah travel to the seaside?' },
+      subPrompt: null,
+      choices: ['Met de trein (en train)', 'Met het vliegtuig (en avion)', 'Met de auto (en voiture)', 'Met de boot (en bateau)'],
+      answer: 'Met de trein (en train)',
+      speak: 'On est partis samedi matin en train.',
+      hint: { nl: 'Lees de eerste zin van de kaart (« On est partis… »).', en: 'Read the first sentence of the postcard (“On est partis…”).' },
+      example: { nl: 'Voorbeeld: en train = met de trein.', en: 'Example: en train = by train.' },
+      work: { nl: '« On est partis samedi matin <strong>en train</strong> ! » = met de trein.', en: '“On est partis samedi matin <strong>en train</strong> !” = by train.' }
+    },
+    {
+      id: 'ls_12', mission: 'lezen', kind: 'read', type: 'mcq', passageKey: 'p_m12',
+      tag: { nl: 'M12 · Begrijpend lezen', en: 'M12 · Reading comprehension' },
+      prompt: { nl: 'Hoe gaan ze ’s morgens naar het strand?', en: 'How do they go to the beach in the morning?' },
+      subPrompt: null,
+      choices: ['Te voet (à pied)', 'Met de fiets (à vélo)', 'Met de trein (en train)', 'Met de bus (en bus)'],
+      answer: 'Te voet (à pied)',
+      speak: 'Le matin, nous allons à la plage à pied.',
+      hint: { nl: 'Zoek « à la plage » in de kaart.', en: 'Look for “à la plage” in the postcard.' },
+      example: { nl: 'Voorbeeld: à pied = te voet · à vélo = met de fiets.', en: 'Example: à pied = on foot · à vélo = by bike.' },
+      work: { nl: '« Le matin, nous allons à la plage <strong>à pied</strong>. » = te voet (en morgen gaan ze fietsen!).', en: '“Le matin, nous allons à la plage <strong>à pied</strong>.” = on foot (tomorrow is the bike ride!).' }
+    },
+    {
+      id: 'ls_13', mission: 'lezen', kind: 'read', type: 'mcq', passageKey: 'p_m12',
+      tag: { nl: 'M12 · Begrijpend lezen', en: 'M12 · Reading comprehension' },
+      prompt: { nl: 'Wat staat er voor MORGEN op de planning?', en: 'What is planned for TOMORROW?' },
+      subPrompt: null,
+      choices: ['Een fietstocht maken (à vélo)', 'Naar huis vertrekken met de trein', 'Naar de bergen gaan', 'Een nieuwe koffer kopen'],
+      answer: 'Een fietstocht maken (à vélo)',
+      speak: 'Demain, nous allons faire une promenade à vélo.',
+      hint: { nl: 'Zoek het woord « Demain » (morgen) en de futur proche (« nous allons… »).', en: 'Find “Demain” (tomorrow) and the near future (“nous allons…”).' },
+      example: { nl: 'Voorbeeld: faire une promenade à vélo = een fietstocht maken.', en: 'Example: faire une promenade à vélo = to go for a bike ride.' },
+      work: { nl: '« <strong>Demain</strong>, nous allons faire une promenade <strong>à vélo</strong>. » = een fietstocht maken.', en: '“<strong>Demain</strong>, nous allons faire une promenade <strong>à vélo</strong>.” = go for a bike ride.' }
+    },
+    {
+      id: 'ls_14', mission: 'lezen', kind: 'write', type: 'type', passageKey: 'p_m12', articleCheck: false,
+      tag: { nl: 'M12 · Schrijfoefening', en: 'M12 · Short writing' },
+      prompt: { nl: 'Schrijf een antwoord op Noahs kaart (« Ik ga met het vliegtuig vertrekken »): vul 2 woorden in (aller + infinitief):', en: 'Write a reply to Noah (“I am going to leave by plane”): fill in 2 words (aller + infinitive):' },
+      subPrompt: { nl: 'Je ___ en avion !', en: 'Je ___ en avion !' },
+      answer: 'vais partir', accept: ['je vais partir', 'je vais partir en avion'],
+      speak: 'Je vais partir en avion !',
+      hint: { nl: 'Futur proche = je + aller (vais) + infinitief van vertrekken (partir).', en: 'Near future = je + aller (vais) + infinitive of to leave (partir).' },
+      example: { nl: 'Voorbeeld: Nous allons voyager.', en: 'Example: Nous allons voyager.' },
+      work: { nl: 'Je <strong>vais partir</strong> en avion (aller vervoegd + infinitief partir).', en: 'Je <strong>vais partir</strong> en avion (conjugated aller + infinitive partir).' }
+    },
+
+    // Passage 4: M13 — Dans notre classe
+    {
+      id: 'ls_15', mission: 'lezen', kind: 'read', type: 'mcq', passageKey: 'p_m13',
+      tag: { nl: 'M13 · Begrijpend lezen', en: 'M13 · Reading comprehension' },
+      prompt: { nl: 'Waar staat de bank van de leerling precies?', en: 'Where exactly is the pupil’s desk?' },
+      subPrompt: null,
+      choices: ['Voor het bord, tussen Léo en Sofia', 'Achter het bord, tegen de muur', 'Onder het bord, naast de kast', 'Tussen de kast en het bord'],
+      answer: 'Voor het bord, tussen Léo en Sofia',
+      speak: 'Mon banc est devant le tableau, entre Léo et Sofia.',
+      hint: { nl: 'Check de twee voorzetsels in zin 2: « devant » en « entre ».', en: 'Check the two prepositions in sentence 2: “devant” and “entre”.' },
+      example: { nl: 'Voorbeeld: devant = voor · entre = tussen.', en: 'Example: devant = in front of · entre = between.' },
+      work: { nl: '« Mon banc est <strong>devant</strong> le tableau, <strong>entre</strong> Léo et Sofia » = voor het bord, tussen Léo en Sofia.', en: '“Mon banc est <strong>devant</strong> le tableau, <strong>entre</strong> Léo et Sofia” = in front of the board, between Léo and Sofia.' }
+    },
+    {
+      id: 'ls_16', mission: 'lezen', kind: 'read', type: 'mcq', passageKey: 'p_m13',
+      tag: { nl: 'M13 · Begrijpend lezen', en: 'M13 · Reading comprehension' },
+      prompt: { nl: 'Waar staat de boekentas (le cartable) en waar staat de kast (l’armoire)?', en: 'Where is the school bag and where is the cupboard?' },
+      subPrompt: null,
+      choices: ['Boekentas onder de bank; kast tegen de muur', 'Boekentas op de bank; kast onder de muur', 'Boekentas achter de bank; kast voor de muur', 'Boekentas in de kast; kast voor het bord'],
+      answer: 'Boekentas onder de bank; kast tegen de muur',
+      speak: "Mon cartable est toujours sous mon banc et l'armoire est contre le mur.",
+      hint: { nl: 'Check « sous » (onder) en « contre » (tegen)!', en: 'Check “sous” (under) and “contre” (against)!' },
+      example: { nl: 'Voorbeeld: sous la table = onder de tafel · contre le mur = tegen de muur.', en: 'Example: sous la table = under the table · contre le mur = against the wall.' },
+      work: { nl: '« <strong>sous</strong> mon banc » (onder de bank) en « <strong>contre</strong> le mur » (tegen de muur).', en: '“<strong>sous</strong> mon banc” (under the desk) and “<strong>contre</strong> le mur” (against the wall).' }
+    },
+    {
+      id: 'ls_17', mission: 'lezen', kind: 'read', type: 'mcq', passageKey: 'p_m13',
+      tag: { nl: 'M13 · Begrijpend lezen', en: 'M13 · Reading comprehension' },
+      prompt: { nl: 'Wat moeten de leerlingen vandaag doen?', en: 'What do the pupils have to do today?' },
+      subPrompt: null,
+      choices: ['Tien nieuwe woorden leren', 'Een brief schrijven aan Emma', 'Tellen tot honderd', 'Hun boekentas naar de bakker brengen'],
+      answer: 'Tien nieuwe woorden leren',
+      speak: "Aujourd'hui, nous devons apprendre dix nouveaux mots.",
+      hint: { nl: 'Lees de laatste zin vanaf « Aujourd’hui, nous devons… ».', en: 'Read the last sentence starting from “Aujourd’hui, nous devons…”.' },
+      example: { nl: 'Voorbeeld: devoir = moeten · apprendre = leren · un mot = een woord.', en: 'Example: devoir = must · apprendre = to learn · un mot = a word.' },
+      work: { nl: '« Aujourd’hui, nous <strong>devons apprendre dix nouveaux mots</strong> » = tien nieuwe woorden leren.', en: '“Aujourd’hui, nous <strong>devons apprendre dix nouveaux mots</strong>” = learn ten new words.' }
+    },
+    {
+      id: 'ls_18', mission: 'lezen', kind: 'write', type: 'type', passageKey: 'p_m13', articleCheck: false,
+      tag: { nl: 'M13 · Schrijfoefening', en: 'M13 · Short writing' },
+      prompt: { nl: 'Vul de klasregel in het Frans aan (« Men moet luisteren in de klas » — 2 woorden):', en: 'Complete the classroom rule (“One must listen in class” — 2 words):' },
+      subPrompt: { nl: '___ écouter en classe.', en: '___ écouter en classe.' },
+      answer: 'Il faut', accept: ['il faut écouter', 'il faut écouter en classe'],
+      speak: 'Il faut écouter en classe.',
+      hint: { nl: 'Kijk naar zin 4 van de tekst! Welke twee woorden betekenen « men moet »?', en: 'Look at sentence 4 of the text! Which two words mean “one must”?' },
+      example: { nl: 'Voorbeeld: Il faut fermer sa trousse.', en: 'Example: Il faut fermer sa trousse.' },
+      work: { nl: '<strong>Il faut</strong> + infinitief (écouter) = men moet luisteren.', en: '<strong>Il faut</strong> + infinitive (écouter) = one must listen.' }
+    }
   ];
 
   // Reference cheat sheet data (Vocab + Conjugations + Grammar rules)
@@ -1160,7 +1408,7 @@
     ]
   };
 
-  const api = { MISSIONS, QUESTIONS, CHEAT_DATA };
+  const api = { MISSIONS, PASSAGES, QUESTIONS, CHEAT_DATA };
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
   } else {

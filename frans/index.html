@@ -154,6 +154,20 @@
       padding: 11px 14px; margin: 8px 0 12px; color: #0f172a;
     }
 
+    /* Reading Passage Box */
+    .passage-box {
+      display: none; background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 12px;
+      padding: 12px 14px; margin: 6px 0 12px; color: #1e293b;
+    }
+    .passage-box.show { display: block; }
+    .passage-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 6px; font-size: 13px; font-weight: 700; color: #92400e;
+    }
+    .passage-text {
+      font-size: 15.5px; line-height: 1.55; white-space: pre-line;
+    }
+
     /* Visual Classroom SVG box */
     .svg-box {
       display: none; justify-content: center; align-items: center;
@@ -336,6 +350,14 @@
         <button id="btnSpeak" class="speak-btn" type="button">🔊 Luister</button>
       </div>
 
+      <div id="passageBox" class="passage-box">
+        <div class="passage-head">
+          <span id="passageTitle"></span>
+          <button id="btnSpeakPassage" class="speak-btn" type="button"></button>
+        </div>
+        <div id="passageText" class="passage-text"></div>
+      </div>
+
       <div id="qPrompt" class="prompt"></div>
       <div id="qSub" class="subprompt" style="display:none"></div>
       <div id="svgBox" class="svg-box"></div>
@@ -382,7 +404,7 @@
   (function () {
     'use strict';
 
-    const { MISSIONS, QUESTIONS, CHEAT_DATA } = window.FRANS_DATA;
+    const { MISSIONS, PASSAGES, QUESTIONS, CHEAT_DATA } = window.FRANS_DATA;
     const SRS = window.ExamSRS;
 
     // Thursday 10 Dec 2026 08:30 CET (= 07:30 UTC, school start)
@@ -397,7 +419,7 @@
     const SYNC_KEY_STORAGE = 'l6_study_key_v1';
     const OUTBOX_STORAGE = 'l6_frans_outbox_v1';
 
-    const TAB_ORDER = ['smart', 'm10', 'm11', 'm12', 'm13', 'gram'];
+    const TAB_ORDER = ['smart', 'm10', 'm11', 'm12', 'm13', 'gram', 'lezen'];
     const ACCENTS = ['é', 'è', 'ê', 'à', 'ç', 'â', 'ô', 'î', 'ù', '’'];
 
     const Q_BY_ID = {};
@@ -409,6 +431,7 @@
         btnCheat: '📖 Spiekbriefje',
         btnCheatClose: '✕ Sluit spiekbriefje',
         btnSpeak: '🔊 Luister',
+        btnSpeakPassage: '🔊 Lees tekst voor',
         btnCheck: 'Controleer',
         btnHint: '💡 Hint',
         btnExample: '📝 Voorbeeld',
@@ -453,6 +476,7 @@
         btnCheat: '📖 Cheat Sheet',
         btnCheatClose: '✕ Close Cheat Sheet',
         btnSpeak: '🔊 Listen',
+        btnSpeakPassage: '🔊 Read text aloud',
         btnCheck: 'Check',
         btnHint: '💡 Hint',
         btnExample: '📝 Example',
@@ -839,9 +863,44 @@
         '<text x="184" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#78350f">l’armoire</text>' + tail;
     }
 
+    // Round-robin interleaving so unseen cards mix vocab, verbs, grammar, prepositions & reading
+    // right from card 1 instead of running 20 translations in a row.
+    function interleaveBuckets(buckets) {
+      const queues = buckets.filter((b) => b.length).map((b) => b.slice());
+      const out = [];
+      while (queues.length) {
+        for (let i = 0; i < queues.length; i++) {
+          if (queues[i].length) out.push(queues[i].shift());
+        }
+        for (let i = queues.length - 1; i >= 0; i--) {
+          if (!queues[i].length) queues.splice(i, 1);
+        }
+      }
+      return out;
+    }
+
+    function interleaveMission(list, grammarFirst) {
+      const voc = list.filter((q) => q.kind === 'vocab').map((q) => q.id);
+      const other = list.filter((q) => q.kind !== 'vocab').map((q) => q.id);
+      if (!voc.length || !other.length) return list.map((q) => q.id);
+      return grammarFirst ? interleaveBuckets([other, voc]) : interleaveBuckets([voc, other]);
+    }
+
+    const INTERLEAVED_SMART = interleaveBuckets([
+      interleaveMission(QUESTIONS.filter((q) => q.mission === 'm10'), false),
+      interleaveMission(QUESTIONS.filter((q) => q.mission === 'm11'), true),
+      interleaveMission(QUESTIONS.filter((q) => q.mission === 'm12'), true),
+      interleaveMission(QUESTIONS.filter((q) => q.mission === 'm13'), true),
+      QUESTIONS.filter((q) => q.mission === 'lezen').map((q) => q.id),
+      QUESTIONS.filter((q) => q.mission === 'gram').map((q) => q.id)
+    ]);
+
     function scopeIds(tab) {
-      if (tab === 'smart') return QUESTIONS.map((q) => q.id);
-      return QUESTIONS.filter((q) => q.mission === tab).map((q) => q.id);
+      if (tab === 'smart') return INTERLEAVED_SMART;
+      if (tab === 'lezen' || tab === 'gram') {
+        return QUESTIONS.filter((q) => q.mission === tab).map((q) => q.id);
+      }
+      return interleaveMission(QUESTIONS.filter((q) => q.mission === tab));
     }
 
     // DOM refs
@@ -852,6 +911,10 @@
     const elTag = document.getElementById('qTag');
     const elSrsBadge = document.getElementById('qSrsBadge');
     const elSpeak = document.getElementById('btnSpeak');
+    const elPassageBox = document.getElementById('passageBox');
+    const elPassageTitle = document.getElementById('passageTitle');
+    const elPassageText = document.getElementById('passageText');
+    const elSpeakPassage = document.getElementById('btnSpeakPassage');
     const elPrompt = document.getElementById('qPrompt');
     const elSub = document.getElementById('qSub');
     const elSvgBox = document.getElementById('svgBox');
@@ -961,6 +1024,18 @@
       renderHeaderAndStats();
       elTag.textContent = current.tag[lang];
       renderCardSrsBadge(current.id);
+
+      if (current.passageKey && PASSAGES && PASSAGES[current.passageKey]) {
+        const psg = PASSAGES[current.passageKey];
+        elPassageTitle.textContent = psg.title[lang];
+        elPassageText.textContent = psg.text;
+        elSpeakPassage.textContent = T().btnSpeakPassage;
+        elSpeakPassage.style.display = 'speechSynthesis' in window ? 'inline-flex' : 'none';
+        elPassageBox.classList.add('show');
+      } else {
+        elPassageBox.classList.remove('show');
+      }
+
       elPrompt.textContent = current.prompt[lang];
 
       if (current.subPrompt) {
@@ -1314,6 +1389,11 @@
     });
     elSpeak.addEventListener('click', () => {
       if (current && current.speak) speakFrench(current.speak);
+    });
+    elSpeakPassage.addEventListener('click', () => {
+      if (current && current.passageKey && PASSAGES && PASSAGES[current.passageKey]) {
+        speakFrench(PASSAGES[current.passageKey].text);
+      }
     });
     document.getElementById('btnLang').addEventListener('click', () => {
       lang = lang === 'nl' ? 'en' : 'nl';
