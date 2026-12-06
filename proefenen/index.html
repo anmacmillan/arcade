@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="nl">
+<html lang="nl-BE">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
@@ -28,6 +28,7 @@
     --gold: #ffd166;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  button, .key, .choice-btn, .helper-head, .tab, .flt, .pill-btn, .lang-opt { touch-action: manipulation; }
   body {
     margin: 0;
     min-height: 100vh;
@@ -206,15 +207,17 @@
     background: rgba(255, 248, 225, .96);
     border: 1.5px solid #ffd166;
     border-radius: 13px;
-    padding: 8px 12px;
+    padding: 7px 12px;
     margin-bottom: 10px;
     font-size: 12.5px;
     line-height: 1.45;
     color: #3a2a05;
     font-weight: 700;
+    cursor: pointer;
   }
   body.lang-en .uk-decoder { display: block; }
   .uk-decoder b { color: #8c4b00; }
+  .uk-decoder.compact .uk-dec-body { display: none; }
   .th-sub { display: block; font-size: 10px; font-weight: 700; opacity: .82; line-height: 1.1; }
 
   .visual-box {
@@ -383,7 +386,17 @@
   .drawer.example-box { background: var(--purple-soft); border: 1.5px solid #cbb7fb; color: #361c78; }
   .drawer.work-box { background: #f4f8ff; border: 1.5px solid #bfd3fa; color: #1b2f5e; }
   .drawer.ok { background: var(--green-soft); border: 1.5px solid #96dcba; color: #0e5936; }
-  .drawer.bad { background: var(--red-soft); border: 1.5px solid #f5b3ba; color: #8c1d28; }
+  .drawer.bad { background: #fff1f0; border: 1.5px solid #f5b8b3; color: #7f231e; }
+  .done-stats {
+    display: flex; justify-content: center; gap: 12px; flex-wrap: wrap;
+    margin: 12px 0 16px;
+  }
+  .done-stat {
+    background: #f4f7ff; border: 1.5px solid var(--line); border-radius: 14px;
+    padding: 10px 16px; text-align: center; min-width: 120px;
+  }
+  .done-stat strong { display: block; font-family: "Fredoka", sans-serif; font-size: 22px; color: var(--accent); }
+  .done-stat span { font-size: 12.5px; font-weight: 700; color: var(--muted); }
   .drawer.warn { background: var(--amber-soft); border: 1.5px solid #f4cf8d; color: #7a4405; }
 
   .step-list { margin: 6px 0 0; padding-left: 20px; }
@@ -444,10 +457,10 @@
     </div>
     <div class="top-actions">
       <div class="lang-switch" role="group" aria-label="Taal / Language">
-        <button class="lang-opt active" data-lang="nl" type="button">🇳🇱 NL</button>
+        <button class="lang-opt active" data-lang="nl" type="button">🇧🇪 NL</button>
         <button class="lang-opt" data-lang="en" type="button">🇬🇧 EN</button>
       </div>
-      <button class="pill-btn" id="btnSheet" type="button">📖 Spiekbriefje</button>
+      <button class="pill-btn" id="btnSheet" type="button">📖 Leerkaart</button>
       <button class="pill-btn active" id="btnSound" type="button">🔊 Geluid</button>
     </div>
   </div>
@@ -476,26 +489,31 @@
   <div class="stats">
     <div class="stat-group">
       <span>⭐ <span id="stScore">0</span> <span id="lblCorrect">juist</span></span>
-      <span>🔥 <span id="lblStreak">Reeks</span>: <span id="stStreak">0</span></span>
-      <span id="stRetryWrap" style="display:none">🔁 <span id="lblRetry">Herhalen</span>: <span id="stRetry">0</span></span>
+      <span>🔥 <span id="lblStreak">Op rij</span>: <span id="stStreak">0</span></span>
+      <span id="stRetryWrap" style="display:none">🔁 <span id="lblRetry">Nog eens oefenen</span>: <span id="stRetry">0</span></span>
     </div>
     <div class="prog-wrap" id="progWrap" title="Voortgang in deze reeks">
       <div class="prog-bar" id="progBar"></div>
     </div>
   </div>
 
-  <div class="uk-decoder" id="ukDecoder">
-    🇬🇧 <strong>Belgian → UK quick key:</strong>
-    <b>ha</b> = hectare (10 000 m², ~1.5 football pitches) ·
-    <b>a</b> = are (100 m², 10×10 m) ·
-    <b>ca</b> = centiare (<b>= 1 m²</b>, 1×1 m) ·
-    <b>dm</b> = decimetre (10 cm) ·
-    <b>dm²</b> = 10×10 cm (100 cm²) ·
-    <b>ggd</b> = HCF ·
-    <b>kgv</b> = LCM ·
-    <b>ZRM</b> = calculator ·
-    <b>:</b> = ÷ ·
-    <b>,</b> = decimal point
+  <div class="uk-decoder" id="ukDecoder" title="Tap to collapse/expand">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <span>🇬🇧 <strong>Belgian → UK quick key</strong></span>
+      <span id="ukDecToggle" style="font-size:11.5px;opacity:.75">▲ Hide</span>
+    </div>
+    <div class="uk-dec-body" style="margin-top:3px">
+      <b>ha</b> = hectare (10 000 m², ~1.5 football pitches) ·
+      <b>a</b> = are (100 m², 10×10 m) ·
+      <b>ca</b> = centiare (<b>= 1 m²</b>, 1×1 m) ·
+      <b>dm</b> = decimetre (10 cm) ·
+      <b>dm²</b> = 10×10 cm (100 cm²) ·
+      <b>ggd</b> = HCF ·
+      <b>kgv</b> = LCM ·
+      <b>ZRM</b> = calculator ·
+      <b>:</b> = ÷ ·
+      <b>,</b> = decimal point
+    </div>
   </div>
 
   <div class="card">
@@ -515,6 +533,10 @@
 
     <div class="answer-area" id="answerArea"></div>
 
+    <!-- Immediate feedback sits right above action buttons so it is never off-screen on iPad -->
+    <div class="drawer" id="feedback"></div>
+    <div class="drawer warn" id="hintBox"></div>
+
     <!-- Action controls -->
     <div class="action-row" id="actionRow">
       <button class="ghost-btn example" id="btnExample" type="button">📝 Voorbeeld</button>
@@ -524,9 +546,8 @@
       <button class="primary-btn next" id="btnNext" type="button" style="display:none">Volgende vraag →</button>
     </div>
 
-    <!-- Drawers -->
+    <!-- Worked example & Full working out drawers -->
     <div class="drawer example-box" id="exampleBox"></div>
-    <div class="drawer" id="feedback"></div>
     <div class="drawer work-box" id="workBox"></div>
   </div>
 </div>
@@ -547,7 +568,7 @@
   const UI = {
     nl: {
       title: '📐 L6 Proefenen — Wiskunde',
-      sheet: '📖 Spiekbriefje',
+      sheet: '📖 Leerkaart',
       soundOn: '🔊 Geluid',
       soundOff: '🔇 Stil',
       tabs: [
@@ -557,11 +578,11 @@
         ['4. Bewerkingen', 'Di · Komma, breuk, cijferen']
       ],
       correct: 'juist',
-      streak: 'Reeks',
-      retry: 'Herhalen',
-      retryPrefix: '🔁 Herhaling · ',
+      streak: 'Op rij',
+      retry: 'Nog eens oefenen',
+      retryPrefix: '🔁 Nog eens · ',
       zrm: '🧮 ZRM toegelaten',
-      qOf: (a, b) => `Vraag ${a} van ${b}`,
+      qOf: (turn, done, total) => `Vraag ${turn} · ${done}/${total} opgelost`,
       btnExample: '📝 Voorbeeld',
       btnHint: '💡 Tip',
       btnWork: '🔍 Volledige uitwerking',
@@ -569,14 +590,15 @@
       btnCheck: 'Controleer ✓',
       btnNext: 'Volgende vraag →',
       workTitle: '🔍 Volledige uitwerking stap voor stap',
-      helperAreaHead: '📋 Hulptabel oppervlakte- & landmaten (kladblok — tik om cijfers in te vullen)',
-      helperLenHead: '📋 Hulptabel lengtematen (1 vakje per maat — tik om cijfers in te vullen)',
+      helperAreaHead: '📋 Herleidingstabel oppervlakte- & landmaten (kladblok — tik om cijfers in te vullen)',
+      helperLenHead: '📋 Herleidingstabel lengtematen (1 vakje per maat — tik om cijfers in te vullen)',
       helperAreaTip: 'Het cijfer van de <strong>eenheden</strong> hoort tegen de dikke rechterlijn van de maat.',
       helperLenTip: 'Het cijfer van de <strong>eenheden</strong> hoort bij de opgegeven lengtemaat.',
       clearTable: 'Tabel wissen',
       hide: '▲ Verberg',
       show: '▼ Toon',
       clearKey: 'Wis',
+      switchKey: '⇄',
       fracPrompt: 'Vul teller (boven) en noemer (onder) in — vereenvoudig zo ver mogelijk:',
       phNum: 'teller',
       phDen: 'noemer',
@@ -585,17 +607,28 @@
       hintPrefix: '💡 Tip:',
       warnEmpty: 'Vul eerst een getal in.',
       warnBoth: 'Vul beide vakjes in.',
-      warnFrac: 'Vul zowel teller als noemer in.',
+      warnFrac: 'Vul voor teller en noemer enkel gehele getallen in.',
       warnChoice: 'Kies eerst een antwoord.',
       warnFormula: 'Kies eerst de juiste formule bij Stap 1.',
       warnArea: 'Vul nu de oppervlakte in bij Stap 2.',
       warnInvalid: 'Dat lijkt geen geldig getal.',
       warnLandComma: '<strong>Opgelet:</strong> in landmaten (ha, a, ca) plaatsen we nooit een komma! Probeer opnieuw zonder komma.',
       warnSimplify: (n, d, g) => `<strong>Bijna!</strong> ${n}/${d} heeft dezelfde waarde, maar vereenvoudig nog verder (deel teller en noemer door <strong>${g}</strong>). Probeer opnieuw!`,
-      okLead: 'Knap! ✓',
-      badLead: 'Nog niet helemaal.',
-      badRetryNote: 'Bekijk de volledige uitwerking hieronder — deze vraag komt straks nog eens terug.',
-      workRevealNote: '<strong>Geen probleem!</strong> Bestudeer de volledige uitwerking rustig — deze vraag komt straks nog eens terug zodat je ze zelf kunt proberen.',
+      nudgeGeneric: (typed) => `<strong>Bijna!</strong> (${typed}) Kijk nog eens rustig na of gebruik de 💡 Tip — je hebt nog een poging!`,
+      nudgeHalf: '<strong>Bijna!</strong> Dat is de hele rechthoek — vergeet niet nog door 2 te delen (<code>: 2</code>)! Probeer opnieuw.',
+      nudgeFactor10: '<strong>Bijna!</strong> Oppervlakte- en landmaten hebben <strong>2 vakjes per maat</strong> (×100 of :100), niet 1 vakje. Probeer opnieuw!',
+      nudgeDirection: '<strong>Kijk even in de tabel:</strong> schuif je naar links (kleiner) of naar rechts (groter)? Probeer opnieuw!',
+      nudgePerimVsArea: '<strong>Oeps, dichtbij!</strong> 30 cm² is de <em>oppervlakte</em> — we vragen hier de <strong>OMTREK</strong> (alle 8 buitenzijden). Probeer opnieuw!',
+      nudgeHundredths: '<strong>Bijna!</strong> 0,4 is 4 tienden (40/100) — we zoeken 4 <em>honderdsten</em>. Probeer opnieuw!',
+      nudgeFracDenom: '<strong>Opgelet:</strong> maak eerst gelijknamig en tel/trek dan <strong>alleen de tellers</strong> (de noemer blijft gelijk!). Probeer opnieuw.',
+      nudgeFormulaRightNumWrong: (f) => `<strong>Formule ${f} klopt al! ✓</strong> Reken nu de uitkomst nog eens rustig na.`,
+      okLeads: ['Knap! ✓', 'Helemaal juist! ✓', 'Sterk gerekend! ✓', 'Zit goed! ✓', 'Vlot opgelost! ✓', 'Topwerk! ✓'],
+      retryWin: 'Yes! Vorige keer nog lastig, en nu helemaal zelf opgelost! 💪',
+      streakMsg: (n) => `🔥 ${n} op een rij!`,
+      badLead: 'Goed geprobeerd — kijk rustig even mee:',
+      youVsRight: (you, right) => `Jij: <strong>${you}</strong> · Juist: <strong>${right}</strong>.`,
+      badRetryNote: 'Bekijk de volledige uitwerking hieronder — deze vraag komt over een paar vragen terug zodat je ze zelf kunt proberen.',
+      workRevealNote: '<strong>Geen probleem!</strong> Bestudeer de volledige uitwerking rustig — deze vraag komt over een paar vragen terug zodat je ze zelf kunt proberen.',
       ansIs: (a) => `Antwoord: <strong>${a}</strong>.`,
       correctAnsIs: (a) => `Het juiste antwoord is <strong>${a}</strong>.`,
       fracOk: (n, d) => `Juist en volledig vereenvoudigd: <strong>${n}/${d}</strong>.`,
@@ -603,13 +636,19 @@
       formulaOnlyWrong: (f) => `Je uitkomst klopt, maar de formule moet <strong>${f}</strong> zijn.`,
       formulaBothWrong: (f, a, u) => `Formule: <strong>${f}</strong> · Uitkomst: <strong>${a} ${u}</strong>.`,
       doneTag: 'Reeks afgewerkt!',
-      donePrompt: '🎉 Super gedaan! Alle vragen van deze reeks zijn opgelost.',
+      donePrompt: '🎉 Super gedaan! Alle vragen van deze reeks zitten erop.',
+      doneFirstTry: 'Meteen juist',
+      doneRetries: 'Herhaling gelukt',
+      doneBestStreak: 'Beste reeks',
+      doneReviewTitle: '📌 Nog eens kort bekijken met papa:',
+      doneReviewNone: '🌟 Alles zonder struikelen opgelost — helemaal klaar voor dit onderdeel!',
       doneAgain: '🔄 Opnieuw oefenen (gemixt)',
+      doneNextTab: 'Volgende onderdeel →',
       close: 'Sluiten ✕'
     },
     en: {
       title: '📐 L6 Practice — Maths',
-      sheet: '📖 Cheat Sheet',
+      sheet: '📖 Reference Card',
       soundOn: '🔊 Sound',
       soundOff: '🔇 Mute',
       tabs: [
@@ -619,11 +658,11 @@
         ['4. Operations', 'Tue · Decimals, Fractions, Written']
       ],
       correct: 'correct',
-      streak: 'Streak',
-      retry: 'To retry',
+      streak: 'In a row',
+      retry: 'Practise again',
       retryPrefix: '🔁 Retry · ',
       zrm: '🧮 Calculator (ZRM) allowed',
-      qOf: (a, b) => `Question ${a} of ${b}`,
+      qOf: (turn, done, total) => `Question ${turn} · ${done}/${total} solved`,
       btnExample: '📝 Worked Example',
       btnHint: '💡 Hint',
       btnWork: '🔍 Full Working Out',
@@ -639,6 +678,7 @@
       hide: '▲ Hide',
       show: '▼ Show',
       clearKey: 'Clear',
+      switchKey: '⇄',
       fracPrompt: 'Enter numerator (top) and denominator (bottom) — simplify fully:',
       phNum: 'top',
       phDen: 'bottom',
@@ -647,17 +687,28 @@
       hintPrefix: '💡 Hint:',
       warnEmpty: 'Enter a number first.',
       warnBoth: 'Fill in both boxes.',
-      warnFrac: 'Enter both numerator and denominator.',
+      warnFrac: 'Enter whole numbers for both top and bottom.',
       warnChoice: 'Pick an answer first.',
       warnFormula: 'Pick the right formula in Step 1 first.',
       warnArea: 'Now enter the area in Step 2.',
       warnInvalid: 'That does not look like a valid number.',
       warnLandComma: '<strong>Watch out:</strong> Belgian land units (ha, a, ca) never use a decimal comma! Try again without a comma.',
       warnSimplify: (n, d, g) => `<strong>Nearly!</strong> ${n}/${d} has the right value, but simplify it further (divide top and bottom by <strong>${g}</strong>). Try again!`,
-      okLead: 'Spot on! ✓',
-      badLead: 'Not quite yet.',
-      badRetryNote: 'Check the full working out below — this question will come back shortly to try again.',
-      workRevealNote: '<strong>No problem!</strong> Read through the full working out below — this question will return later so she can try it herself.',
+      nudgeGeneric: (typed) => `<strong>Nearly!</strong> (${typed}) Have another look or tap 💡 Hint — you have one more try!`,
+      nudgeHalf: '<strong>Nearly!</strong> That is the full rectangle — remember to divide by 2 (<code>: 2</code>)! Try again.',
+      nudgeFactor10: '<strong>Nearly!</strong> Area and land units have <strong>2 boxes per unit</strong> (×100 or ÷100), not 1 box. Try again!',
+      nudgeDirection: '<strong>Check the table direction:</strong> are you shifting left (smaller) or right (bigger)? Try again!',
+      nudgePerimVsArea: '<strong>Close!</strong> 30 cm² is the <em>area</em> — here we want the <strong>PERIMETER (omtrek)</strong> (all 8 outer sides). Try again!',
+      nudgeHundredths: '<strong>Nearly!</strong> 0,4 is 4 tenths (40/100) — we want 4 <em>hundredths</em>. Try again!',
+      nudgeFracDenom: '<strong>Watch out:</strong> make a common denominator first, then only add/subtract the <strong>numerators</strong> (keep the denominator!). Try again.',
+      nudgeFormulaRightNumWrong: (f) => `<strong>Formula ${f} is right! ✓</strong> Now double-check the arithmetic and try again.`,
+      okLeads: ['Spot on! ✓', 'Nailed it! ✓', 'Great work! ✓', 'Nice and sharp! ✓', 'Solid maths! ✓', 'Brilliant! ✓'],
+      retryWin: 'Yes! Missed it earlier, nailed it on the retry! 💪',
+      streakMsg: (n) => `🔥 ${n} in a row!`,
+      badLead: 'Good try — have a quick look at the steps:',
+      youVsRight: (you, right) => `You entered: <strong>${you}</strong> · Correct: <strong>${right}</strong>.`,
+      badRetryNote: 'Read the full working out below — this question will return in a few turns so you can try it yourself.',
+      workRevealNote: '<strong>No problem!</strong> Read through the full working out below — this question will return in a few turns so you can try it yourself.',
       ansIs: (a) => `Answer: <strong>${a}</strong>.`,
       correctAnsIs: (a) => `The correct answer is <strong>${a}</strong>.`,
       fracOk: (n, d) => `Correct and fully simplified: <strong>${n}/${d}</strong>.`,
@@ -665,20 +716,27 @@
       formulaOnlyWrong: (f) => `The number is right, but the formula should be <strong>${f}</strong>.`,
       formulaBothWrong: (f, a, u) => `Formula: <strong>${f}</strong> · Answer: <strong>${a} ${u}</strong>.`,
       doneTag: 'Set Complete!',
-      donePrompt: '🎉 Well done! Every question in this set is complete.',
+      donePrompt: '🎉 Brilliant work! Every question in this set is solved.',
+      doneFirstTry: 'First-try right',
+      doneRetries: 'Retries nailed',
+      doneBestStreak: 'Best streak',
+      doneReviewTitle: '📌 Topics worth a quick look together:',
+      doneReviewNone: '🌟 Solved every single one cleanly — ready for this topic!',
       doneAgain: '🔄 Practise Again (shuffled)',
+      doneNextTab: 'Next section →',
       close: 'Close ✕'
     }
   };
   const T = () => UI[lang];
 
   // ===== Audio =====
-  let soundOn = true;
+  let soundOn = saved.soundOn !== undefined ? !!saved.soundOn : true;
   let audioCtx = null;
   function tone(freqs, dur = 0.10) {
     if (!soundOn) return;
     try {
       audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
       const now = audioCtx.currentTime;
       freqs.forEach((f, i) => {
         const osc = audioCtx.createOscillator();
@@ -718,15 +776,15 @@
     return a;
   };
 
-  // ===== Visual Filled VAN IN Conversion Tables =====
-  const AREA_UNIT_COL = { 'km²': 0, 'ha': 2, 'a': 4, 'ca': 6, 'm²': 6, 'dm²': 8, 'cm²': 10 };
+  // ===== Visual Filled VAN IN Conversion Tables (12 cols: 2 boxes per unit incl. km²) =====
+  const AREA_UNIT_COL = { 'km²': 1, 'ha': 3, 'a': 5, 'ca': 7, 'm²': 7, 'dm²': 9, 'cm²': 11 };
   const LEN_UNIT_COL  = { 'km': 0, '100m': 1, '10m': 2, 'm': 3, 'dm': 4, 'cm': 5, 'mm': 6 };
 
   function areaTableHeaderHTML(L) {
     if (L === 'en') {
       return `
         <tr class="land-row">
-          <th class="solid-r"></th>
+          <th colspan="2" class="solid-r"></th>
           <th colspan="2" class="solid-r">ha<span class="th-sub">hectare</span></th>
           <th colspan="2" class="solid-r">a<span class="th-sub">are</span></th>
           <th colspan="2" class="solid-r">ca<span class="th-sub">centiare</span></th>
@@ -734,7 +792,7 @@
           <th colspan="2"></th>
         </tr>
         <tr>
-          <th class="solid-r">km²</th>
+          <th colspan="2" class="solid-r">km²</th>
           <th colspan="2" class="solid-r">10 000 m²<span class="th-sub">100×100 m</span></th>
           <th colspan="2" class="solid-r">100 m²<span class="th-sub">10×10 m</span></th>
           <th colspan="2" class="solid-r">m²<span class="th-sub">= 1 ca</span></th>
@@ -743,8 +801,8 @@
         </tr>`;
     }
     return `
-      <tr class="land-row"><th class="solid-r"></th><th colspan="2" class="solid-r">ha</th><th colspan="2" class="solid-r">a</th><th colspan="2" class="solid-r">ca</th><th colspan="2" class="solid-r"></th><th colspan="2"></th></tr>
-      <tr><th class="solid-r">km²</th><th colspan="2" class="solid-r">10 000 m²</th><th colspan="2" class="solid-r">100 m²</th><th colspan="2" class="solid-r">m²</th><th colspan="2" class="solid-r">dm²</th><th colspan="2">cm²</th></tr>`;
+      <tr class="land-row"><th colspan="2" class="solid-r"></th><th colspan="2" class="solid-r">ha</th><th colspan="2" class="solid-r">a</th><th colspan="2" class="solid-r">ca</th><th colspan="2" class="solid-r"></th><th colspan="2"></th></tr>
+      <tr><th colspan="2" class="solid-r">km²</th><th colspan="2" class="solid-r">10 000 m²</th><th colspan="2" class="solid-r">100 m²</th><th colspan="2" class="solid-r">m²</th><th colspan="2" class="solid-r">dm²</th><th colspan="2">cm²</th></tr>`;
   }
 
   function lenTableHeaderHTML(L) {
@@ -755,7 +813,7 @@
   }
 
   function renderFilledAreaTable(entries, targetUnit = null, L = lang) {
-    const cells = Array(11).fill('');
+    const cells = Array(12).fill('');
     const hiCols = new Set();
     entries.forEach(e => {
       const unitIdx = AREA_UNIT_COL[e.unit];
@@ -763,11 +821,11 @@
       const [intPart, decPart = ''] = str.split('.');
       for (let i = 0; i < intPart.length; i++) {
         const pos = unitIdx - (intPart.length - 1 - i);
-        if (pos >= 0 && pos < 11) cells[pos] = intPart[i];
+        if (pos >= 0 && pos < 12) cells[pos] = intPart[i];
       }
       for (let i = 0; i < decPart.length; i++) {
         const pos = unitIdx + 1 + i;
-        if (pos >= 0 && pos < 11) cells[pos] = decPart[i];
+        if (pos >= 0 && pos < 12) cells[pos] = decPart[i];
       }
     });
     let commaAfter = -1;
@@ -776,16 +834,26 @@
       hiCols.add(tIdx);
       const first = cells.findIndex(c => c !== '');
       let last = -1;
-      for (let i = 10; i >= 0; i--) if (cells[i] !== '') { last = i; break; }
+      for (let i = 11; i >= 0; i--) if (cells[i] !== '') { last = i; break; }
       if (first !== -1) {
         if (tIdx > last) { for (let i = last + 1; i <= tIdx; i++) cells[i] = '0'; }
         else if (tIdx < first) { for (let i = tIdx; i < first; i++) cells[i] = '0'; commaAfter = tIdx; }
-        else if (tIdx < last) { commaAfter = tIdx; }
+        else if (tIdx < last) {
+          const hasNonZeroRight = cells.slice(tIdx + 1).some(c => c !== '' && c !== '0');
+          if (hasNonZeroRight) commaAfter = tIdx;
+        }
         const s = Math.min(first, tIdx), e = Math.max(last, tIdx);
         for (let i = s; i <= e; i++) if (cells[i] === '') cells[i] = '0';
+        // Trim trailing zeros after decimal comma so 0,250000 displays cleanly as 0,25
+        if (commaAfter === tIdx && !['ha','a','ca'].includes(targetUnit)) {
+          for (let i = 11; i > tIdx; i--) {
+            if (cells[i] === '0') cells[i] = '';
+            else if (cells[i] !== '') break;
+          }
+        }
       }
     }
-    const solidR = [0, 2, 4, 6, 8];
+    const solidR = [1, 3, 5, 7, 9];
     const tds = cells.map((d, i) => {
       const cls = ['filled', solidR.includes(i) ? 'solid-r' : '', hiCols.has(i) ? 'hi' : '', (commaAfter === i && targetUnit && !['ha','a','ca'].includes(targetUnit)) ? 'comma' : ''].filter(Boolean).join(' ');
       return `<td class="${cls}">${d || '&nbsp;'}</td>`;
@@ -817,9 +885,18 @@
       if (first !== -1) {
         if (hiIdx > last) { for (let i = last + 1; i <= hiIdx; i++) cells[i] = '0'; }
         else if (hiIdx < first) { for (let i = hiIdx; i < first; i++) cells[i] = '0'; commaAfter = hiIdx; }
-        else if (hiIdx < last) { commaAfter = hiIdx; }
+        else if (hiIdx < last) {
+          const hasNonZeroRight = cells.slice(hiIdx + 1).some(c => c !== '' && c !== '0');
+          if (hasNonZeroRight) commaAfter = hiIdx;
+        }
         const s = Math.min(first, hiIdx), e = Math.max(last, hiIdx);
         for (let i = s; i <= e; i++) if (cells[i] === '') cells[i] = '0';
+        if (commaAfter === hiIdx) {
+          for (let i = 6; i > hiIdx; i--) {
+            if (cells[i] === '0') cells[i] = '';
+            else if (cells[i] !== '') break;
+          }
+        }
       }
     }
     const tds = cells.map((d, i) => {
@@ -835,20 +912,10 @@
     if (lang === 'nl') {
       inner.innerHTML = `
         <div class="modal-head">
-          <h2>📖 Spiekbriefje — Wiskunde L6 (Blok 1–4)</h2>
+          <h2>📖 Leerkaart — Wiskunde L6 (Blok 1–4)</h2>
           <button class="mini-btn" id="btnCloseSheet" type="button" style="font-size:14px;padding:6px 12px">${T().close}</button>
         </div>
         <div class="sheet-grid">
-          <div class="sheet-box" style="grid-column: 1 / -1; background: #fff9e6; border-color: #f3d27a;">
-            <h3 style="color:#8c4b00">🇬🇧 Belgian → UK Parent Glossary (real-world sizes)</h3>
-            <ul>
-              <li><strong>ca (centiare) = 1 m²</strong> — a 1 m × 1 m square (roughly a shower tray or coffee table).</li>
-              <li><strong>a (are) = 100 m²</strong> — a 10 m × 10 m square (about half a tennis court, or a small house plot).</li>
-              <li><strong>ha (hectare) = 10 000 m²</strong> — a 100 m × 100 m square (about 1.5 football pitches). 1 km² = 100 ha.</li>
-              <li><strong>dm (decimetre) = 10 cm</strong> (0.1 m — roughly the width of a hand). <strong>1 dm² = 100 cm²</strong> (a 10×10 cm coaster).</li>
-              <li><strong>ggd</strong> = HCF (Highest Common Factor) · <strong>kgv</strong> = LCM (Lowest Common Multiple) · <strong>ZRM</strong> = pocket calculator · <strong>geodriehoek</strong> = triangular set-square with built-in 180° protractor · <strong>cijferen</strong> = written column arithmetic · <strong>Blok 1–4</strong> = term 1 chapters (Sept–Dec).</li>
-            </ul>
-          </div>
           <div class="sheet-box">
             <h3>Oppervlakte- &amp; landmaten (2 vakjes per maat!)</h3>
             <ul>
@@ -900,7 +967,7 @@
     } else {
       inner.innerHTML = `
         <div class="modal-head">
-          <h2>📖 Cheat Sheet — Belgian L6 Maths (Blok 1–4)</h2>
+          <h2>📖 Reference Card — Belgian L6 Maths (Blok 1–4)</h2>
           <button class="mini-btn" id="btnCloseSheet" type="button" style="font-size:14px;padding:6px 12px">${T().close}</button>
         </div>
         <div class="sheet-grid">
@@ -909,8 +976,8 @@
             <ul>
               <li><strong>ca (centiare) = 1 m²</strong> — a 1 m × 1 m square (roughly a shower tray or coffee table).</li>
               <li><strong>a (are) = 100 m²</strong> — a 10 m × 10 m square (about half a tennis court, or a small house plot).</li>
-              <li><strong>ha (hectare) = 10 000 m²</strong> — a 100 m × 100 m square (about 1.5 football pitches). 1 km² = 100 ha.</li>
-              <li><strong>dm (decimetre) = 10 cm</strong> (0.1 m — roughly the width of a hand). <strong>1 dm² = 100 cm²</strong> (a 10×10 cm coaster).</li>
+              <li><strong>ha (hectare) = 10 000 m²</strong> — a 100 m × 100 m square (about 1,5 football pitches). 1 km² = 100 ha.</li>
+              <li><strong>dm (decimetre) = 10 cm</strong> (0,1 m — roughly the width of a hand). <strong>1 dm² = 100 cm²</strong> (a 10×10 cm coaster).</li>
               <li><strong>ggd</strong> = HCF (Highest Common Factor) · <strong>kgv</strong> = LCM (Lowest Common Multiple) · <strong>ZRM</strong> = pocket calculator · <strong>geodriehoek</strong> = triangular set-square with built-in 180° protractor · <strong>cijferen</strong> = written column arithmetic · <strong>Blok 1–4</strong> = term 1 chapters (Sept–Dec).</li>
             </ul>
           </div>
@@ -931,7 +998,7 @@
               <li>Square / rectangle / parallelogram: <strong>b × h</strong></li>
               <li>Triangle (<em>driehoek</em>): <strong>(b × h) : 2</strong> (colon <code>:</code> means divide)</li>
               <li>Rhombus (<em>ruit</em>, diagonals D &amp; d): <strong>(D × d) : 2</strong></li>
-              <li>Trapezium: <strong>split</strong> into a rectangle + triangle(s) and add (L6 does NOT use (a+b)h/2).</li>
+              <li>Trapezium: <strong>split</strong> into a rectangle + triangle(s) and add (her school booklet uses the split method).</li>
               <li>Regular polygon (<em>regelmatige veelhoek</em>): split from centre into <em>n</em> equal triangles → <strong>n × (b × h) : 2</strong></li>
               <li>Irregular polygon: split into labelled shapes A, B, C and add.</li>
               <li>Perimeter (<em>omtrek</em>) = sum of all <strong>outer</strong> sides.</li>
@@ -953,6 +1020,7 @@
             <ul>
               <li><strong>ggd (HCF):</strong> list factor pairs from both ends (1…12, 2…6, 3…4), underline common ones, circle the largest.</li>
               <li><strong>kgv (LCM):</strong> list multiples starting from <strong>0</strong>, circle the smallest common multiple <strong>≠ 0</strong>.</li>
+              <li><strong>Prime number (priemgetal):</strong> has exactly 2 distinct factors (1 and itself; e.g. 2, 3, 5, 7, 11, 13, 19, 47).</li>
               <li><strong>Verhoudingen (ratios):</strong> write as fractions → simplify → put on common denominator.</li>
               <li><strong>Kans (probability):</strong> favourable outcomes / total outcomes, always simplified.</li>
               <li><strong>Adding/subtracting fractions:</strong> common denominator first (via kgv), then only add/subtract numerators.</li>
@@ -1049,7 +1117,7 @@
         <li><strong>1 cm</strong> ≈ breedte van een vingernagel.</li>
         <li><strong>1 dm (= 10 cm)</strong> ≈ breedte van een hand of smartphone.</li>
         <li><strong>1 m</strong> ≈ één grote stap of een bordlat.</li>
-        <li><strong>1 km (= 1 000 m)</strong> ≈ 10 minuten stevig stappen (afstand tussen steden).</li>
+        <li><strong>1 km (= 1 000 m)</strong> ≈ 10 minuten stevig stappen.</li>
       </ol>
     ` : `
       <h4>📝 Reference Benchmarks (MMR booklet, Blok 1 p. 3)</h4>
@@ -1058,7 +1126,7 @@
         <li><strong>1 cm</strong> ≈ width of a fingernail.</li>
         <li><strong>1 dm (= 10 cm)</strong> ≈ width of a hand or length of a small phone.</li>
         <li><strong>1 m</strong> ≈ one big pace or a metre ruler.</li>
-        <li><strong>1 km (= 1 000 m)</strong> ≈ a 10-minute brisk walk (distance between towns).</li>
+        <li><strong>1 km (= 1 000 m)</strong> ≈ a 10-minute brisk walk.</li>
       </ol>
     `,
     angle: (L) => L === 'nl' ? `
@@ -1139,7 +1207,7 @@
       </ol>
     ` : `
       <h4>📝 Worked Example (MMR booklet, Blok 3 p. 13 — VAN IN split method)</h4>
-      <p style="margin:0 0 6px"><strong>Note for parents: L6 does NOT use the secondary-school formula (a+b)h/2!</strong></p>
+      <p style="margin:0 0 6px"><strong>Note: her school booklet uses the split method (rectangle + triangle) rather than (a+b)h/2.</strong></p>
       <ol class="step-list">
         <li>Draw a vertical helper line to split the trapezium into a <strong>rectangle (A)</strong> and a <strong>right-angled triangle (B)</strong>.</li>
         <li>Calculate A (b × h) and B ((b × h) : 2) separately.</li>
@@ -1301,6 +1369,36 @@
         <li>Always simplify: 3/6 = <strong>1/2</strong>.</li>
       </ol>
     `,
+    prime_mixed: (L) => L === 'nl' ? `
+      <h4>📝 Voorbeeld (uit bundel G, Blok 2 p. 9 &amp; Blok 3 p. 15)</h4>
+      <ol class="step-list">
+        <li><strong>Priemgetal:</strong> heeft precies <strong>2 verschillende delers</strong> (1 en zichzelf), bv. 2, 3, 5, 7, 11, 13, 19. Let op: 49 = 7×7 en 21 = 3×7 zijn géén priemgetallen!</li>
+        <li><strong>Gemengd getal → breuk:</strong> 1 en 1/6 = 6/6 + 1/6 = <strong>7/6</strong>.</li>
+        <li><strong>Breuk → gemengd getal:</strong> 7/5 = 5/5 + 2/5 = <strong>1 en 2/5</strong>.</li>
+      </ol>
+    ` : `
+      <h4>📝 Worked Example (G booklet, Blok 2 p. 9 &amp; Blok 3 p. 15)</h4>
+      <ol class="step-list">
+        <li><strong>Prime number (priemgetal):</strong> has exactly <strong>2 distinct factors</strong> (1 and itself), e.g. 2, 3, 5, 7, 11, 13, 19. Watch out: 49 = 7×7 and 21 = 3×7 are NOT prime!</li>
+        <li><strong>Mixed number → improper fraction:</strong> 1 and 1/6 = 6/6 + 1/6 = <strong>7/6</strong>.</li>
+        <li><strong>Improper fraction → mixed number:</strong> 7/5 = 5/5 + 2/5 = <strong>1 and 2/5</strong>.</li>
+      </ol>
+    `,
+    dec_compare: (L) => L === 'nl' ? `
+      <h4>📝 Voorbeeld (uit bundel G, Blok 1 p. 5)</h4>
+      <p style="margin:0 0 6px"><strong>Vergelijk 3,1 en 3,028:</strong></p>
+      <ol class="step-list">
+        <li>Vul aan met nullen zodat beide getallen evenveel cijfers na de komma hebben: <strong>3,100</strong> en <strong>3,028</strong>.</li>
+        <li>Nu zie je meteen: 100 duizendsten &gt; 28 duizendsten → <strong>3,1 &gt; 3,028</strong>!</li>
+      </ol>
+    ` : `
+      <h4>📝 Worked Example (G booklet, Blok 1 p. 5)</h4>
+      <p style="margin:0 0 6px"><strong>Compare 3,1 and 3,028:</strong></p>
+      <ol class="step-list">
+        <li>Pad with trailing zeros so both have the same number of decimal places: <strong>3,100</strong> vs <strong>3,028</strong>.</li>
+        <li>Now it is obvious: 100 thousandths &gt; 28 thousandths → <strong>3,1 &gt; 3,028</strong>!</li>
+      </ol>
+    `,
     ops_dec_addsub: (L) => L === 'nl' ? `
       <h4>📝 Voorbeeld — Hoofdrekenen met kommagetallen</h4>
       <p style="margin:0 0 6px"><strong>Reken uit: 4,3 − 0,65</strong></p>
@@ -1381,55 +1479,73 @@
       <text x="84" y="88" fill="#d93848" font-size="15.5" font-weight="800">h = ${fmtNL(h)} cm</text>
     </svg>`;
   }
+  function svgRect(w, h, L, isSquare = false) {
+    const rw = isSquare ? 120 : 175, rh = isSquare ? 120 : 105;
+    const x = (320 - rw) / 2, y = (165 - rh) / 2 - 4;
+    const baseLbl = L === 'nl' ? (isSquare ? 'zijde' : 'basis') : (isSquare ? 'side' : 'base');
+    return `<svg viewBox="0 0 320 170" width="310" height="165" aria-label="Rectangle">
+      <rect x="${x}" y="${y}" width="${rw}" height="${rh}" fill="#eef4ff" stroke="#243b6b" stroke-width="2.5"/>
+      <line x1="${x}" y1="${y+rh}" x2="${x+rw}" y2="${y+rh}" stroke="#16945b" stroke-width="4.5"/>
+      <line x1="${x}" y1="${y}" x2="${x}" y2="${y+rh}" stroke="#d93848" stroke-width="3.5"/>
+      <polyline points="${x},${y+rh-12} ${x+12},${y+rh-12} ${x+12},${y+rh}" fill="none" stroke="#d93848" stroke-width="2"/>
+      <text x="160" y="${y+rh+24}" text-anchor="middle" fill="#16945b" font-size="15.5" font-weight="800">${baseLbl} = ${fmtNL(w)} cm</text>
+      <text x="${x-10}" y="${y+rh/2+5}" text-anchor="end" fill="#d93848" font-size="15.5" font-weight="800">${fmtNL(h)} cm</text>
+    </svg>`;
+  }
   function svgTriangle(b, h, obtuse = false) {
-    const apexX = obtuse ? 265 : 130;
-    const baseRight = obtuse ? 210 : 265;
-    const ext = obtuse ? `<line x1="210" y1="135" x2="265" y2="135" stroke="#8a96b2" stroke-width="2" stroke-dasharray="4,4"/>` : '';
-    return `<svg viewBox="0 0 320 170" width="310" height="165" aria-label="Triangle">
-      <polygon points="55,135 ${baseRight},135 ${apexX},28" fill="#eef4ff" stroke="#243b6b" stroke-width="2.5"/>
+    const baseLeft = obtuse ? 42 : 65;
+    const baseRight = obtuse ? 175 : 255;
+    const apexX = obtuse ? 235 : 140;
+    const ext = obtuse ? `<line x1="${baseRight}" y1="135" x2="${apexX}" y2="135" stroke="#8a96b2" stroke-width="2" stroke-dasharray="4,4"/>` : '';
+    return `<svg viewBox="0 0 340 170" width="325" height="165" aria-label="Triangle">
+      <polygon points="${baseLeft},135 ${baseRight},135 ${apexX},28" fill="#eef4ff" stroke="#243b6b" stroke-width="2.5"/>
       ${ext}
-      <line x1="55" y1="135" x2="${baseRight}" y2="135" stroke="#16945b" stroke-width="4.5"/>
+      <line x1="${baseLeft}" y1="135" x2="${baseRight}" y2="135" stroke="#16945b" stroke-width="4.5"/>
       <line x1="${apexX}" y1="28" x2="${apexX}" y2="135" stroke="#d93848" stroke-width="3" stroke-dasharray="6,4"/>
       <polyline points="${apexX-12},135 ${apexX-12},123 ${apexX},123" fill="none" stroke="#d93848" stroke-width="2"/>
-      <text x="${(55+baseRight)/2}" y="160" text-anchor="middle" fill="#16945b" font-size="15.5" font-weight="800">b = ${fmtNL(b)} cm</text>
-      <text x="${apexX + (obtuse ? -10 : 10)}" y="85" text-anchor="${obtuse ? 'end' : 'start'}" fill="#d93848" font-size="15.5" font-weight="800">h = ${fmtNL(h)} cm</text>
+      <text x="${(baseLeft+baseRight)/2}" y="160" text-anchor="middle" fill="#16945b" font-size="15.5" font-weight="800">b = ${fmtNL(b)} cm</text>
+      <text x="${apexX + 10}" y="86" text-anchor="start" fill="#d93848" font-size="15.5" font-weight="800" paint-order="stroke" stroke="#f8faff" stroke-width="4">h = ${fmtNL(h)} cm</text>
     </svg>`;
   }
   function svgRhombus(D, d) {
+    const rx = 118;
+    const ry = Math.max(34, Math.min(68, Math.round(rx * (d / D))));
+    const cx = 160, cy = 85;
     return `<svg viewBox="0 0 320 170" width="310" height="165" aria-label="Rhombus">
-      <polygon points="160,18 275,85 160,152 45,85" fill="#eef4ff" stroke="#243b6b" stroke-width="2.5"/>
-      <line x1="45" y1="85" x2="275" y2="85" stroke="#16945b" stroke-width="3" stroke-dasharray="6,4"/>
-      <line x1="160" y1="18" x2="160" y2="152" stroke="#d93848" stroke-width="3" stroke-dasharray="6,4"/>
-      <polyline points="160,73 172,73 172,85" fill="none" stroke="#243b6b" stroke-width="1.8"/>
-      <text x="215" y="77" text-anchor="middle" fill="#16945b" font-size="15" font-weight="800">D = ${fmtNL(D)} cm</text>
-      <text x="168" y="128" fill="#d93848" font-size="15" font-weight="800">d = ${fmtNL(d)} cm</text>
+      <polygon points="${cx},${cy-ry} ${cx+rx},${cy} ${cx},${cy+ry} ${cx-rx},${cy}" fill="#eef4ff" stroke="#243b6b" stroke-width="2.5"/>
+      <line x1="${cx-rx}" y1="${cy}" x2="${cx+rx}" y2="${cy}" stroke="#16945b" stroke-width="3" stroke-dasharray="6,4"/>
+      <line x1="${cx}" y1="${cy-ry}" x2="${cx}" y2="${cy+ry}" stroke="#d93848" stroke-width="3" stroke-dasharray="6,4"/>
+      <polyline points="${cx},${cy-12} ${cx+12},${cy-12} ${cx+12},${cy}" fill="none" stroke="#243b6b" stroke-width="1.8"/>
+      <text x="${cx+54}" y="${cy-8}" text-anchor="middle" fill="#16945b" font-size="15" font-weight="800" paint-order="stroke" stroke="#eef4ff" stroke-width="4">D = ${fmtNL(D)} cm</text>
+      <text x="${cx+10}" y="${cy+ry-10}" fill="#d93848" font-size="15" font-weight="800" paint-order="stroke" stroke="#eef4ff" stroke-width="4">d = ${fmtNL(d)} cm</text>
     </svg>`;
   }
   function svgTrapezium(rectW, triW, h) {
     return `<svg viewBox="0 0 320 175" width="310" height="170" aria-label="Trapezium">
-      <polygon points="55,32 195,32 265,136 55,136" fill="#eef4ff" stroke="#243b6b" stroke-width="2.5"/>
-      <line x1="195" y1="32" x2="195" y2="136" stroke="#6e44d8" stroke-width="2.5" stroke-dasharray="6,4"/>
-      <line x1="55" y1="136" x2="195" y2="136" stroke="#16945b" stroke-width="4"/>
-      <line x1="55" y1="32" x2="55" y2="136" stroke="#d93848" stroke-width="3.5"/>
-      <polyline points="55,124 67,124 67,136" fill="none" stroke="#d93848" stroke-width="2"/>
-      <text x="125" y="159" text-anchor="middle" fill="#16945b" font-size="14.5" font-weight="800">A: ${rectW} cm</text>
-      <text x="234" y="159" text-anchor="middle" fill="#6e44d8" font-size="14.5" font-weight="800">B: ${triW} cm</text>
-      <text x="15" y="88" fill="#d93848" font-size="14.5" font-weight="800">h=${h}</text>
-      <text x="125" y="90" text-anchor="middle" fill="#243b6b" font-size="15" font-weight="800">A</text>
-      <text x="218" y="106" text-anchor="middle" fill="#6e44d8" font-size="15" font-weight="800">B</text>
+      <polygon points="62,32 198,32 268,136 62,136" fill="#eef4ff" stroke="#243b6b" stroke-width="2.5"/>
+      <line x1="198" y1="32" x2="198" y2="136" stroke="#6e44d8" stroke-width="2.5" stroke-dasharray="6,4"/>
+      <line x1="62" y1="136" x2="198" y2="136" stroke="#16945b" stroke-width="4"/>
+      <line x1="62" y1="32" x2="62" y2="136" stroke="#d93848" stroke-width="3.5"/>
+      <polyline points="62,124 74,124 74,136" fill="none" stroke="#d93848" stroke-width="2"/>
+      <text x="130" y="159" text-anchor="middle" fill="#16945b" font-size="14.5" font-weight="800">A: ${rectW} cm</text>
+      <text x="236" y="159" text-anchor="middle" fill="#6e44d8" font-size="14.5" font-weight="800">B: ${triW} cm</text>
+      <text x="54" y="88" text-anchor="end" fill="#d93848" font-size="14" font-weight="800">h = ${h} cm</text>
+      <text x="130" y="90" text-anchor="middle" fill="#243b6b" font-size="15" font-weight="800">A</text>
+      <text x="220" y="106" text-anchor="middle" fill="#6e44d8" font-size="15" font-weight="800">B</text>
     </svg>`;
   }
   function svgRegularPoly(n, side, h, L) {
-    const cx = 160, cy = 86, r = 62;
+    const cx = 160, cy = 84, r = 62;
     const pts = [];
+    // Guarantees a perfectly flat horizontal bottom edge for BOTH odd (5) and even (6, 8) polygons
     for (let i = 0; i < n; i++) {
-      const a = -Math.PI / 2 + (i * 2 * Math.PI) / n + Math.PI / n;
+      const a = Math.PI / 2 - Math.PI / n + (i * 2 * Math.PI) / n;
       pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
     }
     const polyPts = pts.map(p => p.map(v => v.toFixed(1)).join(',')).join(' ');
     const lines = pts.map(p => `<line x1="${cx}" y1="${cy}" x2="${p[0].toFixed(1)}" y2="${p[1].toFixed(1)}" stroke="#8ea3cc" stroke-width="1.5" stroke-dasharray="4,3"/>`).join('');
-    const sorted = pts.map(p => p).sort((a, b) => b[1] - a[1]);
-    const p1 = sorted[0], p2 = sorted[1];
+    // Bottom horizontal edge is always pts[0] -> pts[1]
+    const p1 = pts[0], p2 = pts[1];
     const mx = (p1[0] + p2[0]) / 2, my = (p1[1] + p2[1]) / 2;
     const sideLbl = L === 'nl' ? 'zijde' : 'side';
     const triLbl = L === 'nl' ? `${n} gelijke driehoeken` : `${n} equal triangles`;
@@ -1440,7 +1556,7 @@
       <line x1="${p1[0].toFixed(1)}" y1="${p1[1].toFixed(1)}" x2="${p2[0].toFixed(1)}" y2="${p2[1].toFixed(1)}" stroke="#16945b" stroke-width="4"/>
       <line x1="${cx}" y1="${cy}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}" stroke="#d93848" stroke-width="3"/>
       <text x="${mx.toFixed(1)}" y="${(my + 22).toFixed(1)}" text-anchor="middle" fill="#16945b" font-size="14.5" font-weight="800">${sideLbl} = ${fmtNL(side)} cm</text>
-      <text x="${(cx + 8).toFixed(1)}" y="${((cy + my)/2 + 4).toFixed(1)}" fill="#d93848" font-size="14" font-weight="800">h = ${fmtNL(h)} cm</text>
+      <text x="${(cx + 8).toFixed(1)}" y="${((cy + my)/2 + 4).toFixed(1)}" fill="#d93848" font-size="14" font-weight="800" paint-order="stroke" stroke="#dff4ea" stroke-width="4">h = ${fmtNL(h)} cm</text>
       <text x="14" y="22" fill="#243b6b" font-size="13.5" font-weight="800">${triLbl}</text>
     </svg>`;
   }
@@ -1457,8 +1573,8 @@
       <text x="132" y="65" fill="#6e44d8" font-size="14" font-weight="800">B</text>
     </svg>`;
   }
-  function svgAngle(deg, label) {
-    const cx = 140, cy = 132, len = 108;
+  function svgAngle(deg, vertexLbl, arm1Lbl = '', arm2Lbl = '') {
+    const cx = 140, cy = 132, len = 104;
     const rad = (deg * Math.PI) / 180;
     const x2 = cx + len * Math.cos(-rad);
     const y2 = cy + len * Math.sin(-rad);
@@ -1471,7 +1587,9 @@
       <line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#243b6b" stroke-width="3.2"/>
       ${rightMark}
       <circle cx="${cx}" cy="${cy}" r="4" fill="#d93848"/>
-      <text x="${cx-6}" y="${cy+20}" text-anchor="middle" fill="#243b6b" font-size="14" font-weight="800">${label}</text>
+      <text x="${cx-6}" y="${cy+20}" text-anchor="middle" fill="#243b6b" font-size="14" font-weight="800">${vertexLbl}</text>
+      ${arm1Lbl ? `<text x="${cx + len + 10}" y="${cy + 5}" fill="#243b6b" font-size="14" font-weight="800">${arm1Lbl}</text>` : ''}
+      ${arm2Lbl ? `<text x="${(x2 + (deg > 90 ? -12 : 10)).toFixed(1)}" y="${(y2 - 4).toFixed(1)}" fill="#243b6b" font-size="14" font-weight="800">${arm2Lbl}</text>` : ''}
       <text x="${cx+44}" y="${cy-14}" fill="#d93848" font-size="14" font-weight="800">?</text>
     </svg>`;
   }
@@ -1874,13 +1992,13 @@
         tag: { nl: 'Blok 1 · Lengtematen schatten', en: 'Blok 1 · Estimating Lengths' },
         prompt: { nl: 'Kies de juiste maateenheid: "De breedte van een enveloppe is 156 … ."', en: 'Choose the sensible unit: "The width of an envelope is 156 … ."' },
         choices: { nl: ['mm', 'cm', 'dm', 'm'], en: ['mm', 'cm', 'dm', 'm'] }, answerIdx: 0,
-        hint: { nl: 'Een enveloppe is ongeveer 15,6 cm breed. Hoeveel mm is dat?', en: 'An envelope is about 15.6 cm wide. How many mm is that?' },
+        hint: { nl: 'Een enveloppe is ongeveer 15,6 cm breed. Hoeveel mm is dat?', en: 'An envelope is about 15,6 cm wide. How many mm is that?' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
           <li>Een enveloppe is ongeveer 15,6 cm breed.</li>
           <li>15,6 cm = <strong>156 mm</strong> (156 cm zou meer dan anderhalve meter zijn!).</li>
         </ol>` : `<ol class="step-list">
           <li>An envelope is roughly 15,6 cm wide.</li>
-          <li>15,6 cm = <strong>156 mm</strong> (156 cm would be over 1.5 metres wide!).</li>
+          <li>15,6 cm = <strong>156 mm</strong> (156 cm would be over 1,5 metres wide!).</li>
         </ol>`
       }
     ];
@@ -1911,7 +2029,7 @@
         tag: { nl: 'Blok 3 · Parallellogram', en: 'Blok 3 · Parallelogram' },
         prompt: { nl: 'Bereken de oppervlakte van dit parallellogram.', en: 'Calculate the area of this parallelogram.' },
         svg: (L) => svgParallelogram(4, 2.5, L),
-        formulaOptions: ['b × h', '(b × h) : 2', '4 × zijde', '(D × d) : 2'],
+        formulaOptions: ['b × h', '(b × h) : 2', '4 × z', '(D × d) : 2'],
         formulaAnswer: 'b × h', unit: 'cm²', answer: 10,
         hint: { nl: 'Formule: b × h. Reken 4 × 2 = 8 en 4 × 0,5 = 2 → samen 10.', en: 'Formula: b × h. Split 4 × 2 = 8 and 4 × 0,5 = 2 → total 10.' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
@@ -1947,7 +2065,7 @@
         svg: () => svgTriangle(3, 3, true),
         formulaOptions: ['b × h', '(b × h) : 2', '3 × b', '(D × d) : 2'],
         formulaAnswer: '(b × h) : 2', unit: 'cm²', answer: 4.5,
-        hint: { nl: '(3 × 3) : 2 = 9 : 2 = 4,5.', en: 'Even though the height sits outside the base, the formula is still (b × h) : 2 → (3 × 3) : 2.' },
+        hint: { nl: 'Ook als de hoogte buiten de driehoek ligt, blijft de formule (b × h) : 2.', en: 'Even when the height sits outside the triangle, the formula is still (b × h) : 2.' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
           <li><strong>Basis (groen):</strong> 3 cm · <strong>Hoogte (rood):</strong> 3 cm (loodrecht op het verlengde van de basis).</li>
           <li><strong>Formule:</strong> (b × h) : 2</li>
@@ -1983,7 +2101,7 @@
         svg: () => svgRhombus(8, 2),
         formulaOptions: ['D × d', '(D × d) : 2', '2 × (D + d)', '(D + d) : 2'],
         formulaAnswer: '(D × d) : 2', unit: 'cm²', answer: 8,
-        hint: { nl: '(8 × 2) : 2 = 16 : 2 = 8.', en: '(8 × 2) : 2 = 16 : 2 = 8.' },
+        hint: { nl: 'Vermenigvuldig de twee diagonalen en deel door 2: (D × d) : 2.', en: 'Multiply the two diagonals and divide by 2: (D × d) : 2.' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
           <li><strong>Formule:</strong> (D × d) : 2</li>
           <li><strong>Berekening:</strong> (8 cm × 2 cm) : 2 = 16 : 2 = <strong>8 cm²</strong>.</li>
@@ -1997,7 +2115,7 @@
         tag: { nl: 'Blok 3 · Trapezium (opsplitsen)', en: 'Blok 3 · Trapezium (split method)' },
         prompt: { nl: 'Bereken de totale oppervlakte van dit trapezium (rechthoek A + driehoek B).', en: 'Calculate the total area of this trapezium (rectangle A + triangle B).' },
         svg: () => svgTrapezium(4, 2, 4), unit: 'cm²', answer: 20,
-        hint: { nl: 'Rechthoek A = 4 × 4 = 16 cm². Driehoek B = (2 × 4) : 2 = 4 cm².', en: 'Rectangle A = 4 × 4 = 16 cm². Triangle B = (2 × 4) : 2 = 4 cm².' },
+        hint: { nl: 'Bereken eerst rechthoek A (4 × 4), dan driehoek B ((2 × 4) : 2), en tel op.', en: 'Find rectangle A (4 × 4) and triangle B ((2 × 4) : 2), then add them.' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
           <li><strong>Deel A (vierkant/rechthoek):</strong> 4 cm × 4 cm = <strong>16 cm²</strong>.</li>
           <li><strong>Deel B (driehoek):</strong> (2 cm × 4 cm) : 2 = <strong>4 cm²</strong>.</li>
@@ -2013,7 +2131,7 @@
         tag: { nl: 'Blok 3 · Trapezium (opsplitsen)', en: 'Blok 3 · Trapezium (split method)' },
         prompt: { nl: 'Bereken de totale oppervlakte van dit trapezium (rechthoek A + driehoek B).', en: 'Calculate the total area of this trapezium (rectangle A + triangle B).' },
         svg: () => svgTrapezium(5, 2, 4), unit: 'cm²', answer: 24,
-        hint: { nl: 'A = 5 × 4 = 20 cm². B = (2 × 4) : 2 = 4 cm².', en: 'A = 5 × 4 = 20 cm². B = (2 × 4) : 2 = 4 cm².' },
+        hint: { nl: 'Bereken eerst rechthoek A (5 × 4), dan driehoek B ((2 × 4) : 2), en tel op.', en: 'Find rectangle A (5 × 4) and triangle B ((2 × 4) : 2), then add them.' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
           <li><strong>Deel A (rechthoek):</strong> 5 cm × 4 cm = <strong>20 cm²</strong>.</li>
           <li><strong>Deel B (driehoek):</strong> (2 cm × 4 cm) : 2 = <strong>4 cm²</strong>.</li>
@@ -2073,7 +2191,7 @@
         tag: { nl: 'Blok 4 · Willekeurige veelhoek', en: 'Blok 4 · Composite Polygon' },
         prompt: { nl: 'Bereken de totale oppervlakte van deze samengestelde figuur (rechthoek A + driehoek B).', en: 'Calculate the total area of this composite shape (rectangle A + triangle B).' },
         svg: () => svgCompositeHouse(6, 3, 2), unit: 'cm²', answer: 24,
-        hint: { nl: 'Rechthoek A = 6 × 3 = 18 cm². Driehoek B = (6 × 2) : 2 = 6 cm².', en: 'Rectangle A = 6 × 3 = 18 cm². Triangle B = (6 × 2) : 2 = 6 cm².' },
+        hint: { nl: 'Bereken eerst rechthoek A (6 × 3), dan driehoek B ((6 × 2) : 2), en tel op.', en: 'Find rectangle A (6 × 3) and triangle B ((6 × 2) : 2), then add them.' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
           <li><strong>Deel A (rechthoek):</strong> 6 cm × 3 cm = <strong>18 cm²</strong>.</li>
           <li><strong>Deel B (driehoek):</strong> (6 cm × 2 cm) : 2 = <strong>6 cm²</strong>.</li>
@@ -2104,7 +2222,7 @@
         sub: 'ang', exampleKey: 'angle', cls: 'mmr', type: 'choice',
         tag: { nl: 'Blok 2 · Hoeken herkennen', en: 'Blok 2 · Reading Angles' },
         prompt: { nl: 'Je meet deze hoek KÔE met je geodriehoek. De schaal toont 80° én 100°. Hoe groot is hoek KÔE?', en: 'You measure angle KÔE with a geodriehoek (protractor). The scale reads both 80° and 100°. Which is right?' },
-        svg: () => svgAngle(100, 'O'),
+        svg: () => svgAngle(100, 'O', 'E', 'K'),
         choices: { nl: ['Scherpe hoek · 80°', 'Rechte hoek · 90°', 'Stompe hoek · 100°'], en: ['Acute angle (scherp) · 80°', 'Right angle (recht) · 90°', 'Obtuse angle (stomp) · 100°'] },
         answerIdx: 2,
         hint: { nl: 'Kijk eerst met je ogen: is de opening kleiner of groter dan een rechte hoek (90°)?', en: 'Check by eye first: is the opening smaller or wider than a right angle (90°)?' },
@@ -2120,7 +2238,7 @@
         sub: 'ang', exampleKey: 'angle', cls: 'mmr', type: 'choice',
         tag: { nl: 'Blok 2 · Hoeken herkennen', en: 'Blok 2 · Reading Angles' },
         prompt: { nl: 'Je meet hoek GÊK. De geodriehoek toont 35° én 145°. Wat klopt?', en: 'You measure angle GÊK. The protractor shows both 35° and 145°. Which is right?' },
-        svg: () => svgAngle(35, 'E'),
+        svg: () => svgAngle(35, 'E', 'K', 'G'),
         choices: { nl: ['Scherpe hoek · 35°', 'Stompe hoek · 145°', 'Rechte hoek · 90°'], en: ['Acute angle (scherp) · 35°', 'Obtuse angle (stomp) · 145°', 'Right angle (recht) · 90°'] },
         answerIdx: 0,
         hint: { nl: 'De hoek is veel kleiner dan een rechte hoek (90°).', en: 'The angle is clearly much narrower than a right angle (90°).' },
@@ -2133,7 +2251,7 @@
         </ol>`
       },
       {
-        sub: 'ang', exampleKey: 'reg_poly', cls: 'mmr', type: 'single',
+        sub: 'ang', exampleKey: 'reg_poly', cls: 'mmr', type: 'single', perimTrap: 30,
         tag: { nl: 'Blok 4 · Omtrek (let op: niet oppervlakte!)', en: 'Blok 4 · Perimeter (not area!)' },
         prompt: { nl: 'Bereken de OMTREK van deze regelmatige achthoek (8 gelijke zijden van 2,5 cm).', en: 'Calculate the PERIMETER (omtrek) of this regular octagon (8 equal sides of 2,5 cm).' },
         svg: (L) => svgRegularPoly(8, 2.5, 3, L), unit: 'cm', answer: 20,
@@ -2144,6 +2262,36 @@
         </ol>` : `<ol class="step-list">
           <li>You do <strong>not</strong> need the height h = 3 cm for perimeter!</li>
           <li><strong>Perimeter (omtrek):</strong> 8 × 2,5 cm = <strong>20 cm</strong> (unit is cm, not cm²).</li>
+        </ol>`
+      },
+      {
+        sub: 'ang', exampleKey: 'quad_area', cls: 'mmr', type: 'single',
+        tag: { nl: 'Blok 3 · Omtrek van een rechthoek', en: 'Blok 3 · Perimeter of a Rectangle' },
+        prompt: { nl: 'Bereken de OMTREK van deze rechthoek (basis 4 cm, hoogte 3 cm).', en: 'Calculate the PERIMETER (omtrek) of this rectangle (base 4 cm, height 3 cm).' },
+        svg: (L) => svgRect(4, 3, L, false), unit: 'cm', answer: 14,
+        hint: { nl: 'Omtrek van een rechthoek = 2 × (basis + hoogte) — alle 4 de zijden optellen!', en: 'Perimeter of a rectangle = 2 × (base + height) — add all 4 sides!' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li><strong>Formule:</strong> 2 × (basis + hoogte) of 4 + 3 + 4 + 3.</li>
+          <li><strong>Berekening:</strong> 2 × (4 cm + 3 cm) = 2 × 7 cm = <strong>14 cm</strong>.</li>
+        </ol>` : `<ol class="step-list">
+          <li><strong>Formula:</strong> 2 × (base + height) or 4 + 3 + 4 + 3.</li>
+          <li><strong>Calculation:</strong> 2 × (4 cm + 3 cm) = 2 × 7 cm = <strong>14 cm</strong>.</li>
+        </ol>`
+      },
+      {
+        sub: 'b3', exampleKey: 'quad_area', cls: 'mmr', type: 'formula-num',
+        tag: { nl: 'Blok 3 · Vierkant (oppervlakte)', en: 'Blok 3 · Square (area)' },
+        prompt: { nl: 'Bereken de oppervlakte van dit vierkant (zijde 4 cm).', en: 'Calculate the area of this square (side 4 cm).' },
+        svg: (L) => svgRect(4, 4, L, true),
+        formulaOptions: ['b × h', '(b × h) : 2', '2 × (b + h)', '(D × d) : 2'],
+        formulaAnswer: 'b × h', unit: 'cm²', answer: 16,
+        hint: { nl: 'Een vierkant is ook een rechthoek: basis × hoogte (of zijde × zijde).', en: 'A square uses base × height (side × side).' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li><strong>Formule:</strong> b × h (= zijde × zijde).</li>
+          <li><strong>Berekening:</strong> 4 cm × 4 cm = <strong>16 cm²</strong>.</li>
+        </ol>` : `<ol class="step-list">
+          <li><strong>Formula:</strong> b × h (= side × side).</li>
+          <li><strong>Calculation:</strong> 4 cm × 4 cm = <strong>16 cm²</strong>.</li>
         </ol>`
       }
     ];
@@ -2286,7 +2434,7 @@
       {
         sub: 'b4', exampleKey: 'dec_to_frac', cls: 'g', type: 'fraction',
         tag: { nl: 'Blok 4 · Kommagetal → Breuk', en: 'Blok 4 · Decimal → Fraction' },
-        prompt: { nl: 'Schrijf 1,75 als een zo eenvoudig mogelijke breuk.', en: 'Write 1,75 as a simplified improper fraction.' },
+        prompt: { nl: 'Schrijf 1,75 als een zo eenvoudig mogelijke breuk (schrijf als één breuk, bv. 7/4).', en: 'Write 1,75 as a simplified improper fraction (single fraction, e.g. 7/4).' },
         expr: '1,75 = ?', ansN: 7, ansD: 4,
         hint: { nl: '1,75 = 175/100. Deel boven en onder door 25.', en: '1,75 = 175/100. Divide top and bottom by 25.' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
@@ -2307,11 +2455,11 @@
         work: (L) => L === 'nl' ? `<ol class="step-list">
           <li><strong>Stap 1 (breuken):</strong> 6A = 5/20 · 6B = 7/21.</li>
           <li><strong>Stap 2 (vereenvoudigen):</strong> 5/20 = <strong>1/4</strong> · 7/21 = <strong>1/3</strong>.</li>
-          <li><strong>Stap 3 (vergelijken):</strong> bij stambreuken geldt hoe kleiner de noemer, hoe groter de breuk: 1/4 &lt; 1/3 → <strong>Klas 6B</strong>.</li>
+          <li><strong>Stap 3 (vergelijken):</strong> zet op dezelfde noemer (12): 1/4 = <strong>3/12</strong> &lt; <strong>4/12</strong> = 1/3 → <strong>Klas 6B</strong>.</li>
         </ol>` : `<ol class="step-list">
           <li><strong>Step 1 (fractions):</strong> 6A = 5/20 · 6B = 7/21.</li>
           <li><strong>Step 2 (simplify):</strong> 5/20 = <strong>1/4</strong> · 7/21 = <strong>1/3</strong>.</li>
-          <li><strong>Step 3 (compare):</strong> for unit fractions, smaller denominator means larger fraction: 1/4 &lt; 1/3 → <strong>Class 6B</strong>.</li>
+          <li><strong>Step 3 (common denominator 12):</strong> 1/4 = <strong>3/12</strong> &lt; <strong>4/12</strong> = 1/3 → <strong>Class 6B</strong>.</li>
         </ol>`
       },
       {
@@ -2352,7 +2500,7 @@
         sub: 'b4', exampleKey: 'prob', cls: 'g', type: 'fraction',
         tag: { nl: 'Blok 4 · Kans met een breuk', en: 'Blok 4 · Probability as a Fraction' },
         prompt: { nl: 'Je gooit met een dobbelsteen (1–6). Hoe groot is de kans op 3 of meer ogen? (Vereenvoudig!)', en: 'You roll a standard 1–6 die. What is the probability of rolling 3 or more? (Simplify!)' },
-        expr: '3, 4, 5, 6 / 6 = ?', ansN: 2, ansD: 3,
+        expr: { nl: '🎲 kans op 3 of meer = ?', en: '🎲 probability of 3 or more = ?' }, ansN: 2, ansD: 3,
         hint: { nl: '4 gunstige ogen (3, 4, 5, 6) op 6 in totaal = 4/6 → vereenvoudig!', en: '4 favourable outcomes (3, 4, 5, 6) out of 6 = 4/6 → simplify!' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
           <li>Totaal aantal zijvlakken: <strong>6</strong>. Gunstige zijvlakken (3, 4, 5, 6): <strong>4</strong>.</li>
@@ -2391,13 +2539,13 @@
         </ol>`
       },
 
-      // Blok 2–3: GGD, KGV, Fractions
+      // Blok 2–3: GGD, KGV, Fractions, Primes, Mixed Numbers, Division
       {
         sub: 'b23', exampleKey: 'ggd_kgv', cls: 'g', type: 'single',
-        tag: { nl: 'Blok 2 · GGD (vraagstuk)', en: 'Blok 2 · HCF / ggd (word problem)' },
+        tag: { nl: 'Blok 2 · Vraagstuk (ggd of kgv?)', en: 'Blok 2 · Word Problem (HCF or LCM?)' },
         prompt: { nl: 'Bij de jeugdbeweging zijn er 27 jongens en 18 meisjes. Ze maken zo groot mogelijke, gelijke groepen (jongens en meisjes apart). Hoeveel kinderen zitten in elke groep?', en: 'A youth club has 27 boys and 18 girls. Leaders want to split them into the largest possible equal-sized groups (boys and girls separate). How many children per group?' },
-        expr: { nl: 'ggd(27, 18) = ?', en: 'HCF / ggd(27, 18) = ?' }, unit: { nl: 'kinderen', en: 'children' }, answer: 9,
-        hint: { nl: 'Noteer de delers van 27 en van 18, en zoek de grootste gemeenschappelijke.', en: 'List the factors of 27 and 18 and find the highest common factor (ggd).' },
+        expr: { nl: '27 jongens · 18 meisjes → ?', en: '27 boys · 18 girls → ?' }, unit: { nl: 'kinderen', en: 'children' }, answer: 9,
+        hint: { nl: 'Je verdeelt in zo groot mogelijke gelijke groepen → zoek de ggd van 27 en 18!', en: 'Splitting into the largest possible equal groups → find the HCF (ggd) of 27 and 18!' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
           <li>Delers van 27: <u>1</u>, <u>3</u>, <u><strong>9</strong></u>, 27.</li>
           <li>Delers van 18: <u>1</u>, 2, <u>3</u>, 6, <u><strong>9</strong></u>, 18.</li>
@@ -2410,10 +2558,10 @@
       },
       {
         sub: 'b23', exampleKey: 'ggd_kgv', cls: 'g', type: 'single',
-        tag: { nl: 'Blok 2 · KGV (vraagstuk)', en: 'Blok 2 · LCM / kgv (word problem)' },
+        tag: { nl: 'Blok 2 · Vraagstuk (ggd of kgv?)', en: 'Blok 2 · Word Problem (HCF or LCM?)' },
         prompt: { nl: 'Lotje bezoekt opa om de 3 dagen, Maarten om de 4 dagen. Vandaag zijn ze samen bij opa. Om de hoeveel dagen komen ze elkaar opnieuw tegen?', en: 'Lotje visits Grandpa every 3 days, Maarten every 4 days. They are both there today. Every how many days will they meet there again?' },
-        expr: { nl: 'kgv(3, 4) = ?', en: 'LCM / kgv(3, 4) = ?' }, unit: { nl: 'dagen', en: 'days' }, answer: 12,
-        hint: { nl: 'Veelvouden van 3: 0, 3, 6, 9, 12… Veelvouden van 4: 0, 4, 8, 12…', en: 'Multiples of 3: 0, 3, 6, 9, 12… Multiples of 4: 0, 4, 8, 12… (smallest ≠ 0).' },
+        expr: { nl: 'om de 3 dagen · om de 4 dagen → ?', en: 'every 3 days · every 4 days → ?' }, unit: { nl: 'dagen', en: 'days' }, answer: 12,
+        hint: { nl: 'Wanneer vallen twee regelmatige sprongen opnieuw samen? Zoek het kgv (≠ 0) van 3 en 4!', en: 'When do two repeating cycles line up again? Find the LCM (kgv ≠ 0) of 3 and 4!' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
           <li>Lotje (veelvouden van 3): 0, 3, 6, 9, <u><strong>12</strong></u>…</li>
           <li>Maarten (veelvouden van 4): 0, 4, 8, <u><strong>12</strong></u>…</li>
@@ -2422,6 +2570,63 @@
           <li>Lotje (multiples of 3): 0, 3, 6, 9, <u><strong>12</strong></u>…</li>
           <li>Maarten (multiples of 4): 0, 4, 8, <u><strong>12</strong></u>…</li>
           <li>Lowest common multiple ≠ 0 (kgv) = <strong>12 days</strong>.</li>
+        </ol>`
+      },
+      {
+        sub: 'b23', exampleKey: 'prime_mixed', cls: 'g', type: 'choice',
+        tag: { nl: 'Blok 2 · Priemgetallen', en: 'Blok 2 · Prime Numbers' },
+        prompt: { nl: 'Welk van deze vier getallen is een PRIEMGETAL? (precies 2 verschillende delers: 1 en zichzelf)', en: 'Which of these four numbers is a PRIME NUMBER (priemgetal — exactly 2 distinct factors: 1 and itself)?' },
+        choices: { nl: ['49', '21', '47', '63'], en: ['49', '21', '47', '63'] }, answerIdx: 2,
+        hint: { nl: 'Controleer de maaltafels! Drie van de vier getallen zijn deelbaar door 3 of 7.', en: 'Check times tables! Three of the four divide by 3 or 7.' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li>49 = 7 × 7 · 21 = 3 × 7 · 63 = 9 × 7 → allemaal géén priemgetal.</li>
+          <li><strong>47</strong> heeft enkel 1 en 47 als delers → <strong>47 is een priemgetal</strong>.</li>
+        </ol>` : `<ol class="step-list">
+          <li>49 = 7 × 7 · 21 = 3 × 7 · 63 = 9 × 7 → none of these are prime.</li>
+          <li><strong>47</strong> only divides by 1 and 47 → <strong>47 is prime</strong>.</li>
+        </ol>`
+      },
+      {
+        sub: 'b23', exampleKey: 'prime_mixed', cls: 'g', type: 'fraction',
+        tag: { nl: 'Blok 3 · Gemengd getal → breuk', en: 'Blok 3 · Mixed Number → Fraction' },
+        prompt: { nl: 'Schrijf het gemengd getal "3 en 3/4" als één breuk.', en: 'Write the mixed number "3 and 3/4" as a single improper fraction.' },
+        exprHTML: `3 en ${fracHTML(3, 4)} = ?`, ansN: 15, ansD: 4,
+        hint: { nl: '1 geheel = 4/4, dus 3 gehelen = 12/4. Tel er 3/4 bij!', en: '1 whole = 4/4, so 3 wholes = 12/4. Add 3/4!' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li>3 gehelen = 3 × 4/4 = <strong>12/4</strong>.</li>
+          <li>12/4 + 3/4 = <strong>15/4</strong>.</li>
+        </ol>` : `<ol class="step-list">
+          <li>3 wholes = 3 × 4/4 = <strong>12/4</strong>.</li>
+          <li>12/4 + 3/4 = <strong>15/4</strong>.</li>
+        </ol>`
+      },
+      {
+        sub: 'b23', exampleKey: 'prime_mixed', cls: 'g', type: 'choice',
+        tag: { nl: 'Blok 3 · Breuk → gemengd getal', en: 'Blok 3 · Fraction → Mixed Number' },
+        prompt: { nl: 'Schrijf 13/5 als een gemengd getal.', en: 'Write 13/5 as a mixed number.' },
+        exprHTML: `${fracHTML(13, 5)} = ?`,
+        choices: { nl: ['2 en 3/5', '2 en 1/5', '3 en 2/5', '1 en 8/5'], en: ['2 and 3/5', '2 and 1/5', '3 and 2/5', '1 and 8/5'] }, answerIdx: 0,
+        hint: { nl: 'Hoeveel keer past 5 volledig in 13? (2 keer = 10/5; hoeveel blijft over?)', en: 'How many full 5s fit in 13? (2 times = 10/5; how many fifths remain?)' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li>10/5 = 2 gehelen, en er blijft 3/5 over.</li>
+          <li>13/5 = 10/5 + 3/5 = <strong>2 en 3/5</strong>.</li>
+        </ol>` : `<ol class="step-list">
+          <li>10/5 = 2 wholes, leaving 3/5 left over.</li>
+          <li>13/5 = 10/5 + 3/5 = <strong>2 and 3/5</strong>.</li>
+        </ol>`
+      },
+      {
+        sub: 'b23', exampleKey: 'frac_to_dec', cls: 'g', type: 'single',
+        tag: { nl: 'Blok 3 · Breuk als quotiënt van een deling', en: 'Blok 3 · Fraction as Division' },
+        prompt: { nl: 'Ik verdeel 6 pannenkoeken eerlijk onder 4 kinderen. Hoeveel pannenkoeken krijgt elk kind (als kommagetal)?', en: 'I share 6 pancakes equally among 4 children. How many pancakes does each child get (as a decimal)?' },
+        expr: '6 : 4 = ?', unit: '', answer: 1.5,
+        hint: { nl: '6 : 4 = 6/4 = 1 en 2/4 = 1 en 1/2. Schrijf als kommagetal!', en: '6 ÷ 4 = 6/4 = 1 and 2/4 = 1 and 1/2. Write as a decimal!' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li>6 : 4 = 6/4 = 3/2 = 1 en 1/2.</li>
+          <li>Als kommagetal: <strong>1,5</strong> pannenkoek per kind.</li>
+        </ol>` : `<ol class="step-list">
+          <li>6 ÷ 4 = 6/4 = 3/2 = 1 and 1/2.</li>
+          <li>As a decimal: <strong>1,5</strong> pancakes per child.</li>
         </ol>`
       },
       {
@@ -2456,7 +2661,51 @@
         </ol>`
       },
 
-      // Blok 1: Rounding & Fractions of quantity
+      // Blok 1: Rounding, Decimal Comparison & Fractions of quantity
+      {
+        sub: 'b1', exampleKey: 'dec_compare', cls: 'g', type: 'choice',
+        tag: { nl: 'Blok 1 · Kommagetallen vergelijken', en: 'Blok 1 · Comparing Decimals' },
+        prompt: { nl: 'Welk teken past tussen 123,01 en 123,009?', en: 'Which sign goes between 123,01 and 123,009?' },
+        expr: '123,01   ?   123,009',
+        choices: { nl: ['>', '<', '='], en: ['>', '<', '='] }, answerIdx: 0,
+        hint: { nl: 'Vul aan tot duizendsten (3 cijfers na de komma): 123,010 en 123,009!', en: 'Pad both to 3 decimal places: 123,010 vs 123,009!' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li>Vul 123,01 aan met een nul: <strong>123,010</strong>.</li>
+          <li>10 duizendsten &gt; 9 duizendsten → <strong>123,01 &gt; 123,009</strong>.</li>
+        </ol>` : `<ol class="step-list">
+          <li>Pad 123,01 with a zero: <strong>123,010</strong>.</li>
+          <li>10 thousandths &gt; 9 thousandths → <strong>123,01 &gt; 123,009</strong>.</li>
+        </ol>`
+      },
+      {
+        sub: 'b1', exampleKey: 'dec_compare', cls: 'g', type: 'choice',
+        tag: { nl: 'Blok 1 · Kommagetallen vergelijken', en: 'Blok 1 · Comparing Decimals' },
+        prompt: { nl: 'Welk teken past tussen 0,028 en 0,08?', en: 'Which sign goes between 0,028 and 0,08?' },
+        expr: '0,028   ?   0,08',
+        choices: { nl: ['>', '<', '='], en: ['>', '<', '='] }, answerIdx: 1,
+        hint: { nl: 'Vul 0,08 aan met een nul: 0,080! Vergelijk 28 duizendsten met 80 duizendsten.', en: 'Pad 0,08 to 0,080 and compare 28 thousandths with 80 thousandths!' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li>Vul aan tot duizendsten: 0,028 en <strong>0,080</strong>.</li>
+          <li>28 duizendsten &lt; 80 duizendsten → <strong>0,028 &lt; 0,08</strong>.</li>
+        </ol>` : `<ol class="step-list">
+          <li>Pad to thousandths: 0,028 vs <strong>0,080</strong>.</li>
+          <li>28 thousandths &lt; 80 thousandths → <strong>0,028 &lt; 0,08</strong>.</li>
+        </ol>`
+      },
+      {
+        sub: 'b1', exampleKey: 'round_est', cls: 'g', type: 'single',
+        tag: { nl: 'Blok 1 · Afronden (doorschuifvalkuil!)', en: 'Blok 1 · Rounding (carry-over trap!)' },
+        prompt: { nl: 'Rond 99,839 af tot op een eenheid (geheel getal).', en: 'Round 99,839 to the nearest whole unit (integer).' },
+        expr: '99,839 ≈ ? (tot op een E)', unit: '', answer: 100,
+        hint: { nl: 'Streep na de eenheden: 99 | 839. De 8 doet afronden naar boven — 99 + 1 wordt…', en: 'Bar after units: 99 | 839. The 8 rounds up — 99 + 1 becomes…' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li>Streep na de eenheden: <code>99 | 839</code>.</li>
+          <li>Het eerste cijfer na de streep is <strong>8</strong> → naar boven afronden: 99 + 1 = <strong>100</strong>.</li>
+        </ol>` : `<ol class="step-list">
+          <li>Bar after units: <code>99 | 839</code>.</li>
+          <li>The digit after the bar is <strong>8</strong> → round up: 99 + 1 = <strong>100</strong>.</li>
+        </ol>`
+      },
       {
         sub: 'b1', exampleKey: 'round_est', cls: 'g', type: 'single',
         tag: { nl: 'Blok 1 · Afronden', en: 'Blok 1 · Rounding' },
@@ -2508,7 +2757,7 @@
       {
         sub: 'dec_as', exampleKey: 'ops_dec_addsub', cls: 'bew', type: 'single',
         tag: { nl: 'Blok 1 · Hoofdrekenen kommagetallen', en: 'Blok 1 · Mental Decimals' },
-        prompt: { nl: 'Reken uit uit het hoofd (let op de rangen!).', en: 'Calculate mentally (watch the decimal places!).' },
+        prompt: { nl: 'Reken uit het hoofd (let op de rangen!).', en: 'Calculate mentally (watch the decimal places!).' },
         expr: '3,4 + 0,85 = ?', unit: '', answer: 4.25,
         hint: { nl: 'Vul in gedachten aan met 0: 3,40 + 0,85.', en: 'Pad mentally with 0: 3,40 + 0,85.' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
@@ -2524,7 +2773,7 @@
       {
         sub: 'dec_as', exampleKey: 'ops_dec_addsub', cls: 'bew', type: 'single',
         tag: { nl: 'Blok 1 · Hoofdrekenen kommagetallen', en: 'Blok 1 · Mental Decimals' },
-        prompt: { nl: 'Reken uit uit het hoofd.', en: 'Calculate mentally.' },
+        prompt: { nl: 'Reken uit het hoofd.', en: 'Calculate mentally.' },
         expr: '10 − 2,35 = ?', unit: '', answer: 7.65,
         hint: { nl: '10 − 2 = 8. Daarna 8,00 − 0,35.', en: '10 − 2 = 8. Then 8,00 − 0,35.' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
@@ -2540,7 +2789,7 @@
       {
         sub: 'dec_as', exampleKey: 'ops_dec_addsub', cls: 'bew', type: 'single',
         tag: { nl: 'Blok 1 · Hoofdrekenen kommagetallen', en: 'Blok 1 · Mental Decimals' },
-        prompt: { nl: 'Reken uit uit het hoofd.', en: 'Calculate mentally.' },
+        prompt: { nl: 'Reken uit het hoofd.', en: 'Calculate mentally.' },
         expr: '6,2 − 0,45 = ?', unit: '', answer: 5.75,
         hint: { nl: 'Denk aan 6,20 − 0,40 = 5,80, dan − 0,05.', en: 'Think 6,20 − 0,40 = 5,80, then − 0,05.' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
@@ -2556,7 +2805,7 @@
       {
         sub: 'dec_as', exampleKey: 'ops_dec_addsub', cls: 'bew', type: 'single',
         tag: { nl: 'Blok 1 · Hoofdrekenen kommagetallen', en: 'Blok 1 · Mental Decimals' },
-        prompt: { nl: 'Reken uit uit het hoofd.', en: 'Calculate mentally.' },
+        prompt: { nl: 'Reken uit het hoofd.', en: 'Calculate mentally.' },
         expr: '12,5 + 3,75 = ?', unit: '', answer: 16.25,
         hint: { nl: '12 + 3 = 15 en 0,50 + 0,75 = 1,25.', en: '12 + 3 = 15 and 0,50 + 0,75 = 1,25.' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
@@ -2572,7 +2821,7 @@
       {
         sub: 'dec_as', exampleKey: 'ops_dec_addsub', cls: 'bew', type: 'single',
         tag: { nl: 'Blok 1 · Hoofdrekenen kommagetallen', en: 'Blok 1 · Mental Decimals' },
-        prompt: { nl: 'Reken uit uit het hoofd.', en: 'Calculate mentally.' },
+        prompt: { nl: 'Reken uit het hoofd.', en: 'Calculate mentally.' },
         expr: '5,04 − 0,6 = ?', unit: '', answer: 4.44,
         hint: { nl: '0,6 = 0,60! Denk aan 504 honderdsten − 60 honderdsten.', en: '0,6 = 0,60! Think 504 hundredths − 60 hundredths.' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
@@ -2588,9 +2837,9 @@
       {
         sub: 'dec_md', exampleKey: 'ops_dec_muldiv', cls: 'bew', type: 'single',
         tag: { nl: 'Blok 2 · Vermenigvuldigen met kommagetallen', en: 'Blok 2 · Multiplying Decimals' },
-        prompt: { nl: 'Reken uit uit het hoofd.', en: 'Calculate mentally.' },
+        prompt: { nl: 'Reken uit het hoofd.', en: 'Calculate mentally.' },
         expr: '0,4 × 6 = ?', unit: '', answer: 2.4,
-        hint: { nl: '4 tienden × 6 = 24 tienden.', en: '4 tenths × 6 = 24 tenths = 2,4.' },
+        hint: { nl: '4 tienden × 6 = 24 tienden. Hoe schrijf je 24 tienden als kommagetal?', en: '4 tenths × 6 = 24 tenths. How do you write 24 tenths as a decimal?' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
           <li>0,4 = 4 tienden.</li>
           <li>4 tienden × 6 = 24 tienden = <strong>2,4</strong>.</li>
@@ -2602,9 +2851,9 @@
       {
         sub: 'dec_md', exampleKey: 'ops_dec_muldiv', cls: 'bew', type: 'single',
         tag: { nl: 'Blok 2 · Vermenigvuldigen met kommagetallen', en: 'Blok 2 · Multiplying Decimals' },
-        prompt: { nl: 'Reken uit uit het hoofd.', en: 'Calculate mentally.' },
+        prompt: { nl: 'Reken uit het hoofd.', en: 'Calculate mentally.' },
         expr: '0,08 × 7 = ?', unit: '', answer: 0.56,
-        hint: { nl: '8 honderdsten × 7 = 56 honderdsten.', en: '8 hundredths × 7 = 56 hundredths = 0,56.' },
+        hint: { nl: '8 honderdsten × 7 = 56 honderdsten. Schrijf dat als kommagetal!', en: '8 hundredths × 7 = 56 hundredths. Write that as a decimal!' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
           <li>0,08 = 8 honderdsten.</li>
           <li>8 honderdsten × 7 = 56 honderdsten = <strong>0,56</strong>.</li>
@@ -2644,7 +2893,7 @@
       {
         sub: 'dec_md', exampleKey: 'ops_dec_muldiv', cls: 'bew', type: 'single',
         tag: { nl: 'Blok 3 · Delen met kommagetallen', en: 'Blok 3 · Dividing Decimals' },
-        prompt: { nl: 'Reken uit uit het hoofd.', en: 'Calculate mentally.' },
+        prompt: { nl: 'Reken uit het hoofd.', en: 'Calculate mentally.' },
         expr: '4,8 : 6 = ?', unit: '', answer: 0.8,
         hint: { nl: '4,8 zijn 48 tienden. 48 : 6 = 8 tienden.', en: '4,8 = 48 tenths. 48 ÷ 6 = 8 tenths.' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
@@ -2672,7 +2921,7 @@
 
       // Fraction + / -
       {
-        sub: 'frac', exampleKey: 'ops_frac', cls: 'bew', type: 'fraction',
+        sub: 'frac', exampleKey: 'ops_frac', cls: 'bew', type: 'fraction', fracPair: [2, 3, 1, 6, '+'],
         tag: { nl: 'Blok 3 · Breuken optellen', en: 'Blok 3 · Adding Fractions' },
         prompt: { nl: 'Maak gelijknamig, tel op en vereenvoudig als het kan.', en: 'Find a common denominator, add, and simplify if possible.' },
         exprHTML: `${fracHTML(2, 3)} + ${fracHTML(1, 6)} = ?`, ansN: 5, ansD: 6,
@@ -2794,9 +3043,9 @@
       {
         sub: 'cijf', exampleKey: 'ops_cijferen', cls: 'bew', type: 'single',
         tag: { nl: 'Blok 3 · Delend cijferen (kladpapier)', en: 'Blok 3 · Written Division (scratch paper)' },
-        prompt: { nl: 'Reken delend cijferend uit op kladpapier: 854 : 7', en: 'Work out by written long division on scratch paper: 854 ÷ 7' },
+        prompt: { nl: 'Deel cijferend op kladpapier: 854 : 7', en: 'Work out by written long division on scratch paper: 854 ÷ 7' },
         expr: '854 : 7 = ?', unit: '', answer: 122,
-        hint: { nl: '8 : 7 = 1 (rest 1) → haal 5 naar beneden: 15 : 7 = 2 (rest 1) → haal 4: 14 : 7 = 2.', en: '8 ÷ 7 = 1 (rem 1) → bring down 5: 15 ÷ 7 = 2 (rem 1) → bring down 4: 14 ÷ 7 = 2.' },
+        hint: { nl: 'Begin links bij de honderdtallen: 8 : 7 = 1 (rest 1), haal dan de 5 naar beneden (15 : 7 = …).', en: 'Start from the left (hundreds): 8 ÷ 7 = 1 (rem 1), bring down 5 (15 ÷ 7 = …).' },
         work: (L) => L === 'nl' ? `<ol class="step-list">
           <li><strong>H:</strong> 8 : 7 = <strong>1</strong> (1 × 7 = 7; rest 1).</li>
           <li><strong>T:</strong> haal 5 neer → 15 : 7 = <strong>2</strong> (2 × 7 = 14; rest 1).</li>
@@ -2819,6 +3068,8 @@
     ops: buildOpsQuestions
   };
 
+  const MODE_ORDER = ['units', 'shapes', 'getallen', 'ops'];
+
   // ===== App State =====
   let mode = 'units';
   let activeFilter = 'all';
@@ -2826,8 +3077,14 @@
   let retryQueue = [];
   let current = null;
   let deckDone = false;
+  let turnCount = 0;
   let answeredCount = 0;
   let totalInDeck = 0;
+  let firstTryCorrect = 0;
+  let retriesConquered = 0;
+  let bestStreak = 0;
+  let retryTopics = []; // { nl, en }
+  let attemptsOnCurrent = 0;
   let score = saved.score || 0;
   let streak = 0;
   let locked = false;
@@ -2836,6 +3093,7 @@
   let selectedFormula = null;
   let helperOpen = true;
   let exampleOpen = false;
+  let hintOpen = false;
   let workOpen = false;
   let lastFeedback = null; // { kind, render: () => html }
 
@@ -2850,6 +3108,7 @@
   const elVisual = document.getElementById('visualBox');
   const elAnswer = document.getElementById('answerArea');
   const elExampleBox = document.getElementById('exampleBox');
+  const elHintBox = document.getElementById('hintBox');
   const elFeedback = document.getElementById('feedback');
   const elWorkBox = document.getElementById('workBox');
   const elBtnExample = document.getElementById('btnExample');
@@ -2878,15 +3137,17 @@
   };
 
   function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ score, lang })); } catch (e) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ score, lang, soundOn })); } catch (e) {}
   }
 
   function applyStaticChrome() {
-    document.documentElement.lang = lang;
+    document.documentElement.lang = lang === 'nl' ? 'nl-BE' : 'en';
     document.body.classList.toggle('lang-en', lang === 'en');
     document.getElementById('appTitle').textContent = T().title;
     document.getElementById('btnSheet').textContent = T().sheet;
-    document.getElementById('btnSound').textContent = soundOn ? T().soundOn : T().soundOff;
+    const sndBtn = document.getElementById('btnSound');
+    sndBtn.classList.toggle('active', soundOn);
+    sndBtn.textContent = soundOn ? T().soundOn : T().soundOff;
     const [u, s, g, o] = T().tabs;
     document.getElementById('tUnits1').textContent = u[0];  document.getElementById('tUnits2').textContent = u[1];
     document.getElementById('tShapes1').textContent = s[0]; document.getElementById('tShapes2').textContent = s[1];
@@ -2910,7 +3171,7 @@
     elScore.textContent = score;
     elStreak.textContent = streak;
     elRetry.textContent = retryQueue.length;
-    elRetryWrap.style.display = retryQueue.length ? 'inline-flex' : 'none';
+    elRetryWrap.style.display = retryQueue.length ? 'inline' : 'none';
     const pct = totalInDeck ? Math.min(100, Math.round((answeredCount / totalInDeck) * 100)) : 0;
     elProg.style.width = pct + '%';
   }
@@ -2932,16 +3193,16 @@
     }
     const toggleLbl = helperOpen ? T().hide : T().show;
     if (kind === 'area') {
-      const solidR = [0, 2, 4, 6, 8];
+      const solidR = [1, 3, 5, 7, 9];
       elHelperSlot.innerHTML = `
         <div class="helper-wrap">
-          <div class="helper-head" id="toggleHelper">
+          <button class="helper-head" id="toggleHelper" type="button" style="width:100%;border:0;text-align:left">
             <span>${T().helperAreaHead}</span><span>${toggleLbl}</span>
-          </div>
+          </button>
           <div class="helper-body ${helperOpen ? '' : 'hidden'}">
             <table class="vanin-table">
               ${areaTableHeaderHTML(lang)}
-              <tr>${Array.from({length: 11}, (_, i) => `<td class="${solidR.includes(i) ? 'solid-r' : ''}"><input class="cell-dig" maxlength="1" inputmode="numeric" aria-label="Cell ${i+1}"></td>`).join('')}</tr>
+              <tr>${Array.from({length: 12}, (_, i) => `<td class="${solidR.includes(i) ? 'solid-r' : ''}"><input class="cell-dig" maxlength="1" inputmode="numeric" aria-label="Cell ${i+1}"></td>`).join('')}</tr>
             </table>
             <div class="helper-foot">
               <span>${T().helperAreaTip}</span>
@@ -2952,9 +3213,9 @@
     } else {
       elHelperSlot.innerHTML = `
         <div class="helper-wrap">
-          <div class="helper-head" id="toggleHelper">
+          <button class="helper-head" id="toggleHelper" type="button" style="width:100%;border:0;text-align:left">
             <span>${T().helperLenHead}</span><span>${toggleLbl}</span>
-          </div>
+          </button>
           <div class="helper-body ${helperOpen ? '' : 'hidden'}">
             <table class="vanin-table" style="min-width:360px">
               ${lenTableHeaderHTML(lang)}
@@ -2984,10 +3245,23 @@
         inp.value = inp.value.replace(/[^0-9]/g, '').slice(-1);
         if (inp.value && idx < digs.length - 1) digs[idx + 1].focus();
       });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !inp.value && idx > 0) {
+          e.preventDefault();
+          digs[idx - 1].focus();
+          digs[idx - 1].value = '';
+        }
+      });
     });
   }
 
-  function buildKeypadHTML(allowComma = true) {
+  function buildKeypadHTML(modeKey = 'comma') {
+    // modeKey: 'comma' | 'switch' | 'clear'
+    const lastKey = modeKey === 'comma'
+      ? `<button class="key fn" data-k="," type="button">,</button>`
+      : modeKey === 'switch'
+      ? `<button class="key fn" data-k="switch" type="button" title="Switch box">${T().switchKey}</button>`
+      : `<button class="key fn" data-k="clear" type="button">${T().clearKey}</button>`;
     return `
       <div class="keypad" id="keypad">
         <button class="key" data-k="1" type="button">1</button>
@@ -3001,7 +3275,7 @@
         <button class="key" data-k="8" type="button">8</button>
         <button class="key" data-k="9" type="button">9</button>
         <button class="key" data-k="0" type="button">0</button>
-        <button class="key fn" data-k="${allowComma ? ',' : 'clear'}" type="button">${allowComma ? ',' : T().clearKey}</button>
+        ${lastKey}
       </div>`;
   }
 
@@ -3014,6 +3288,14 @@
         const k = btn.dataset.k;
         if (k === 'back') activeInput.value = activeInput.value.slice(0, -1);
         else if (k === 'clear') activeInput.value = '';
+        else if (k === 'switch') {
+          const all = Array.from(elAnswer.querySelectorAll('.num-input'));
+          if (all.length > 1) {
+            const idx = all.indexOf(activeInput);
+            all[(idx + 1) % all.length].focus();
+          }
+          return;
+        }
         else if (k === ',') { if (!activeInput.value.includes(',')) activeInput.value += (activeInput.value === '' ? '0,' : ','); }
         else activeInput.value += k;
         activeInput.focus();
@@ -3021,22 +3303,41 @@
     });
   }
 
-  function attachFocusTracking(savedInputs = null) {
+  function setInputsLocked(state) {
+    elAnswer.querySelectorAll('.num-input').forEach(inp => { inp.readOnly = state; });
+  }
+
+  function attachFocusTracking(savedInputs = null, allowComma = true) {
     const inputs = Array.from(elAnswer.querySelectorAll('.num-input'));
-    inputs.forEach(inp => {
+    inputs.forEach((inp, idx) => {
       if (savedInputs && inp.id in savedInputs) inp.value = savedInputs[inp.id];
+      inp.readOnly = locked;
+      const box = inp.closest('.num-box');
+      if (box) box.onclick = () => inp.focus();
       inp.addEventListener('focus', () => {
         activeInput = inp;
         elAnswer.querySelectorAll('.num-box').forEach(b => b.classList.remove('active-field'));
-        inp.closest('.num-box')?.classList.add('active-field');
+        box?.classList.add('active-field');
       });
       inp.addEventListener('input', () => {
-        inp.value = inp.value.replace(/\./g, ',').replace(/[^0-9,]/g, '');
+        if (locked) return;
+        if (allowComma) inp.value = inp.value.replace(/\./g, ',').replace(/[^0-9,]/g, '');
+        else inp.value = inp.value.replace(/[^0-9]/g, '');
       });
       inp.addEventListener('keydown', (e) => {
+        if (e.key === '/' && inputs.length > 1 && idx === 0) {
+          e.preventDefault();
+          inputs[1].focus();
+          return;
+        }
         if (e.key === 'Enter') {
           e.preventDefault();
-          if (locked) nextQuestion(); else checkAnswer();
+          if (locked) { nextQuestion(); return; }
+          if (inputs.length > 1 && idx === 0 && !inputs[1].value.trim()) {
+            inputs[1].focus();
+            return;
+          }
+          checkAnswer();
         }
       });
     });
@@ -3048,20 +3349,20 @@
   }
 
   function renderExampleDrawer() {
-    if (!exampleOpen || !current) {
-      elExampleBox.classList.remove('show');
-      return;
-    }
+    if (!exampleOpen || !current) { elExampleBox.classList.remove('show'); return; }
     const fn = EXAMPLES[current.exampleKey];
     elExampleBox.innerHTML = fn ? fn(lang) : '';
     elExampleBox.classList.add('show');
   }
 
+  function renderHintDrawer() {
+    if (!hintOpen || !current) { elHintBox.classList.remove('show'); return; }
+    elHintBox.innerHTML = `<strong>${T().hintPrefix}</strong> ${pick(current.hint)}`;
+    elHintBox.classList.add('show');
+  }
+
   function renderWorkDrawer() {
-    if (!workOpen || !current || !current.work) {
-      elWorkBox.classList.remove('show');
-      return;
-    }
+    if (!workOpen || !current || !current.work) { elWorkBox.classList.remove('show'); return; }
     elWorkBox.innerHTML = `<h4>${T().workTitle}</h4>${current.work(lang)}`;
     elWorkBox.classList.add('show');
   }
@@ -3081,12 +3382,18 @@
     renderFeedbackDrawer();
   }
 
+  function recordRetryTopic(q) {
+    const key = q.tag.nl;
+    if (!retryTopics.some(x => x.nl === key)) retryTopics.push(q.tag);
+  }
+
   function renderDoneScreen() {
     deckDone = true;
     elVisual.style.display = 'none';
     elHelperSlot.innerHTML = '';
     elLangBanner.textContent = '';
     elExampleBox.className = 'drawer example-box';
+    elHintBox.className = 'drawer warn';
     elWorkBox.className = 'drawer work-box';
     elFeedback.className = 'drawer';
     elTag.className = 'tag mmr';
@@ -3094,17 +3401,33 @@
     elZrm.style.display = 'none';
     elCounter.textContent = `${totalInDeck} / ${totalInDeck}`;
     elPrompt.textContent = T().donePrompt;
-    elAnswer.innerHTML = '';
+
+    const reviewHtml = retryTopics.length
+      ? `<div class="drawer warn show" style="margin:0 0 14px;text-align:left"><strong>${T().doneReviewTitle}</strong><ul class="step-list">${retryTopics.map(rt => `<li>${pick(rt)}</li>`).join('')}</ul></div>`
+      : `<div class="drawer ok show" style="margin:0 0 14px;text-align:center">${T().doneReviewNone}</div>`;
+
+    const nextIdx = (MODE_ORDER.indexOf(mode) + 1) % MODE_ORDER.length;
+    const nextMode = MODE_ORDER[nextIdx];
+
+    elAnswer.innerHTML = `
+      <div class="done-stats">
+        <div class="done-stat"><strong>${firstTryCorrect}/${totalInDeck}</strong><span>${T().doneFirstTry}</span></div>
+        <div class="done-stat"><strong>${retriesConquered}</strong><span>${T().doneRetries}</span></div>
+        <div class="done-stat"><strong>🔥 ${bestStreak}</strong><span>${T().doneBestStreak}</span></div>
+      </div>
+      ${reviewHtml}
+      <div class="action-row">
+        <button class="ghost-btn" id="btnDoneAgain" type="button">${T().doneAgain}</button>
+        <button class="primary-btn next" id="btnDoneNextTab" type="button">${T().doneNextTab}</button>
+      </div>`;
+    document.getElementById('btnDoneAgain').onclick = () => startDeck();
+    document.getElementById('btnDoneNextTab').onclick = () => startMode(nextMode);
+
     elBtnExample.style.display = 'none';
     elBtnHint.style.display = 'none';
     elBtnWork.style.display = 'none';
     elBtnCheck.style.display = 'none';
     elBtnNext.style.display = 'none';
-    const again = document.createElement('button');
-    again.className = 'primary-btn';
-    again.textContent = T().doneAgain;
-    again.onclick = () => startDeck();
-    elAnswer.appendChild(again);
     updateStats();
   }
 
@@ -3113,20 +3436,30 @@
     deckDone = false;
     if (!preserve) {
       locked = false;
+      attemptsOnCurrent = 0;
       selectedChoiceIdx = null;
       selectedFormula = null;
       activeInput = null;
       exampleOpen = false;
+      hintOpen = false;
       workOpen = false;
       lastFeedback = null;
+      // Shuffle MCQ choices & formula choices once per serving so position can't be memorised
+      if (q.type === 'choice') {
+        const len = q.choices.nl.length;
+        q._choiceOrder = shuffle(Array.from({length: len}, (_, i) => i));
+      }
+      if (q.type === 'formula-num') {
+        q._formulaOrder = shuffle(q.formulaOptions.slice());
+      }
     }
 
     elTag.className = 'tag ' + (q._isRetry ? 'retry' : q.cls);
     elTag.textContent = (q._isRetry ? T().retryPrefix : '') + pick(q.tag);
     elZrm.style.display = q.zrm ? 'inline-flex' : 'none';
-    elCounter.textContent = T().qOf(Math.min(answeredCount + 1, totalInDeck), totalInDeck);
+    elCounter.textContent = T().qOf(turnCount, answeredCount, totalInDeck);
     elPrompt.textContent = pick(q.prompt);
-    elLangBanner.textContent = `NL: ${q.prompt.nl}  (Belgian notation: comma for decimals, ":" for division)`;
+    elLangBanner.textContent = `NL: ${q.prompt.nl}`;
 
     renderHelperTable(q.helper || 'none', preserve ? preserve.tableDigits : null);
 
@@ -3147,8 +3480,8 @@
           <div class="num-box"><input class="num-input" id="ans1" type="text" inputmode="none" autocomplete="off" placeholder="…"></div>
           ${unitText ? `<span class="unit-lbl">${unitText}</span>` : ''}
         </div>
-        ${buildKeypadHTML(true)}`;
-      attachFocusTracking(preserve ? preserve.inputs : null); wireKeypad();
+        ${buildKeypadHTML('comma')}`;
+      attachFocusTracking(preserve ? preserve.inputs : null, true); wireKeypad();
     } else if (q.type === 'compound') {
       elAnswer.innerHTML = `
         <div class="input-row">
@@ -3157,8 +3490,8 @@
           <div class="num-box"><input class="num-input short" id="ans2" type="text" inputmode="none" autocomplete="off" placeholder="…"></div>
           <span class="unit-lbl">${fmtUnit(q.u2)}</span>
         </div>
-        ${buildKeypadHTML(false)}`;
-      attachFocusTracking(preserve ? preserve.inputs : null); wireKeypad();
+        ${buildKeypadHTML('switch')}`;
+      attachFocusTracking(preserve ? preserve.inputs : null, false); wireKeypad();
     } else if (q.type === 'fraction') {
       elAnswer.innerHTML = `
         <div class="step-label" style="text-align:center">${T().fracPrompt}</div>
@@ -3169,13 +3502,14 @@
             <div class="num-box"><input class="num-input short" id="ansD" type="text" inputmode="none" autocomplete="off" placeholder="${T().phDen}"></div>
           </div>
         </div>
-        ${buildKeypadHTML(false)}`;
-      attachFocusTracking(preserve ? preserve.inputs : null); wireKeypad();
+        ${buildKeypadHTML('switch')}`;
+      attachFocusTracking(preserve ? preserve.inputs : null, false); wireKeypad();
     } else if (q.type === 'choice') {
       const opts = pick(q.choices);
+      const order = q._choiceOrder || opts.map((_, i) => i);
       elAnswer.innerHTML = `
         <div class="choices">
-          ${opts.map((c, idx) => `<button class="choice-btn" data-idx="${idx}" type="button">${c}</button>`).join('')}
+          ${order.map(origIdx => `<button class="choice-btn" data-idx="${origIdx}" type="button">${opts[origIdx]}</button>`).join('')}
         </div>`;
       elAnswer.querySelectorAll('.choice-btn').forEach(btn => {
         const idx = Number(btn.dataset.idx);
@@ -3192,17 +3526,18 @@
         };
       });
     } else if (q.type === 'formula-num') {
+      const fOrder = q._formulaOrder || q.formulaOptions;
       elAnswer.innerHTML = `
         <div class="step-label">${T().step1Formula}</div>
         <div class="choices" id="formulaChoices">
-          ${q.formulaOptions.map(f => `<button class="choice-btn" data-f="${f}" type="button">${f}</button>`).join('')}
+          ${fOrder.map(f => `<button class="choice-btn" data-f="${f}" type="button">${f}</button>`).join('')}
         </div>
         <div class="step-label" style="text-align:center">${T().step2Area}</div>
         <div class="input-row">
           <div class="num-box"><input class="num-input" id="ans1" type="text" inputmode="none" autocomplete="off" placeholder="…"></div>
           <span class="unit-lbl">${unitText}</span>
         </div>
-        ${buildKeypadHTML(true)}`;
+        ${buildKeypadHTML('comma')}`;
       document.querySelectorAll('#formulaChoices .choice-btn').forEach(btn => {
         const f = btn.dataset.f;
         if (selectedFormula === f && !locked) btn.classList.add('selected');
@@ -3217,10 +3552,11 @@
           btn.classList.add('selected');
         };
       });
-      attachFocusTracking(preserve ? preserve.inputs : null); wireKeypad();
+      attachFocusTracking(preserve ? preserve.inputs : null, true); wireKeypad();
     }
 
     renderExampleDrawer();
+    renderHintDrawer();
     renderFeedbackDrawer();
     renderWorkDrawer();
 
@@ -3241,8 +3577,26 @@
     updateStats();
   }
 
+  function highlightLockedChoices() {
+    if (!current) return;
+    if (current.type === 'choice') {
+      elAnswer.querySelectorAll('.choice-btn').forEach(b => {
+        const idx = Number(b.dataset.idx);
+        if (idx === current.answerIdx) b.classList.add('ok');
+        else if (idx === selectedChoiceIdx && selectedChoiceIdx !== current.answerIdx) b.classList.add('bad');
+      });
+    } else if (current.type === 'formula-num') {
+      document.querySelectorAll('#formulaChoices .choice-btn').forEach(b => {
+        if (b.dataset.f === current.formulaAnswer) b.classList.add('ok');
+        else if (b.dataset.f === selectedFormula && selectedFormula !== current.formulaAnswer) b.classList.add('bad');
+      });
+    }
+  }
+
   function markResult(ok, msgFn) {
     locked = true;
+    setInputsLocked(true);
+    highlightLockedChoices();
     elBtnCheck.style.display = 'none';
     elBtnHint.style.display = 'none';
     elBtnNext.style.display = 'inline-block';
@@ -3250,22 +3604,50 @@
     if (ok) {
       score++;
       streak++;
+      if (streak > bestStreak) bestStreak = streak;
       answeredCount++;
+      if (current._isRetry) retriesConquered++;
+      else firstTryCorrect++;
       saveState();
-      tone([523.25, 659.25, 783.99], 0.085);
-      setFeedback('ok', () => `<strong>${T().okLead}</strong> ${msgFn()}`);
+
+      const isMilestone = [3, 5, 8, 10].includes(streak);
+      const isRetryWin = !!current._isRetry;
+      const praiseIdx = (score - 1) % UI.nl.okLeads.length;
+      tone(isMilestone ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99], 0.08);
+      setFeedback('ok', () => {
+        const lead = isRetryWin ? T().retryWin : T().okLeads[praiseIdx];
+        const ms = isMilestone ? ` &nbsp;<span>${T().streakMsg(streak)}</span>` : '';
+        return `<strong>${lead}</strong> ${msgFn()}${ms}`;
+      });
       elBtnWork.style.display = 'inline-flex';
       elBtnWork.textContent = T().btnSteps;
     } else {
       streak = 0;
-      tone([260, 210], 0.13);
-      retryQueue.push(Object.assign({}, current, { _isRetry: true }));
+      tone([290, 240], 0.11);
+      recordRetryTopic(current);
+      retryQueue.push(Object.assign({}, current, { _isRetry: true, _dueTurn: turnCount + 3 }));
       setFeedback('bad', () => `<strong>${T().badLead}</strong> ${msgFn()}<br><small>${T().badRetryNote}</small>`);
       workOpen = true;
       renderWorkDrawer();
       elBtnWork.style.display = 'none';
     }
+    elCounter.textContent = T().qOf(turnCount, answeredCount, totalInDeck);
     updateStats();
+  }
+
+  // Smart diagnostic nudges on first wrong try (warm amber, keeps streak alive!)
+  function smartNudgeSingle(q, val, raw) {
+    if (q.perimTrap && Math.abs(val - q.perimTrap) < 1e-4) return () => T().nudgePerimVsArea;
+    if (q.answer === 0.04 && Math.abs(val - 0.4) < 1e-4) return () => T().nudgeHundredths;
+    if (q.helper === 'area' && q.answer > 0 && val > 0) {
+      const ratio = val / q.answer;
+      if (Math.abs(ratio - 10) < 0.01 || Math.abs(ratio - 0.1) < 0.001) return () => T().nudgeFactor10;
+      if (Math.abs(ratio - 10000) < 1 || Math.abs(ratio - 0.0001) < 1e-6 || (ratio >= 99 && ratio <= 101 && q.answer < 10) || (ratio >= 0.009 && ratio <= 0.011 && q.answer > 10)) return () => T().nudgeDirection;
+    }
+    if (q.exampleKey === 'tri_area' || q.exampleKey === 'rhombus_area') {
+      if (Math.abs(val - q.answer * 2) < 1e-4) return () => T().nudgeHalf;
+    }
+    return () => T().nudgeGeneric(raw);
   }
 
   function checkAnswer() {
@@ -3280,39 +3662,65 @@
       const val = parseNL(raw);
       if (isNaN(val)) { setFeedback('warn', () => T().warnInvalid); return; }
       const ok = Math.abs(val - q.answer) < 1e-4;
-      markResult(ok, () => ok ? T().ansIs(fmtNL(q.answer) + unitFn()) : T().correctAnsIs(fmtNL(q.answer) + unitFn()));
+      if (ok) {
+        markResult(true, () => T().ansIs(fmtNL(q.answer) + unitFn()));
+      } else if (attemptsOnCurrent === 0) {
+        attemptsOnCurrent = 1;
+        tone([330, 300], 0.08);
+        setFeedback('warn', smartNudgeSingle(q, val, raw));
+      } else {
+        markResult(false, () => T().youVsRight(raw + unitFn(), fmtNL(q.answer) + unitFn()));
+      }
     } else if (q.type === 'compound') {
-      const v1 = parseNL(document.getElementById('ans1').value);
-      const v2 = parseNL(document.getElementById('ans2').value);
-      if (isNaN(v1) || isNaN(v2)) { setFeedback('warn', () => T().warnBoth); return; }
+      const r1 = document.getElementById('ans1').value.trim();
+      const r2 = document.getElementById('ans2').value.trim();
+      if (r1.includes(',') || r2.includes(',')) { setFeedback('warn', () => T().warnLandComma); return; }
+      if (!/^\d+$/.test(r1) || !/^\d+$/.test(r2)) { setFeedback('warn', () => T().warnBoth); return; }
+      const v1 = parseInt(r1, 10), v2 = parseInt(r2, 10);
       const ok = (v1 === q.a1 && v2 === q.a2);
       const ansStr = `${q.a1} ${q.u1} ${q.a2} ${q.u2}`;
-      markResult(ok, () => ok ? T().ansIs(ansStr) : T().correctAnsIs(ansStr));
+      const youStr = `${v1} ${q.u1} ${v2} ${q.u2}`;
+      if (ok) markResult(true, () => T().ansIs(ansStr));
+      else if (attemptsOnCurrent === 0) {
+        attemptsOnCurrent = 1;
+        tone([330, 300], 0.08);
+        setFeedback('warn', () => T().nudgeGeneric(youStr));
+      } else markResult(false, () => T().youVsRight(youStr, ansStr));
     } else if (q.type === 'fraction') {
-      const n = parseInt(document.getElementById('ansN').value, 10);
-      const d = parseInt(document.getElementById('ansD').value, 10);
-      if (isNaN(n) || isNaN(d) || d <= 0) { setFeedback('warn', () => T().warnFrac); return; }
+      const rn = document.getElementById('ansN').value.trim();
+      const rd = document.getElementById('ansD').value.trim();
+      if (!/^\d+$/.test(rn) || !/^\d+$/.test(rd)) { setFeedback('warn', () => T().warnFrac); return; }
+      const n = parseInt(rn, 10), d = parseInt(rd, 10);
+      if (d <= 0) { setFeedback('warn', () => T().warnFrac); return; }
       if (n * q.ansD === q.ansN * d) {
         if (n === q.ansN && d === q.ansD) {
           markResult(true, () => T().fracOk(q.ansN, q.ansD));
         } else {
           const g = gcd(n, d);
+          tone([440, 500], 0.07);
           setFeedback('warn', () => T().warnSimplify(n, d, g));
         }
+      } else if (attemptsOnCurrent === 0) {
+        attemptsOnCurrent = 1;
+        tone([330, 300], 0.08);
+        // Check classic "added/subtracted denominators directly" mistake
+        let isDenomErr = false;
+        if (q.fracPair) {
+          const [n1, d1, n2, d2, op] = q.fracPair;
+          const badD = op === '+' ? d1 + d2 : Math.abs(d1 - d2);
+          if (d === badD) isDenomErr = true;
+        }
+        setFeedback('warn', isDenomErr ? () => T().nudgeFracDenom : () => T().nudgeGeneric(`${n}/${d}`));
       } else {
-        markResult(false, () => T().correctAnsIs(`${q.ansN}/${q.ansD}`));
+        markResult(false, () => T().youVsRight(`${n}/${d}`, `${q.ansN}/${q.ansD}`));
       }
     } else if (q.type === 'choice') {
       if (selectedChoiceIdx === null) { setFeedback('warn', () => T().warnChoice); return; }
       const ok = selectedChoiceIdx === q.answerIdx;
-      elAnswer.querySelectorAll('.choice-btn').forEach(b => {
-        const idx = Number(b.dataset.idx);
-        if (idx === q.answerIdx) b.classList.add('ok');
-        else if (idx === selectedChoiceIdx && !ok) b.classList.add('bad');
-      });
       markResult(ok, () => {
         const rightText = pick(q.choices)[q.answerIdx];
-        return ok ? T().ansIs(rightText) : T().correctAnsIs(rightText);
+        const youText = pick(q.choices)[selectedChoiceIdx];
+        return ok ? T().ansIs(rightText) : T().youVsRight(youText, rightText);
       });
     } else if (q.type === 'formula-num') {
       if (!selectedFormula) { setFeedback('warn', () => T().warnFormula); return; }
@@ -3322,27 +3730,44 @@
       if (isNaN(val)) { setFeedback('warn', () => T().warnInvalid); return; }
       const fOk = selectedFormula === q.formulaAnswer;
       const nOk = Math.abs(val - q.answer) < 1e-4;
-      document.querySelectorAll('#formulaChoices .choice-btn').forEach(b => {
-        if (b.dataset.f === q.formulaAnswer) b.classList.add('ok');
-        else if (b.dataset.f === selectedFormula && !fOk) b.classList.add('bad');
-      });
-      if (fOk && nOk) markResult(true, () => T().formulaOk(q.formulaAnswer, fmtNL(q.answer), pick(q.unit)));
-      else if (!fOk && nOk) markResult(false, () => T().formulaOnlyWrong(q.formulaAnswer));
-      else markResult(false, () => T().formulaBothWrong(q.formulaAnswer, fmtNL(q.answer), pick(q.unit)));
+      if (fOk && nOk) {
+        markResult(true, () => T().formulaOk(q.formulaAnswer, fmtNL(q.answer), pick(q.unit)));
+      } else if (attemptsOnCurrent === 0) {
+        attemptsOnCurrent = 1;
+        tone([330, 300], 0.08);
+        if (fOk && !nOk) {
+          const isHalfSlip = (q.formulaAnswer.includes(': 2')) && Math.abs(val - q.answer * 2) < 1e-4;
+          setFeedback('warn', isHalfSlip ? () => T().nudgeHalf : () => T().nudgeFormulaRightNumWrong(q.formulaAnswer));
+        } else {
+          setFeedback('warn', () => T().nudgeGeneric(`${selectedFormula} · ${raw}`));
+        }
+      } else {
+        if (!fOk && nOk) markResult(false, () => T().formulaOnlyWrong(q.formulaAnswer));
+        else markResult(false, () => T().formulaBothWrong(q.formulaAnswer, fmtNL(q.answer), pick(q.unit)));
+      }
     }
   }
 
+  let lastWasRetry = false;
+
   function nextQuestion() {
     let nxt = null;
-    if (retryQueue.length && (queue.length === 0 || answeredCount % 3 === 2)) {
-      nxt = retryQueue.shift();
+    const dueIdx = retryQueue.findIndex(item => (item._dueTurn || 0) <= turnCount);
+    if (dueIdx !== -1 && (!lastWasRetry || queue.length === 0)) {
+      nxt = retryQueue.splice(dueIdx, 1)[0];
+      lastWasRetry = true;
     } else if (queue.length) {
       nxt = queue.shift();
+      lastWasRetry = false;
+    } else if (retryQueue.length) {
+      nxt = retryQueue.shift();
+      lastWasRetry = true;
     } else {
       tone([523.25, 659.25, 783.99, 1046.5], 0.10);
       renderDoneScreen();
       return;
     }
+    turnCount++;
     renderQuestion(nxt, null);
   }
 
@@ -3352,7 +3777,13 @@
     const filtered = activeFilter === 'all' ? all : all.filter(q => q.sub === activeFilter);
     queue = shuffle(filtered);
     retryQueue = [];
+    lastWasRetry = false;
+    turnCount = 0;
     answeredCount = 0;
+    firstTryCorrect = 0;
+    retriesConquered = 0;
+    bestStreak = 0;
+    retryTopics = [];
     totalInDeck = queue.length;
     nextQuestion();
   }
@@ -3367,7 +3798,6 @@
   // ===== Live In-Place Language Switch (zero progress loss!) =====
   function setLang(newLang) {
     if (newLang === lang) return;
-    // Snapshot live inputs & scratchpad table before re-render
     const inputs = {};
     elAnswer.querySelectorAll('.num-input').forEach(i => { inputs[i.id] = i.value; });
     if (activeInput) inputs._activeId = activeInput.id;
@@ -3381,6 +3811,7 @@
   }
 
   // ===== Event Wiring =====
+  document.addEventListener('touchstart', () => {}, { passive: true });
   document.querySelectorAll('.lang-opt').forEach(b => {
     b.onclick = () => setLang(b.dataset.lang);
   });
@@ -3398,7 +3829,8 @@
 
   elBtnHint.onclick = () => {
     if (!current) return;
-    setFeedback('warn', () => `<strong>${T().hintPrefix}</strong> ${pick(current.hint)}`);
+    hintOpen = !hintOpen;
+    renderHintDrawer();
   };
 
   elBtnWork.onclick = () => {
@@ -3408,8 +3840,11 @@
       renderWorkDrawer();
     } else {
       locked = true;
+      setInputsLocked(true);
+      highlightLockedChoices();
       streak = 0;
-      retryQueue.push(Object.assign({}, current, { _isRetry: true }));
+      recordRetryTopic(current);
+      retryQueue.push(Object.assign({}, current, { _isRetry: true, _dueTurn: turnCount + 3 }));
       setFeedback('warn', () => T().workRevealNote);
       workOpen = true;
       renderWorkDrawer();
@@ -3423,11 +3858,32 @@
 
   document.getElementById('btnSound').onclick = (e) => {
     soundOn = !soundOn;
+    saveState();
     e.currentTarget.classList.toggle('active', soundOn);
     e.currentTarget.textContent = soundOn ? T().soundOn : T().soundOff;
   };
-  document.getElementById('btnSheet').onclick = () => { renderCheatSheet(); modal.classList.add('open'); };
-  modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
+  document.getElementById('ukDecoder').onclick = () => {
+    const box = document.getElementById('ukDecoder');
+    box.classList.toggle('compact');
+    document.getElementById('ukDecToggle').textContent = box.classList.contains('compact') ? '▼ Show' : '▲ Hide';
+  };
+  document.getElementById('btnSheet').onclick = () => {
+    renderCheatSheet();
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+  };
+  function closeModal() {
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+  modal.onclick = (e) => { if (e.target === modal) closeModal(); };
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && modal.classList.contains('open')) { closeModal(); return; }
+    if (e.key === 'Enter' && !modal.classList.contains('open') && locked && !deckDone && document.activeElement?.tagName !== 'BUTTON') {
+      e.preventDefault();
+      nextQuestion();
+    }
+  });
 
   // Boot
   applyStaticChrome();
