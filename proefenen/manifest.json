@@ -1,0 +1,10 @@
+{
+  "name": "L6 Proefenen — Wiskunde",
+  "short_name": "Proefenen",
+  "description": "L6 Wiskunde oefenapp (Blok 1–4) met herleidingstabel, voorbeelden en volledige uitwerking.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1e2450",
+  "theme_color": "#1e2450"
+}

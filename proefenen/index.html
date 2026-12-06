@@ -3,6 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#1e2450">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Proefenen">
+<link rel="manifest" href="./manifest.json">
 <title>L6 Proefenen — Wiskunde Trainer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -491,6 +496,8 @@
       <span>⭐ <span id="stScore">0</span> <span id="lblCorrect">juist</span></span>
       <span>🔥 <span id="lblStreak">Op rij</span>: <span id="stStreak">0</span></span>
       <span id="stRetryWrap" style="display:none">🔁 <span id="lblRetry">Nog eens oefenen</span>: <span id="stRetry">0</span></span>
+      <button id="btnNick" type="button" style="border:1px solid rgba(255,255,255,.26);background:rgba(255,255,255,.10);color:#eef3ff;font:inherit;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;cursor:pointer"></button>
+      <span id="syncDot" style="display:none;font-size:12px;opacity:.85" title="Sync status"></span>
     </div>
     <div class="prog-wrap" id="progWrap" title="Voortgang in deze reeks">
       <div class="prog-bar" id="progBar"></div>
@@ -3070,6 +3077,99 @@
 
   const MODE_ORDER = ['units', 'shapes', 'getallen', 'ops'];
 
+  // ===== Optional Local Nickname & Offline-Queued Private Study Sync =====
+  const FB_BASE = 'https://wizard-chess-manon-default-rtdb.europe-west1.firebasedatabase.app/owlq';
+  const SYNC_KEY_STORAGE = 'l6_study_key_v1';
+  const OUTBOX_STORAGE = 'l6_study_outbox_v1';
+  const ARCADE_NAME_KEY = 'arcade.name';
+
+  let syncToken = '';
+  let nickname = '';
+  try {
+    // Capture one-time private sync key from URL fragment (#k=...) and strip it from address bar
+    const hashMatch = (location.hash || '').match(/(?:^|[#&])k=([A-Za-z0-9_-]{6,12})/);
+    if (hashMatch) {
+      syncToken = hashMatch[1];
+      localStorage.setItem(SYNC_KEY_STORAGE, syncToken);
+      if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+    } else {
+      syncToken = localStorage.getItem(SYNC_KEY_STORAGE) || '';
+    }
+    nickname = (localStorage.getItem(ARCADE_NAME_KEY) || '').trim().slice(0, 16);
+  } catch (e) {}
+
+  function getOutbox() {
+    try { return JSON.parse(localStorage.getItem(OUTBOX_STORAGE) || '[]'); } catch (e) { return []; }
+  }
+  function setOutbox(arr) {
+    try { localStorage.setItem(OUTBOX_STORAGE, JSON.stringify(arr.slice(-250))); } catch (e) {}
+  }
+  function updateSyncBadge(state) {
+    const el = document.getElementById('syncDot');
+    if (!el) return;
+    if (!syncToken) { el.style.display = 'none'; return; }
+    el.style.display = 'inline';
+    const pending = getOutbox().length;
+    if (!navigator.onLine) {
+      el.textContent = pending ? `📴 (${pending})` : '📴';
+      el.title = lang === 'nl' ? 'Offline — wordt later doorgestuurd' : 'Offline — queued until back online';
+    } else if (state === 'err' || pending > 0) {
+      el.textContent = `⏳ (${pending})`;
+      el.title = lang === 'nl' ? 'Wacht op synchronisatie' : 'Pending sync';
+    } else {
+      el.textContent = '☁️✓';
+      el.title = lang === 'nl' ? 'Voortgang bewaard' : 'Progress synced';
+    }
+  }
+  let flushing = false;
+  async function flushStudyOutbox() {
+    if (!syncToken || flushing || !navigator.onLine) { updateSyncBadge(); return; }
+    const box = getOutbox();
+    if (!box.length) { updateSyncBadge('ok'); return; }
+    flushing = true;
+    try {
+      const remaining = [];
+      for (let i = 0; i < box.length; i++) {
+        const ev = box[i];
+        const res = await fetch(`${FB_BASE}/${syncToken}/study/events.json`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(ev)
+        });
+        if (!res.ok) {
+          remaining.push(...box.slice(i));
+          break;
+        }
+      }
+      setOutbox(remaining);
+      updateSyncBadge(remaining.length ? 'err' : 'ok');
+    } catch (e) {
+      updateSyncBadge('err');
+    } finally {
+      flushing = false;
+    }
+  }
+  function logStudyEvent(ev) {
+    if (!syncToken) return;
+    const box = getOutbox();
+    box.push(ev);
+    setOutbox(box);
+    flushStudyOutbox();
+  }
+  window.addEventListener('online', () => flushStudyOutbox());
+  window.addEventListener('offline', () => updateSyncBadge());
+
+  // Register offline Service Worker (same-origin HTTPS / localhost only)
+  if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+
+  let wrongAttemptsLog = [];
+  let usedHintOnCurrent = false;
+  let usedExampleOnCurrent = false;
+
   // ===== App State =====
   let mode = 'units';
   let activeFilter = 'all';
@@ -3156,6 +3256,9 @@
     document.getElementById('lblCorrect').textContent = T().correct;
     document.getElementById('lblStreak').textContent = T().streak;
     document.getElementById('lblRetry').textContent = T().retry;
+    const nickBtn = document.getElementById('btnNick');
+    if (nickBtn) nickBtn.textContent = nickname ? `👤 ${nickname}` : (lang === 'nl' ? '👤 Naam' : '👤 Name');
+    updateSyncBadge();
     elZrm.textContent = T().zrm;
     elBtnExample.textContent = T().btnExample;
     elBtnHint.textContent = T().btnHint;
@@ -3437,6 +3540,9 @@
     if (!preserve) {
       locked = false;
       attemptsOnCurrent = 0;
+      wrongAttemptsLog = [];
+      usedHintOnCurrent = false;
+      usedExampleOnCurrent = false;
       selectedChoiceIdx = null;
       selectedFormula = null;
       activeInput = null;
@@ -3610,12 +3716,30 @@
       else firstTryCorrect++;
       saveState();
 
+      logStudyEvent({
+        app: 'proefenen',
+        mode,
+        sub: current.sub || '',
+        tag: current.tag.nl,
+        q: current.prompt.nl.slice(0, 90),
+        ok: true,
+        ok1: attemptsOnCurrent === 0 && !current._isRetry,
+        tries: attemptsOnCurrent + 1,
+        wrong: wrongAttemptsLog.slice(0, 4),
+        hint: usedHintOnCurrent,
+        ex: usedExampleOnCurrent,
+        work: false,
+        retry: !!current._isRetry,
+        ts: Date.now()
+      });
+
       const isMilestone = [3, 5, 8, 10].includes(streak);
       const isRetryWin = !!current._isRetry;
       const praiseIdx = (score - 1) % UI.nl.okLeads.length;
       tone(isMilestone ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99], 0.08);
       setFeedback('ok', () => {
-        const lead = isRetryWin ? T().retryWin : T().okLeads[praiseIdx];
+        const who = nickname ? `, ${nickname}` : '';
+        const lead = isRetryWin ? T().retryWin : T().okLeads[praiseIdx].replace('!', who + '!');
         const ms = isMilestone ? ` &nbsp;<span>${T().streakMsg(streak)}</span>` : '';
         return `<strong>${lead}</strong> ${msgFn()}${ms}`;
       });
@@ -3624,6 +3748,22 @@
     } else {
       streak = 0;
       tone([290, 240], 0.11);
+      logStudyEvent({
+        app: 'proefenen',
+        mode,
+        sub: current.sub || '',
+        tag: current.tag.nl,
+        q: current.prompt.nl.slice(0, 90),
+        ok: false,
+        ok1: false,
+        tries: attemptsOnCurrent + 1,
+        wrong: wrongAttemptsLog.slice(0, 4),
+        hint: usedHintOnCurrent,
+        ex: usedExampleOnCurrent,
+        work: false,
+        retry: !!current._isRetry,
+        ts: Date.now()
+      });
       recordRetryTopic(current);
       retryQueue.push(Object.assign({}, current, { _isRetry: true, _dueTurn: turnCount + 3 }));
       setFeedback('bad', () => `<strong>${T().badLead}</strong> ${msgFn()}<br><small>${T().badRetryNote}</small>`);
@@ -3666,9 +3806,11 @@
         markResult(true, () => T().ansIs(fmtNL(q.answer) + unitFn()));
       } else if (attemptsOnCurrent === 0) {
         attemptsOnCurrent = 1;
+        wrongAttemptsLog.push(raw);
         tone([330, 300], 0.08);
         setFeedback('warn', smartNudgeSingle(q, val, raw));
       } else {
+        wrongAttemptsLog.push(raw);
         markResult(false, () => T().youVsRight(raw + unitFn(), fmtNL(q.answer) + unitFn()));
       }
     } else if (q.type === 'compound') {
@@ -3683,9 +3825,10 @@
       if (ok) markResult(true, () => T().ansIs(ansStr));
       else if (attemptsOnCurrent === 0) {
         attemptsOnCurrent = 1;
+        wrongAttemptsLog.push(youStr);
         tone([330, 300], 0.08);
         setFeedback('warn', () => T().nudgeGeneric(youStr));
-      } else markResult(false, () => T().youVsRight(youStr, ansStr));
+      } else { wrongAttemptsLog.push(youStr); markResult(false, () => T().youVsRight(youStr, ansStr)); }
     } else if (q.type === 'fraction') {
       const rn = document.getElementById('ansN').value.trim();
       const rd = document.getElementById('ansD').value.trim();
@@ -3697,11 +3840,13 @@
           markResult(true, () => T().fracOk(q.ansN, q.ansD));
         } else {
           const g = gcd(n, d);
+          wrongAttemptsLog.push(`${n}/${d}(unsimp)`);
           tone([440, 500], 0.07);
           setFeedback('warn', () => T().warnSimplify(n, d, g));
         }
       } else if (attemptsOnCurrent === 0) {
         attemptsOnCurrent = 1;
+        wrongAttemptsLog.push(`${n}/${d}`);
         tone([330, 300], 0.08);
         // Check classic "added/subtracted denominators directly" mistake
         let isDenomErr = false;
@@ -3712,11 +3857,13 @@
         }
         setFeedback('warn', isDenomErr ? () => T().nudgeFracDenom : () => T().nudgeGeneric(`${n}/${d}`));
       } else {
+        wrongAttemptsLog.push(`${n}/${d}`);
         markResult(false, () => T().youVsRight(`${n}/${d}`, `${q.ansN}/${q.ansD}`));
       }
     } else if (q.type === 'choice') {
       if (selectedChoiceIdx === null) { setFeedback('warn', () => T().warnChoice); return; }
       const ok = selectedChoiceIdx === q.answerIdx;
+      if (!ok) wrongAttemptsLog.push(q.choices.nl[selectedChoiceIdx]);
       markResult(ok, () => {
         const rightText = pick(q.choices)[q.answerIdx];
         const youText = pick(q.choices)[selectedChoiceIdx];
@@ -3734,6 +3881,7 @@
         markResult(true, () => T().formulaOk(q.formulaAnswer, fmtNL(q.answer), pick(q.unit)));
       } else if (attemptsOnCurrent === 0) {
         attemptsOnCurrent = 1;
+        wrongAttemptsLog.push(`${selectedFormula}|${raw}`);
         tone([330, 300], 0.08);
         if (fOk && !nOk) {
           const isHalfSlip = (q.formulaAnswer.includes(': 2')) && Math.abs(val - q.answer * 2) < 1e-4;
@@ -3742,6 +3890,7 @@
           setFeedback('warn', () => T().nudgeGeneric(`${selectedFormula} · ${raw}`));
         }
       } else {
+        wrongAttemptsLog.push(`${selectedFormula}|${raw}`);
         if (!fOk && nOk) markResult(false, () => T().formulaOnlyWrong(q.formulaAnswer));
         else markResult(false, () => T().formulaBothWrong(q.formulaAnswer, fmtNL(q.answer), pick(q.unit)));
       }
@@ -3824,12 +3973,14 @@
   elBtnExample.onclick = () => {
     if (!current) return;
     exampleOpen = !exampleOpen;
+    if (exampleOpen) usedExampleOnCurrent = true;
     renderExampleDrawer();
   };
 
   elBtnHint.onclick = () => {
     if (!current) return;
     hintOpen = !hintOpen;
+    if (hintOpen) usedHintOnCurrent = true;
     renderHintDrawer();
   };
 
@@ -3843,6 +3994,22 @@
       setInputsLocked(true);
       highlightLockedChoices();
       streak = 0;
+      logStudyEvent({
+        app: 'proefenen',
+        mode,
+        sub: current.sub || '',
+        tag: current.tag.nl,
+        q: current.prompt.nl.slice(0, 90),
+        ok: false,
+        ok1: false,
+        tries: attemptsOnCurrent,
+        wrong: wrongAttemptsLog.slice(0, 4),
+        hint: usedHintOnCurrent,
+        ex: usedExampleOnCurrent,
+        work: true,
+        retry: !!current._isRetry,
+        ts: Date.now()
+      });
       recordRetryTopic(current);
       retryQueue.push(Object.assign({}, current, { _isRetry: true, _dueTurn: turnCount + 3 }));
       setFeedback('warn', () => T().workRevealNote);
@@ -3854,6 +4021,15 @@
       elBtnNext.style.display = 'inline-block';
       updateStats();
     }
+  };
+
+  document.getElementById('btnNick').onclick = () => {
+    const promptTxt = lang === 'nl' ? 'Kies een korte bijnaam (blijft enkel op jouw iPad):' : 'Choose a short nickname (stored locally on this iPad only):';
+    const val = window.prompt(promptTxt, nickname);
+    if (val === null) return;
+    nickname = val.replace(/[^\p{L}\p{N}_ -]/gu, '').trim().slice(0, 16);
+    try { localStorage.setItem(ARCADE_NAME_KEY, nickname); } catch (e) {}
+    applyStaticChrome();
   };
 
   document.getElementById('btnSound').onclick = (e) => {
@@ -3888,6 +4064,7 @@
   // Boot
   applyStaticChrome();
   startMode('units');
+  flushStudyOutbox();
 })();
 </script>
 </body>
