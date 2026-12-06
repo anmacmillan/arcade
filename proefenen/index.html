@@ -446,6 +446,38 @@
   .sheet-box ul { margin: 0; padding-left: 18px; }
   .sheet-box li { margin-bottom: 4px; }
 
+  .coach-banner {
+    display: none; background: linear-gradient(135deg, #fef9c3, #fef3c7);
+    border: 1.5px solid #f59e0b; border-radius: 14px; padding: 11px 14px;
+    margin-bottom: 11px; color: #78350f; font-size: 13.8px; line-height: 1.45;
+  }
+  .coach-banner.show { display: block; }
+  .coach-head {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-weight: 800; margin-bottom: 4px; color: #92400e;
+  }
+  .coach-close {
+    border: 0; background: rgba(120,53,15,.12); color: #78350f; border-radius: 999px;
+    font: inherit; font-size: 12px; font-weight: 800; padding: 2px 8px; cursor: pointer;
+  }
+  .srs-strip {
+    background: rgba(255,255,255,.10); border: 1px solid rgba(255,255,255,.20);
+    border-radius: 14px; padding: 9px 12px; margin-bottom: 10px; color: #eef3ff;
+  }
+  .srs-row {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 6px; margin-bottom: 6px; font-size: 13px;
+  }
+  .srs-title { font-weight: 800; }
+  .srs-chips { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+  .srs-chip {
+    background: rgba(255,255,255,.13); border-radius: 999px; padding: 2px 8px; font-weight: 700;
+  }
+  .srs-chip.ok { background: rgba(34,197,94,.26); color: #dcfce7; }
+  .srs-chip.warn { background: rgba(245,158,11,.28); color: #fef3c7; }
+  .srs-track { width: 100%; height: 7px; background: rgba(255,255,255,.16); border-radius: 999px; overflow: hidden; }
+  .srs-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #60a5fa, #34d399); border-radius: 999px; transition: width .35s ease; }
+
   @media (max-width: 680px) {
     .tabs { grid-template-columns: repeat(2, 1fr); }
     .keypad { grid-template-columns: repeat(4, 1fr); }
@@ -458,6 +490,7 @@
   <div class="topbar">
     <div class="brand">
       <a class="back" href="../">← Arcade</a>
+      <a class="back" href="../frans/" style="margin-left:2px">🇫🇷 Frans</a>
       <h1 id="appTitle">📐 L6 Proefenen — Wiskunde</h1>
     </div>
     <div class="top-actions">
@@ -523,6 +556,22 @@
     </div>
   </div>
 
+  <div class="coach-banner" id="coachBanner" role="region" aria-label="Coach Tip">
+    <div class="coach-head">
+      <span id="coachTitle">🦉 Coach Tip</span>
+      <button class="coach-close" id="coachDismiss" type="button">✕</button>
+    </div>
+    <div id="coachBody"></div>
+  </div>
+
+  <div class="srs-strip" id="srsStrip">
+    <div class="srs-row">
+      <span class="srs-title" id="srsTitle"></span>
+      <div class="srs-chips" id="srsChips"></div>
+    </div>
+    <div class="srs-track"><div class="srs-fill" id="srsFill"></div></div>
+  </div>
+
   <div class="card">
     <div class="q-meta">
       <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap">
@@ -564,6 +613,7 @@
   <div class="modal" id="sheetModalInner"></div>
 </div>
 
+<script src="../frans/srs.js"></script>
 <script>
 (() => {
   // ===== Language State & UI Dictionary =====
@@ -1623,6 +1673,50 @@
       <text x="160" y="86" text-anchor="middle" fill="#184e77" font-size="14.5" font-weight="800">≈ 25 m × 10 m</text>
     </svg>`;
   }
+  function svgProtractorAngle(deg, vertexLbl, arm1Lbl = 'A', arm2Lbl = 'B') {
+    const cx = 160, cy = 148, rOuter = 112, rTick = 104, rLbl = 87, armLen = 122;
+    const rad = (deg * Math.PI) / 180;
+    const x2 = cx + armLen * Math.cos(-rad);
+    const y2 = cy + armLen * Math.sin(-rad);
+    let ticks = '';
+    for (let d = 0; d <= 180; d += 5) {
+      const a = (d * Math.PI) / 180;
+      const isMajor = d % 10 === 0;
+      const rIn = d % 30 === 0 ? rOuter - 14 : (isMajor ? rOuter - 10 : rOuter - 5);
+      const tx1 = cx + rOuter * Math.cos(-a), ty1 = cy + rOuter * Math.sin(-a);
+      const tx2 = cx + rIn * Math.cos(-a), ty2 = cy + rIn * Math.sin(-a);
+      ticks += `<line x1="${tx1.toFixed(1)}" y1="${ty1.toFixed(1)}" x2="${tx2.toFixed(1)}" y2="${ty2.toFixed(1)}" stroke="${isMajor ? '#334155' : '#94a3b8'}" stroke-width="${isMajor ? 1.4 : 0.9}"/>`;
+      if (d % 30 === 0) {
+        const lx = cx + rLbl * Math.cos(-a), ly = cy + rLbl * Math.sin(-a) + 4;
+        ticks += `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" fill="#1e3a8a" font-size="11" font-weight="800">${d}°</text>`;
+      }
+    }
+    const rArc = 38;
+    const ax = cx + rArc * Math.cos(-rad), ay = cy + rArc * Math.sin(-rad);
+    return `<svg viewBox="0 0 320 176" width="310" height="170" aria-label="Geodriehoek protractor angle">
+      <path d="M ${cx - rOuter} ${cy} A ${rOuter} ${rOuter} 0 0 1 ${cx + rOuter} ${cy} Z" fill="rgba(219,234,254,0.52)" stroke="#3b6ef6" stroke-width="1.8"/>
+      ${ticks}
+      <line x1="${cx}" y1="${cy}" x2="${cx + armLen}" y2="${cy}" stroke="#0f172a" stroke-width="3.2"/>
+      <line x1="${cx}" y1="${cy}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="#d93848" stroke-width="3.2"/>
+      <path d="M ${cx + rArc} ${cy} A ${rArc} ${rArc} 0 0 0 ${ax.toFixed(1)} ${ay.toFixed(1)}" fill="none" stroke="#d93848" stroke-width="2.5"/>
+      <circle cx="${cx}" cy="${cy}" r="4.5" fill="#d93848"/>
+      <text x="${cx}" y="${cy + 19}" text-anchor="middle" fill="#0f172a" font-size="14" font-weight="800">${vertexLbl}</text>
+      <text x="${cx + armLen + 9}" y="${cy + 4}" fill="#0f172a" font-size="13" font-weight="800">${arm1Lbl}</text>
+      <text x="${(x2 + (deg > 90 ? -12 : 10)).toFixed(1)}" y="${(y2 - 5).toFixed(1)}" fill="#d93848" font-size="13" font-weight="800">${arm2Lbl}</text>
+    </svg>`;
+  }
+  function svgIrregularGrid(L) {
+    let grid = '';
+    for (let x = 20; x <= 260; x += 16) grid += `<line x1="${x}" y1="16" x2="${x}" y2="160" stroke="#cbd5e1" stroke-width="1"/>`;
+    for (let y = 16; y <= 160; y += 16) grid += `<line x1="20" y1="${y}" x2="260" y2="${y}" stroke="#cbd5e1" stroke-width="1"/>`;
+    const unitLbl = L === 'nl' ? '1 vakje = 1 m²' : '1 square = 1 m²';
+    return `<svg viewBox="0 0 326 176" width="314" height="170" aria-label="Irregular grid figure">
+      ${grid}
+      <path d="M 36,88 C 36,24 106,20 128,60 C 136,74 144,74 152,60 C 174,20 244,24 244,88 C 244,152 174,156 152,116 C 144,102 136,102 128,116 C 106,156 36,152 36,88 Z" fill="rgba(59,110,246,0.20)" stroke="#1e3a8a" stroke-width="2.6"/>
+      <rect x="280" y="68" width="16" height="16" fill="#fff" stroke="#475569" stroke-width="1.5"/>
+      <text x="288" y="102" text-anchor="middle" fill="#334155" font-size="11" font-weight="800">${unitLbl}</text>
+    </svg>`;
+  }
 
   // ===== Bilingual Filters =====
   const FILTERS = {
@@ -2007,6 +2101,32 @@
           <li>An envelope is roughly 15,6 cm wide.</li>
           <li>15,6 cm = <strong>156 mm</strong> (156 cm would be over 1,5 metres wide!).</li>
         </ol>`
+      },
+      {
+        sub: 'len', helper: 'none', exampleKey: 'len_est', cls: 'mmr', type: 'choice',
+        tag: { nl: 'Blok 1 · Lengtematen schatten', en: 'Blok 1 · Estimating Lengths' },
+        prompt: { nl: 'Kies de juiste maateenheid: "Een gewone personenauto is 424 … lang."', en: 'Choose the sensible unit: "A family car is 424 … long."' },
+        choices: { nl: ['mm', 'cm', 'dm', 'm'], en: ['mm', 'cm', 'dm', 'm'] }, answerIdx: 1,
+        hint: { nl: 'Denk aan referentiematen: een auto is ruim 4 meter lang. Hoeveel cm is 4,24 m?', en: 'Use a benchmark: a car is just over 4 metres long. How many cm is 4,24 m?' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li>Een auto is ongeveer <strong>4,24 m</strong> lang.</li>
+          <li>4,24 m = <strong>424 cm</strong> (424 m is langer dan 4 voetbalvelden!).</li>
+        </ol>` : `<ol class="step-list">
+          <li>A car is about <strong>4,24 m</strong> long.</li>
+          <li>4,24 m = <strong>424 cm</strong> (424 m would be longer than 4 football pitches!).</li>
+        </ol>`
+      },
+      {
+        sub: 'len', helper: 'none', exampleKey: 'len_est', cls: 'mmr', type: 'choice',
+        tag: { nl: 'Blok 1 · Lengtematen schatten', en: 'Blok 1 · Estimating Lengths' },
+        prompt: { nl: 'Kies de juiste maateenheid: "Een muntstuk van 2 euro is 2 … dik."', en: 'Choose the sensible unit: "A 2-euro coin is 2 … thick."' },
+        choices: { nl: ['mm', 'cm', 'dm', 'm'], en: ['mm', 'cm', 'dm', 'm'] }, answerIdx: 0,
+        hint: { nl: 'Een muntstuk is heel dun — minder dan een vingernagelbreedte (1 cm).', en: 'A coin is very thin — much thinner than 1 cm.' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li>Een muntstuk is maar enkele millimeters dik → <strong>2 mm</strong>.</li>
+        </ol>` : `<ol class="step-list">
+          <li>A coin is only a couple of millimetres thick → <strong>2 mm</strong>.</li>
+        </ol>`
       }
     ];
   }
@@ -2299,6 +2419,77 @@
         </ol>` : `<ol class="step-list">
           <li><strong>Formula:</strong> b × h (= side × side).</li>
           <li><strong>Calculation:</strong> 4 cm × 4 cm = <strong>16 cm²</strong>.</li>
+        </ol>`
+      },
+      {
+        sub: 'ang', exampleKey: 'quad_area', cls: 'mmr', type: 'single',
+        tag: { nl: 'Blok 2 · Hoeken meten (geodriehoek)', en: 'Blok 2 · Reading a Protractor' },
+        prompt: { nl: 'Lees hoek GÊK af op de gradenboog (tel vanaf 0° aan het rechterbeen!). Hoeveel graden?', en: 'Read angle GÊK on the protractor (count up from 0° on the right arm!). How many degrees?' },
+        svg: () => svgProtractorAngle(35, 'E', 'K', 'G'), unit: '°', answer: 35,
+        hint: { nl: 'Het is een scherpe hoek (< 90°). Het rode been ligt precies tussen 30° en 40°.', en: 'It is an acute angle (< 90°). The red arm sits halfway between 30° and 40°.' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li>Check eerst het soort hoek: hoek GÊK is een <strong>scherpe hoek</strong> (< 90°).</li>
+          <li>Tel vanaf 0° op het rechterbeen: 10°, 20°, 30° + 5° = <strong>35°</strong>.</li>
+        </ol>` : `<ol class="step-list">
+          <li>First classify: GÊK is an <strong>acute angle</strong> (< 90°).</li>
+          <li>Count up from 0° on the right arm: 10°, 20°, 30° + 5° = <strong>35°</strong>.</li>
+        </ol>`
+      },
+      {
+        sub: 'ang', exampleKey: 'quad_area', cls: 'mmr', type: 'single',
+        tag: { nl: 'Blok 2 · Hoeken meten (geodriehoek)', en: 'Blok 2 · Reading a Protractor' },
+        prompt: { nl: 'Lees hoek DÂK af op de gradenboog. Hoeveel graden?', en: 'Read angle DÂK on the protractor. How many degrees?' },
+        svg: () => svgProtractorAngle(65, 'A', 'K', 'D'), unit: '°', answer: 65,
+        hint: { nl: 'Scherpe hoek (< 90°). Kijk tussen 60° en 70°.', en: 'Acute angle (< 90°). Look halfway between 60° and 70°.' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li>Hoek DÂK is een <strong>scherpe hoek</strong> (< 90°).</li>
+          <li>Op de schaal vanaf 0° rechts lees je precies <strong>65°</strong> af.</li>
+        </ol>` : `<ol class="step-list">
+          <li>Angle DÂK is an <strong>acute angle</strong> (< 90°).</li>
+          <li>Reading from 0° on the right arm gives <strong>65°</strong>.</li>
+        </ol>`
+      },
+      {
+        sub: 'ang', exampleKey: 'quad_area', cls: 'mmr', type: 'single',
+        tag: { nl: 'Blok 2 · Hoeken meten (geodriehoek)', en: 'Blok 2 · Reading a Protractor' },
+        prompt: { nl: 'Lees hoek KÔE af op de gradenboog. Let op: is dit scherp of stomp?', en: 'Read angle KÔE on the protractor. Check first: acute or obtuse?' },
+        svg: () => svgProtractorAngle(100, 'O', 'E', 'K'), unit: '°', answer: 100,
+        hint: { nl: 'Het is een stompe hoek (> 90°)! Lees dus NIET 80°, maar 10° voorbij 90°.', en: 'It is an obtuse angle (> 90°)! Do NOT read 80° — it is 10° past 90°.' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li>Hoek KÔE is duidelijk groter dan 90° → een <strong>stompe hoek</strong>!</li>
+          <li>Vanaf 0° op het rechterbeen ga je voorbij 90° naar <strong>100°</strong>.</li>
+        </ol>` : `<ol class="step-list">
+          <li>Angle KÔE is clearly wider than 90° → an <strong>obtuse angle</strong>!</li>
+          <li>Counting from 0° on the right arm goes past 90° to <strong>100°</strong>.</li>
+        </ol>`
+      },
+      {
+        sub: 'ang', exampleKey: 'quad_area', cls: 'mmr', type: 'single',
+        tag: { nl: 'Blok 2 · Hoeken meten (geodriehoek)', en: 'Blok 2 · Reading a Protractor' },
+        prompt: { nl: 'Lees deze stompe hoek LÔP af op de gradenboog. Hoeveel graden?', en: 'Read this obtuse angle LÔP on the protractor. How many degrees?' },
+        svg: () => svgProtractorAngle(135, 'O', 'P', 'L'), unit: '°', answer: 135,
+        hint: { nl: 'Stompe hoek (> 90°): precies tussen 130° en 140° (dus niet 45°!).', en: 'Obtuse angle (> 90°): halfway between 130° and 140° (not 45°!).' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li>Stompe hoek (> 90°).</li>
+          <li>Tussen 120° en 150° ligt het rode been precies op <strong>135°</strong>.</li>
+        </ol>` : `<ol class="step-list">
+          <li>Obtuse angle (> 90°).</li>
+          <li>Halfway between 130° and 140° gives <strong>135°</strong>.</li>
+        </ol>`
+      },
+      {
+        sub: 'b4', exampleKey: 'quad_area', cls: 'mmr', type: 'choice',
+        tag: { nl: 'Blok 4 · Grillige figuur (oppervlakte schatten)', en: 'Blok 4 · Irregular Shape (Estimating Area)' },
+        prompt: { nl: 'Schat de OPPERVLAKTE van deze grillige figuur (1 vakje = 1 m²). Welk antwoord past het best?', en: 'Estimate the AREA of this irregular shape (1 grid square = 1 m²). Which answer fits best?' },
+        svg: (L) => svgIrregularGrid(L),
+        choices: { nl: ['30 m²', '40 m²', '50 m²', '60 m²'], en: ['30 m²', '40 m²', '50 m²', '60 m²'] }, answerIdx: 3,
+        hint: { nl: 'De figuur is 13 vakjes breed en ruim 6 vakjes hoog (buitenrechthoek ≈ 13 × 6,5 ≈ 84 m², binnen ≈ 36 m²). Het gemiddelde ligt rond 60 m²!', en: 'The shape is 13 squares wide and about 6.5 tall (outer box ≈ 84 m², inner ≈ 36 m²). Average is right around 60 m²!' },
+        work: (L) => L === 'nl' ? `<ol class="step-list">
+          <li>Buitenrechthoek ≈ 13 × 6,5 ≈ 84 m²; binnen ≈ 36 m² → gemiddelde ≈ (84 + 36) : 2 = <strong>60 m²</strong>.</li>
+          <li>Van de keuzes (30, 40, 50, 60 m²) past <strong>60 m²</strong> het best (en de omtrek met een touwtje is ongeveer 30 m).</li>
+        </ol>` : `<ol class="step-list">
+          <li>Outer bounding box ≈ 13 × 6.5 ≈ 84 m²; inner ≈ 36 m² → average ≈ (84 + 36) ÷ 2 = <strong>60 m²</strong>.</li>
+          <li>Among 30, 40, 50, 60 m², <strong>60 m²</strong> is the closest match (and the perimeter is around 30 m).</li>
         </ol>`
       }
     ];
@@ -3085,10 +3276,143 @@
 
   let syncToken = '';
   let nickname = '';
+  const SRS = window.ExamSRS || null;
+  const MATHS_SRS_KEY = 'l6_maths_srs_v1';
+  const MATHS_TURN_KEY = 'l6_maths_turn_v1';
+  const COACH_CACHE_KEY = 'l6_coach_note_v1';
+  const COACH_DISMISS_KEY = 'l6_coach_dismissed_v1';
+  const EXAM_MON_MS = Date.parse('2026-12-07T07:30:00Z'); // Mon 7 Dec 08:30 CET (MMR + G)
+  const EXAM_TUE_MS = Date.parse('2026-12-08T07:30:00Z'); // Tue 8 Dec 08:30 CET (B + M)
+
+  let mathsSrs = {};
+  let srsTurn = 0;
+  let srsDirty = false;
+  let recentIds = [];
+  let qShownAtMs = Date.now();
+  let currentDeckById = {};
+  let currentDeckIds = [];
+  let activeCoachNote = null;
+
   function playerSlug(name) {
     const s = String(name !== undefined ? name : nickname)
       .toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
     return s || 'default';
+  }
+  function examTargetForMode(m) {
+    return m === 'ops' ? EXAM_TUE_MS : EXAM_MON_MS;
+  }
+  function loadLocalMathsSrs(slug) {
+    const sl = slug || playerSlug();
+    try {
+      mathsSrs = JSON.parse(localStorage.getItem(`${MATHS_SRS_KEY}_${sl}`) || '{}') || {};
+      srsTurn = parseInt(localStorage.getItem(`${MATHS_TURN_KEY}_${sl}`) || '0', 10) || 0;
+    } catch (e) { mathsSrs = {}; srsTurn = 0; }
+  }
+  function newerSrsCard(a, b) {
+    if (!a) return b;
+    if (!b) return a;
+    if ((a.lastMs || 0) !== (b.lastMs || 0)) return (a.lastMs || 0) > (b.lastMs || 0) ? a : b;
+    return ((a.reps || 0) + (a.lapses || 0)) >= ((b.reps || 0) + (b.lapses || 0)) ? a : b;
+  }
+  function saveMathsSrs(pushCloud = true) {
+    const sl = playerSlug();
+    try {
+      localStorage.setItem(`${MATHS_SRS_KEY}_${sl}`, JSON.stringify(mathsSrs));
+      localStorage.setItem(`${MATHS_TURN_KEY}_${sl}`, String(srsTurn));
+    } catch (e) {}
+    if (pushCloud && syncToken) {
+      srsDirty = true;
+      pushCloudMathsSrs();
+    }
+  }
+  async function pushCloudMathsSrs() {
+    if (!syncToken || !navigator.onLine) { srsDirty = true; updateSyncBadge(); return; }
+    try {
+      const res = await fetch(`${FB_BASE}/${syncToken}/study/profiles/${playerSlug()}/maths_srs.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cards: mathsSrs, turn: srsTurn, updatedAt: Date.now() })
+      });
+      srsDirty = !res.ok;
+      updateSyncBadge(res.ok ? 'ok' : 'err');
+    } catch (e) {
+      srsDirty = true;
+      updateSyncBadge('err');
+    }
+  }
+  async function pullCloudMathsSrs() {
+    if (!syncToken || !navigator.onLine) return;
+    const sl = playerSlug();
+    try {
+      const res = await fetch(`${FB_BASE}/${syncToken}/study/profiles/${sl}/maths_srs.json`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const remote = await res.json();
+      if (remote && typeof remote === 'object' && remote.cards) {
+        const merged = Object.assign({}, mathsSrs);
+        Object.keys(remote.cards).forEach((k) => { merged[k] = newerSrsCard(merged[k], remote.cards[k]); });
+        mathsSrs = merged;
+        srsTurn = Math.max(srsTurn, parseInt(remote.turn || '0', 10) || 0);
+        saveMathsSrs(false);
+        renderSrsStrip();
+      }
+    } catch (e) {}
+  }
+  function renderCoachBanner() {
+    const box = document.getElementById('coachBanner');
+    if (!box) return;
+    if (!activeCoachNote || !(activeCoachNote.nl || activeCoachNote.en)) {
+      box.classList.remove('show');
+      return;
+    }
+    const dismissedAt = parseInt(localStorage.getItem(`${COACH_DISMISS_KEY}_${playerSlug()}`) || '0', 10) || 0;
+    if (activeCoachNote.updatedAt && dismissedAt >= activeCoachNote.updatedAt) {
+      box.classList.remove('show');
+      return;
+    }
+    const title = (lang === 'en' ? activeCoachNote.title_en : activeCoachNote.title_nl) || (lang === 'en' ? '🦉 Coach Tip' : '🦉 Coach-tip');
+    const body = (lang === 'en' ? (activeCoachNote.en || activeCoachNote.nl) : (activeCoachNote.nl || activeCoachNote.en)) || '';
+    document.getElementById('coachTitle').textContent = title;
+    document.getElementById('coachBody').textContent = body;
+    document.getElementById('coachBody').style.whiteSpace = 'pre-line';
+    box.classList.add('show');
+  }
+  async function pullCoachNote() {
+    const sl = playerSlug();
+    try {
+      const cached = JSON.parse(localStorage.getItem(`${COACH_CACHE_KEY}_${sl}`) || 'null');
+      if (cached) { activeCoachNote = cached; renderCoachBanner(); }
+    } catch (e) {}
+    if (!syncToken || !navigator.onLine) return;
+    try {
+      const res = await fetch(`${FB_BASE}/${syncToken}/study/profiles/${sl}/coach_note.json`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const note = await res.json();
+      if (note && typeof note === 'object' && (note.nl || note.en)) {
+        activeCoachNote = note;
+        try { localStorage.setItem(`${COACH_CACHE_KEY}_${sl}`, JSON.stringify(note)); } catch (e) {}
+      } else {
+        activeCoachNote = null;
+      }
+      renderCoachBanner();
+    } catch (e) {}
+  }
+  function renderSrsStrip() {
+    if (!SRS) return;
+    const strip = document.getElementById('srsStrip');
+    if (!strip || !currentDeckIds.length) return;
+    const st = SRS.computeStats(currentDeckIds, mathsSrs, Date.now(), examTargetForMode(mode));
+    const dayLbl = mode === 'ops'
+      ? (lang === 'nl' ? 'Klaar voor dinsdag (FSRS)' : 'Ready for Tuesday (FSRS)')
+      : (lang === 'nl' ? 'Klaar voor morgen (FSRS)' : 'Ready for Monday (FSRS)');
+    document.getElementById('srsTitle').textContent = `${dayLbl}: ${st.readinessPct}%`;
+    document.getElementById('srsFill').style.width = `${st.readinessPct}%`;
+    const chips = [
+      `<span class="srs-chip ok">${lang === 'nl' ? '✓ Beheerst' : '✓ Mastered'}: ${st.mastered}</span>`,
+      `<span class="srs-chip">${lang === 'nl' ? '↻ Bezig' : '↻ Learning'}: ${st.learning}</span>`,
+      `<span class="srs-chip">${lang === 'nl' ? '○ Nieuw' : '○ Unseen'}: ${st.unseen}</span>`,
+      st.dueNow ? `<span class="srs-chip warn">${lang === 'nl' ? '⏰ Herhalen' : '⏰ Due'}: ${st.dueNow}</span>` : ''
+    ];
+    document.getElementById('srsChips').innerHTML = chips.join('');
   }
   try {
     // Capture one-time private sync key from URL fragment (#k=...) and strip it from address bar
@@ -3101,6 +3425,7 @@
       syncToken = localStorage.getItem(SYNC_KEY_STORAGE) || '';
     }
     nickname = (localStorage.getItem(ARCADE_NAME_KEY) || '').trim().slice(0, 16);
+    loadLocalMathsSrs(playerSlug());
   } catch (e) {}
 
   function getOutbox() {
@@ -3161,7 +3486,12 @@
     setOutbox(box);
     flushStudyOutbox();
   }
-  window.addEventListener('online', () => flushStudyOutbox());
+  window.addEventListener('online', () => {
+    flushStudyOutbox();
+    if (srsDirty) pushCloudMathsSrs();
+    else pullCloudMathsSrs();
+    pullCoachNote();
+  });
   window.addEventListener('offline', () => updateSyncBadge());
 
   // Register offline Service Worker (same-origin HTTPS / localhost only)
@@ -3295,6 +3625,8 @@
     document.querySelectorAll('.lang-opt').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
     renderFilters();
     renderCheatSheet();
+    renderSrsStrip();
+    renderCoachBanner();
   }
 
   function updateStats() {
@@ -3741,6 +4073,24 @@
       answeredCount++;
       if (current._isRetry) retriesConquered++;
       else firstTryCorrect++;
+      if (SRS && current._id) {
+        srsTurn++;
+        recentIds.push(current._id);
+        if (recentIds.length > 3) recentIds.shift();
+        const grade = SRS.inferGrade({
+          ok: true,
+          attempts: attemptsOnCurrent + 1,
+          usedHint: usedHintOnCurrent,
+          usedExample: usedExampleOnCurrent,
+          revealed: false,
+          hadNudge: attemptsOnCurrent > 0,
+          elapsedMs: Date.now() - qShownAtMs,
+          isMcq: current.type === 'choice'
+        });
+        mathsSrs[current._id] = SRS.reviewCard(mathsSrs[current._id], grade, Date.now(), srsTurn, 72);
+        saveMathsSrs(true);
+        renderSrsStrip();
+      }
       saveState();
 
       logStudyEvent({
@@ -3776,6 +4126,14 @@
     } else {
       streak = 0;
       tone([290, 240], 0.11);
+      if (SRS && current._id) {
+        srsTurn++;
+        recentIds.push(current._id);
+        if (recentIds.length > 3) recentIds.shift();
+        mathsSrs[current._id] = SRS.reviewCard(mathsSrs[current._id], 1, Date.now(), srsTurn, 72);
+        saveMathsSrs(true);
+        renderSrsStrip();
+      }
       logStudyEvent({
         app: 'proefenen',
         player: playerSlug(),
@@ -3930,29 +4288,51 @@
 
   function nextQuestion() {
     let nxt = null;
-    const dueIdx = retryQueue.findIndex(item => (item._dueTurn || 0) <= turnCount);
-    if (dueIdx !== -1 && (!lastWasRetry || queue.length === 0)) {
-      nxt = retryQueue.splice(dueIdx, 1)[0];
-      lastWasRetry = true;
-    } else if (queue.length) {
-      nxt = queue.shift();
-      lastWasRetry = false;
-    } else if (retryQueue.length) {
-      nxt = retryQueue.shift();
-      lastWasRetry = true;
+    if (SRS && currentDeckIds.length) {
+      const nextId = SRS.pickNextCard(currentDeckIds, mathsSrs, {
+        nowMs: Date.now(),
+        turn: srsTurn,
+        lastId: current ? current._id : null,
+        recentIds,
+        examMs: examTargetForMode(mode),
+        maxActiveLearning: 6
+      });
+      const base = currentDeckById[nextId];
+      if (base) {
+        const st = mathsSrs[nextId];
+        nxt = Object.assign({}, base, { _isRetry: !!(st && st.relearn > 0) });
+      }
     } else {
+      const dueIdx = retryQueue.findIndex(item => (item._dueTurn || 0) <= turnCount);
+      if (dueIdx !== -1 && (!lastWasRetry || queue.length === 0)) {
+        nxt = retryQueue.splice(dueIdx, 1)[0];
+        lastWasRetry = true;
+      } else if (queue.length) {
+        nxt = queue.shift();
+        lastWasRetry = false;
+      } else if (retryQueue.length) {
+        nxt = retryQueue.shift();
+        lastWasRetry = true;
+      }
+    }
+    if (!nxt) {
       tone([523.25, 659.25, 783.99, 1046.5], 0.10);
       renderDoneScreen();
       return;
     }
     turnCount++;
+    qShownAtMs = Date.now();
     renderQuestion(nxt, null);
+    renderSrsStrip();
   }
 
   function startDeck() {
     renderFilters();
-    const all = BUILDERS[mode]();
+    const all = BUILDERS[mode]().map((q, idx) => Object.assign({}, q, { _id: `m_${mode}_${idx}` }));
     const filtered = activeFilter === 'all' ? all : all.filter(q => q.sub === activeFilter);
+    currentDeckById = {};
+    filtered.forEach(q => { currentDeckById[q._id] = q; });
+    currentDeckIds = filtered.map(q => q._id);
     queue = shuffle(filtered);
     retryQueue = [];
     lastWasRetry = false;
@@ -3962,7 +4342,8 @@
     retriesConquered = 0;
     bestStreak = 0;
     retryTopics = [];
-    totalInDeck = queue.length;
+    totalInDeck = currentDeckIds.length;
+    renderSrsStrip();
     nextQuestion();
   }
 
@@ -4023,6 +4404,14 @@
       setInputsLocked(true);
       highlightLockedChoices();
       streak = 0;
+      if (SRS && current._id) {
+        srsTurn++;
+        recentIds.push(current._id);
+        if (recentIds.length > 3) recentIds.shift();
+        mathsSrs[current._id] = SRS.reviewCard(mathsSrs[current._id], 1, Date.now(), srsTurn, 72);
+        saveMathsSrs(true);
+        renderSrsStrip();
+      }
       logStudyEvent({
         app: 'proefenen',
         player: playerSlug(),
@@ -4053,19 +4442,33 @@
     }
   };
 
+  document.getElementById('coachDismiss').onclick = () => {
+    if (activeCoachNote && activeCoachNote.updatedAt) {
+      try { localStorage.setItem(`${COACH_DISMISS_KEY}_${playerSlug()}`, String(activeCoachNote.updatedAt)); } catch (e) {}
+    }
+    document.getElementById('coachBanner').classList.remove('show');
+  };
+
   document.getElementById('btnNick').onclick = () => {
     const promptTxt = lang === 'nl'
       ? 'Kies je bijnaam (zelfde als in de Arcade — zo blijft je voortgang gescheiden & bewaard):'
       : 'Choose your nickname (same as the Arcade — keeps your progress synced & separate):';
     const val = window.prompt(promptTxt, nickname);
     if (val === null) return;
+    saveMathsSrs(false);
     nickname = val.replace(/[^\p{L}\p{N}_ -]/gu, '').trim().slice(0, 16);
     try {
       if (nickname) localStorage.setItem(ARCADE_NAME_KEY, nickname);
       else localStorage.removeItem(ARCADE_NAME_KEY);
     } catch (e) {}
+    loadLocalMathsSrs(playerSlug());
+    recentIds = [];
+    activeCoachNote = null;
     applyStaticChrome();
+    startDeck();
     pullCloudMathsState();
+    pullCloudMathsSrs();
+    pullCoachNote();
   };
 
   document.getElementById('btnSound').onclick = (e) => {
@@ -4102,6 +4505,8 @@
   startMode('units');
   flushStudyOutbox();
   pullCloudMathsState();
+  pullCloudMathsSrs();
+  pullCoachNote();
 })();
 </script>
 </body>

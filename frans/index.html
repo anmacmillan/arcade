@@ -75,6 +75,22 @@
     }
     .parent-bar.show { display: block; }
 
+    /* Coach Tip Banner */
+    .coach-banner {
+      display: none; background: linear-gradient(135deg, #fef9c3, #fef3c7);
+      border: 1.5px solid #f59e0b; border-radius: 14px; padding: 11px 14px;
+      margin-bottom: 12px; color: #78350f; font-size: 13.8px; line-height: 1.48;
+    }
+    .coach-banner.show { display: block; }
+    .coach-head {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-weight: 800; margin-bottom: 4px; color: #92400e;
+    }
+    .coach-close {
+      border: 0; background: rgba(120,53,15,.12); color: #78350f; border-radius: 999px;
+      font: inherit; font-size: 12px; font-weight: 800; padding: 2px 8px; cursor: pointer;
+    }
+
     /* Readiness / SRS Strip */
     .srs-strip {
       background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
@@ -331,6 +347,14 @@
       The scheduler uses an FSRS forgetting-curve model tuned for Thursday morning.
     </div>
 
+    <div id="coachBanner" class="coach-banner" role="region" aria-label="Coach Tip">
+      <div class="coach-head">
+        <span id="coachTitle">🦉 Coach Tip</span>
+        <button id="coachDismiss" class="coach-close" type="button">✕</button>
+      </div>
+      <div id="coachBody" style="white-space:pre-line"></div>
+    </div>
+
     <div class="srs-strip">
       <div class="srs-row">
         <span id="srsTitle" class="srs-title"></span>
@@ -541,6 +565,9 @@
     let nickname = '';
     let syncToken = '';
     let srsDirty = false;
+    let activeCoachNote = null;
+    const COACH_CACHE_KEY = 'l6_coach_note_v1';
+    const COACH_DISMISS_KEY = 'l6_coach_dismissed_v1';
     function playerSlug(name) {
       const s = String(name !== undefined ? name : nickname)
         .toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16);
@@ -647,6 +674,46 @@
       } catch (e) {}
     }
 
+    function renderCoachBanner() {
+      const box = document.getElementById('coachBanner');
+      if (!box) return;
+      if (!activeCoachNote || !(activeCoachNote.nl || activeCoachNote.en)) {
+        box.classList.remove('show');
+        return;
+      }
+      const dismissedAt = parseInt(localStorage.getItem(`${COACH_DISMISS_KEY}_${playerSlug()}`) || '0', 10) || 0;
+      if (activeCoachNote.updatedAt && dismissedAt >= activeCoachNote.updatedAt) {
+        box.classList.remove('show');
+        return;
+      }
+      const title = (lang === 'en' ? activeCoachNote.title_en : activeCoachNote.title_nl) || (lang === 'en' ? '🦉 Coach Tip' : '🦉 Coach-tip');
+      const body = (lang === 'en' ? (activeCoachNote.en || activeCoachNote.nl) : (activeCoachNote.nl || activeCoachNote.en)) || '';
+      document.getElementById('coachTitle').textContent = title;
+      document.getElementById('coachBody').textContent = body;
+      box.classList.add('show');
+    }
+
+    async function pullCoachNote() {
+      const sl = playerSlug();
+      try {
+        const cached = JSON.parse(localStorage.getItem(`${COACH_CACHE_KEY}_${sl}`) || 'null');
+        if (cached) { activeCoachNote = cached; renderCoachBanner(); }
+      } catch (e) {}
+      if (!syncToken || !navigator.onLine) return;
+      try {
+        const res = await fetch(`${FB_BASE}/${syncToken}/study/profiles/${sl}/coach_note.json`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const note = await res.json();
+        if (note && typeof note === 'object' && (note.nl || note.en)) {
+          activeCoachNote = note;
+          try { localStorage.setItem(`${COACH_CACHE_KEY}_${sl}`, JSON.stringify(note)); } catch (e) {}
+        } else {
+          activeCoachNote = null;
+        }
+        renderCoachBanner();
+      } catch (e) {}
+    }
+
     function saveSrs(pushCloud) {
       const slug = playerSlug();
       try {
@@ -718,6 +785,7 @@
       flushOutbox();
       if (srsDirty) pushCloudSrs();
       else pullAndMergeCloudSrs();
+      pullCoachNote();
     });
     window.addEventListener('offline', () => updateSyncBadge());
 
@@ -967,6 +1035,7 @@
       elSpeak.textContent = T().btnSpeak;
       elInput.placeholder = T().placeholder;
       updateSyncBadge();
+      renderCoachBanner();
 
       // Render mission tabs with live mastered counts
       elTabs.innerHTML = '';
@@ -1413,6 +1482,12 @@
         renderCheatSheet();
       });
     });
+    document.getElementById('coachDismiss').addEventListener('click', () => {
+      if (activeCoachNote && activeCoachNote.updatedAt) {
+        try { localStorage.setItem(`${COACH_DISMISS_KEY}_${playerSlug()}`, String(activeCoachNote.updatedAt)); } catch (e) {}
+      }
+      document.getElementById('coachBanner').classList.remove('show');
+    });
     document.getElementById('btnNick').addEventListener('click', () => {
       const val = window.prompt(T().nickPrompt, nickname);
       if (val === null) return;
@@ -1425,8 +1500,10 @@
       loadLocalSrs(playerSlug());
       recentIds = [];
       streak = 0;
+      activeCoachNote = null;
       loadNextCard();
       pullAndMergeCloudSrs();
+      pullCoachNote();
     });
     document.getElementById('btnReset').addEventListener('click', () => {
       if (!window.confirm(T().resetConfirm)) return;
@@ -1453,6 +1530,7 @@
     loadNextCard();
     flushOutbox();
     pullAndMergeCloudSrs();
+    pullCoachNote();
   })();
   </script>
 </body>

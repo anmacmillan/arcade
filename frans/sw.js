@@ -1,4 +1,4 @@
-const CACHE = 'frans-m10-13-v4';
+const CACHE = 'frans-m10-13-v5';
 const ASSETS = ['./', './index.html', './srs.js', './data.js', './manifest.json'];
 
 self.addEventListener('install', (event) => {
