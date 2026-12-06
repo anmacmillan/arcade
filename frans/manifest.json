@@ -1,0 +1,10 @@
+{
+  "name": "L6 Proefenen — Frans Trainer (M10–M13)",
+  "short_name": "Frans M10–13",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f8fc",
+  "theme_color": "#1d4ed8",
+  "lang": "nl-BE"
+}

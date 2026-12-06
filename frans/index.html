@@ -1,0 +1,1269 @@
+<!DOCTYPE html>
+<html lang="nl-BE">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d4ed8">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Frans M10–13">
+  <link rel="manifest" href="./manifest.json">
+  <title>L6 Proefenen — Frans Trainer (M10–M13)</title>
+  <style>
+    :root {
+      --bg: #f6f8fc;
+      --card: #ffffff;
+      --ink: #0f172a;
+      --muted: #475569;
+      --line: #dbe3f0;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --ok: #15803d;
+      --ok-bg: #dcfce7;
+      --warn: #b45309;
+      --warn-bg: #fef3c7;
+      --bad: #b91c1c;
+      --bad-bg: #fee2e2;
+      --masc: #1d4ed8;
+      --masc-bg: #dbeafe;
+      --fem: #be185d;
+      --fem-bg: #fce7f3;
+      --radius: 16px;
+      --shadow: 0 6px 24px rgba(15, 23, 42, 0.06);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0;
+      background: var(--bg); color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; padding: 14px 14px 48px; }
+
+    /* Header */
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 10px;
+    }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill-link, .pill-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 7px 11px; border-radius: 999px;
+      border: 1px solid var(--line); background: var(--card);
+      color: var(--ink); text-decoration: none; font-size: 13px; font-weight: 600;
+      cursor: pointer; min-height: 36px;
+    }
+    .pill-btn:active, .pill-link:active { transform: scale(0.97); }
+    .pill-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .pill-controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    #syncDot {
+      display: none; font-size: 13px; padding: 4px 8px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--line);
+    }
+
+    h1 {
+      margin: 4px 0 4px; font-size: clamp(21px, 3.6vw, 27px);
+      letter-spacing: -0.02em; color: var(--ink);
+    }
+    .subtitle { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
+
+    /* UK Parent bar (EN only) */
+    .parent-bar {
+      display: none; background: #eef2ff; border: 1px solid #c7d2fe;
+      border-radius: 12px; padding: 10px 13px; margin-bottom: 12px; font-size: 13px; color: #1e3a8a;
+    }
+    .parent-bar.show { display: block; }
+
+    /* Readiness / SRS Strip */
+    .srs-strip {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 12px 14px; margin-bottom: 12px; box-shadow: var(--shadow);
+    }
+    .srs-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      margin-bottom: 8px;
+    }
+    .srs-title { font-weight: 700; font-size: 14px; }
+    .srs-stats { display: flex; flex-wrap: wrap; gap: 8px; font-size: 12.5px; color: var(--muted); }
+    .srs-chip {
+      background: var(--bg); border: 1px solid var(--line); border-radius: 999px;
+      padding: 2px 9px; font-weight: 600;
+    }
+    .srs-chip.ok { background: var(--ok-bg); border-color: #86efac; color: var(--ok); }
+    .srs-chip.warn { background: var(--warn-bg); border-color: #fde68a; color: var(--warn); }
+    .meter-track {
+      width: 100%; height: 9px; background: #e2e8f0; border-radius: 999px; overflow: hidden;
+    }
+    .meter-fill {
+      height: 100%; width: 0%; background: linear-gradient(90deg, #2563eb, #16a34a);
+      border-radius: 999px; transition: width 0.35s ease;
+    }
+
+    /* Mission Tabs */
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px;
+    }
+    .tab {
+      flex: 1 1 auto; min-width: 112px; text-align: center;
+      padding: 10px 10px; border-radius: 12px;
+      border: 1.5px solid var(--line); background: var(--card);
+      color: var(--ink); font-size: 13.5px; font-weight: 700; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 2px;
+    }
+    .tab .tab-meta { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+    .tab.active {
+      background: var(--accent); border-color: var(--accent); color: #fff;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.22);
+    }
+    .tab.active .tab-meta { color: #dbeafe; }
+
+    /* Main Question Card */
+    .card {
+      background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 18px 18px 20px; box-shadow: var(--shadow);
+    }
+    .card-head {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 8px; margin-bottom: 12px;
+    }
+    .tag-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .tag {
+      display: inline-block; font-size: 12px; font-weight: 700;
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); border: 1px solid #bfdbfe;
+    }
+    .srs-badge {
+      display: inline-block; font-size: 11.5px; font-weight: 700;
+      padding: 3px 9px; border-radius: 999px;
+      background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1;
+    }
+    .srs-badge.relearn { background: var(--warn-bg); color: var(--warn); border-color: #fde68a; }
+    .srs-badge.strong { background: var(--ok-bg); color: var(--ok); border-color: #86efac; }
+    .speak-btn {
+      display: inline-flex; align-items: center; gap: 5px;
+      padding: 6px 11px; border-radius: 999px; border: 1px solid var(--line);
+      background: #f8fafc; color: var(--ink); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .speak-btn:active { transform: scale(0.96); }
+
+    .prompt { font-size: clamp(18px, 2.8vw, 21px); font-weight: 700; margin: 4px 0 8px; }
+    .subprompt {
+      font-size: clamp(17px, 2.6vw, 20px); font-weight: 600;
+      background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px;
+      padding: 11px 14px; margin: 8px 0 12px; color: #0f172a;
+    }
+
+    /* Visual Classroom SVG box */
+    .svg-box {
+      display: none; justify-content: center; align-items: center;
+      background: #f8fafc; border: 1px solid var(--line); border-radius: 12px;
+      padding: 10px; margin: 8px 0 12px;
+    }
+    .svg-box.show { display: flex; }
+    .svg-box svg { max-width: 100%; height: auto; }
+
+    /* One-tap iPad Accent Bar */
+    .accent-bar {
+      display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 8px;
+    }
+    .acc-key {
+      min-width: 40px; min-height: 40px; padding: 6px 10px;
+      border-radius: 10px; border: 1.5px solid #cbd5e1; background: #f8fafc;
+      color: var(--ink); font-size: 17px; font-weight: 700; cursor: pointer;
+    }
+    .acc-key:active { background: var(--accent-soft); border-color: var(--accent); transform: scale(0.95); }
+
+    /* Input */
+    .answer-input {
+      width: 100%; padding: 13px 14px; font-size: 19px; font-weight: 600;
+      border: 2px solid #cbd5e1; border-radius: 12px; background: #fff; color: var(--ink);
+      outline: none;
+    }
+    .answer-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14); }
+    .answer-input:disabled { background: #f1f5f9; color: #334155; }
+
+    /* MCQ Choices */
+    .choices {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px; margin: 10px 0 6px;
+    }
+    .choice-btn {
+      text-align: left; padding: 13px 15px; border-radius: 12px;
+      border: 2px solid var(--line); background: #fff; color: var(--ink);
+      font-size: 16.5px; font-weight: 600; cursor: pointer; min-height: 52px;
+    }
+    .choice-btn:active { transform: scale(0.985); }
+    .choice-btn.selected { border-color: var(--accent); background: var(--accent-soft); }
+    .choice-btn.correct { border-color: var(--ok); background: var(--ok-bg); color: #14532d; }
+    .choice-btn.wrong { border-color: var(--bad); background: var(--bad-bg); color: #7f1d1d; }
+    .choice-btn:disabled { cursor: default; }
+
+    /* Action buttons */
+    .actions {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; align-items: center;
+    }
+    .btn {
+      padding: 11px 16px; border-radius: 12px; border: 1.5px solid var(--line);
+      background: #fff; color: var(--ink); font-size: 15px; font-weight: 700;
+      cursor: pointer; min-height: 44px; display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn.next { background: #0f172a; border-color: #0f172a; color: #fff; margin-left: auto; }
+    .btn:active { transform: scale(0.97); }
+
+    /* Feedback & Drawers */
+    .feedback {
+      display: none; margin-top: 14px; padding: 12px 14px; border-radius: 12px;
+      font-size: 15px; border: 1.5px solid transparent;
+    }
+    .feedback.show { display: block; }
+    .feedback.ok { background: var(--ok-bg); border-color: #86efac; color: #14532d; }
+    .feedback.warn { background: var(--warn-bg); border-color: #fde68a; color: #78350f; }
+    .feedback.bad { background: var(--bad-bg); border-color: #fca5a5; color: #7f1d1d; }
+
+    .drawer {
+      display: none; margin-top: 10px; padding: 12px 14px; border-radius: 12px;
+      background: #f8fafc; border: 1px solid #cbd5e1; font-size: 14.5px; color: #1e293b;
+    }
+    .drawer.show { display: block; }
+    .drawer-title { font-weight: 700; margin-bottom: 4px; color: var(--accent); }
+
+    /* Cheat Sheet Drawer */
+    .cheat-panel {
+      display: none; margin-top: 16px; background: var(--card);
+      border: 1px solid var(--line); border-radius: var(--radius);
+      padding: 16px; box-shadow: var(--shadow);
+    }
+    .cheat-panel.show { display: block; }
+    .cheat-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+    .cheat-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px;
+    }
+    .vocab-card {
+      border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; background: #fbfdff;
+    }
+    .vocab-card h4 { margin: 0 0 8px; font-size: 14px; color: var(--accent); }
+    .v-row {
+      display: flex; justify-content: space-between; gap: 8px;
+      padding: 4px 0; border-bottom: 1px dashed #e2e8f0; font-size: 13.5px;
+    }
+    .v-row:last-child { border-bottom: none; }
+    .v-fr { font-weight: 700; }
+    .v-fr.g-m { color: var(--masc); }
+    .v-fr.g-f { color: var(--fem); }
+    .v-tr { color: var(--muted); text-align: right; }
+
+    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    table.conj {
+      width: 100%; border-collapse: collapse; font-size: 13px; min-width: 600px;
+    }
+    table.conj th, table.conj td {
+      padding: 6px 8px; border: 1px solid var(--line); text-align: left;
+    }
+    table.conj th { background: #eff6ff; color: #1e3a8a; font-weight: 700; }
+    table.conj tr:nth-child(even) td { background: #f8fafc; }
+
+    .gram-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 10px;
+    }
+    .gram-box {
+      border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; background: #fbfdff;
+      font-size: 13.5px;
+    }
+    .gram-box h4 { margin: 0 0 6px; font-size: 14px; color: var(--accent); }
+    .gram-box ul { margin: 4px 0 0; padding-left: 18px; }
+    .gram-box li { margin-bottom: 3px; }
+
+    .footer-note {
+      margin-top: 18px; font-size: 12.5px; color: var(--muted);
+      display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: center;
+    }
+    .link-reset {
+      background: none; border: none; color: var(--muted); text-decoration: underline;
+      font-size: 12.5px; cursor: pointer; padding: 4px;
+    }
+    @media (max-width: 520px) {
+      .wrap { padding: 10px 10px 40px; }
+      .card { padding: 14px; }
+      .tab { min-width: 96px; padding: 8px 6px; font-size: 12.5px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="nav-links">
+        <a class="pill-link" href="../">🕹️ Arcade</a>
+        <a class="pill-link" href="../proefenen/">🧮 Wiskunde</a>
+      </div>
+      <div class="pill-controls">
+        <button id="btnNick" class="pill-btn" type="button">👤 Naam</button>
+        <span id="syncDot" title=""></span>
+        <button id="btnLang" class="pill-btn" type="button">🇧🇪 NL | 🇬🇧 EN</button>
+        <button id="btnCheat" class="pill-btn" type="button">📖 Spiekbriefje</button>
+      </div>
+    </div>
+
+    <h1 id="pageTitle">L6 Proefenen — Frans Trainer (M10–M13)</h1>
+    <p id="pageSub" class="subtitle"></p>
+
+    <div id="parentBar" class="parent-bar">
+      <strong>UK Parent Guide:</strong> Belgian L6 written French (<em>ZOUFFF!</em> Missions 10–13, exam Thu 10 Dec).
+      <strong>lidwoord</strong> = article (<em>un/une/le/la</em>) ·
+      <strong>partitif</strong> = <em>du/de la/de l’/des</em> (becomes <em>de</em> after <em>pas</em>) ·
+      <strong>voorzetsel</strong> = preposition ·
+      <strong>futur proche</strong> = near future (<em>aller</em> + infinitive).
+      The scheduler uses an FSRS forgetting-curve model tuned for Thursday morning.
+    </div>
+
+    <div class="srs-strip">
+      <div class="srs-row">
+        <span id="srsTitle" class="srs-title"></span>
+        <div id="srsStats" class="srs-stats"></div>
+      </div>
+      <div class="meter-track"><div id="meterFill" class="meter-fill"></div></div>
+    </div>
+
+    <div id="tabs" class="tabs" role="tablist"></div>
+
+    <main class="card">
+      <div class="card-head">
+        <div class="tag-row">
+          <span id="qTag" class="tag"></span>
+          <span id="qSrsBadge" class="srs-badge"></span>
+        </div>
+        <button id="btnSpeak" class="speak-btn" type="button">🔊 Luister</button>
+      </div>
+
+      <div id="qPrompt" class="prompt"></div>
+      <div id="qSub" class="subprompt" style="display:none"></div>
+      <div id="svgBox" class="svg-box"></div>
+
+      <div id="typeArea" style="display:none">
+        <div id="accentBar" class="accent-bar" aria-label="Franse accenten"></div>
+        <input id="ansInput" class="answer-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="done">
+      </div>
+
+      <div id="mcqArea" class="choices" style="display:none"></div>
+
+      <div class="actions">
+        <button id="btnCheck" class="btn primary" type="button"></button>
+        <button id="btnHint" class="btn" type="button"></button>
+        <button id="btnExample" class="btn" type="button"></button>
+        <button id="btnWork" class="btn" type="button"></button>
+        <button id="btnNext" class="btn next" type="button" style="display:none"></button>
+      </div>
+
+      <div id="feedback" class="feedback" role="status" aria-live="polite"></div>
+      <div id="hintBox" class="drawer"></div>
+      <div id="exBox" class="drawer"></div>
+      <div id="workBox" class="drawer"></div>
+    </main>
+
+    <section id="cheatPanel" class="cheat-panel" aria-label="Spiekbriefje">
+      <div class="cheat-tabs">
+        <button class="pill-btn active" data-ctab="vocab" type="button" id="ctVocab"></button>
+        <button class="pill-btn" data-ctab="verbs" type="button" id="ctVerbs"></button>
+        <button class="pill-btn" data-ctab="gram" type="button" id="ctGram"></button>
+      </div>
+      <div id="cheatBody"></div>
+    </section>
+
+    <div class="footer-note">
+      <span id="footerInfo"></span>
+      <button id="btnReset" class="link-reset" type="button"></button>
+    </div>
+  </div>
+
+  <script src="./srs.js"></script>
+  <script src="./data.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const { MISSIONS, QUESTIONS, CHEAT_DATA } = window.FRANS_DATA;
+    const SRS = window.ExamSRS;
+
+    // Thursday 10 Dec 2026 08:30 CET (= 07:30 UTC, school start)
+    const EXAM_TARGET_MS = Date.parse('2026-12-10T07:30:00Z');
+    const SRS_STORAGE_KEY = 'l6_frans_srs_v1';
+    const TURN_STORAGE_KEY = 'l6_frans_turn_v1';
+    const LANG_STORAGE_KEY = 'l6_frans_lang_v1';
+    const ARCADE_NAME_KEY = 'arcade.name';
+
+    // Shared private sync config (reuses the same key as Maths proefenen!)
+    const FB_BASE = 'https://wizard-chess-manon-default-rtdb.europe-west1.firebasedatabase.app/owlq';
+    const SYNC_KEY_STORAGE = 'l6_study_key_v1';
+    const OUTBOX_STORAGE = 'l6_frans_outbox_v1';
+
+    const TAB_ORDER = ['smart', 'm10', 'm11', 'm12', 'm13', 'gram'];
+    const ACCENTS = ['é', 'è', 'ê', 'à', 'ç', 'â', 'ô', 'î', 'ù', '’'];
+
+    const Q_BY_ID = {};
+    QUESTIONS.forEach((q) => { Q_BY_ID[q.id] = q; });
+
+    const UI = {
+      nl: {
+        title: 'L6 Proefenen — Frans Trainer (M10–M13)',
+        btnCheat: '📖 Spiekbriefje',
+        btnCheatClose: '✕ Sluit spiekbriefje',
+        btnSpeak: '🔊 Luister',
+        btnCheck: 'Controleer',
+        btnHint: '💡 Hint',
+        btnExample: '📝 Voorbeeld',
+        btnWork: '🔍 Volledige uitleg',
+        btnSteps: '🔍 Uitleg',
+        btnNext: 'Volgende →',
+        placeholder: 'Typ je Franse antwoord…',
+        nickDefault: '👤 Naam',
+        nickPrompt: 'Hoe mag de trainer je noemen? (Blijft alleen op deze iPad — leeg om te wissen)',
+        readiness: (pct) => `Klaar voor donderdag (FSRS): ${pct}%`,
+        chipMastered: (n) => `✓ Beheerst: ${n}`,
+        chipLearning: (n) => `↻ Bezig: ${n}`,
+        chipUnseen: (n) => `○ Nieuw: ${n}`,
+        chipDue: (n) => `⏰ Herhalen: ${n}`,
+        badgeNew: 'Nieuw',
+        badgeRelearn: '↻ Herhaling — oefen extra',
+        badgeDue: '⏰ Tijd om te herhalen',
+        badgeStrong: '★ Sterk',
+        badgeLearning: 'Bezig',
+        okLeads: ['Bravo!', 'Super!', 'Très bien!', 'Top!', 'Chapeau!', 'Magnifique!'],
+        retryWin: 'Opnieuw gelukt — nu blijft het hangen!',
+        nudgeAccent: 'Bijna! Je woord klopt, maar check het accent of de cédille (é è à ç â) met de knoppen hierboven. Probeer nog eens!',
+        nudgeNoArt: 'Goed woord! Zet er ook het lidwoord bij (un, une, le, la of les) — op de toets telt dat mee. Probeer nog eens!',
+        nudgeGender: 'Je woord klopt, maar check het geslacht van het lidwoord (mannelijk un/le vs vrouwelijk une/la)! Probeer nog eens!',
+        nudgeDefIndef: 'Het geslacht klopt, maar let op « een » (un/une) vs « de/het » (le/la)! Probeer nog eens!',
+        try1Wrong: 'Nog niet helemaal — probeer nog een keer! (Gebruik gerust 💡 Hint of 📝 Voorbeeld.)',
+        wrongFinal: (ans) => `Het juiste antwoord is <strong>${ans}</strong>. Deze komt over 2–3 vragen terug tot hij vlot lukt!`,
+        revealNote: (ans) => `Antwoord: <strong>${ans}</strong>. Bekijk de uitleg rustig — deze komt straks terug!`,
+        emptyWarn: 'Typ eerst een antwoord of kies een knop.',
+        hintTitle: '💡 Hint',
+        exTitle: '📝 Gelijkaardig voorbeeld',
+        workTitle: '🔍 Volledige uitleg',
+        ctVocab: 'Woordenschat (M10–M13)',
+        ctVerbs: '12 Werkwoorden',
+        ctGram: 'Grammatica-regels',
+        footer: 'FSRS-geheugenmodel bewaard op deze iPad · Werkt ook offline',
+        resetBtn: 'Reset voortgang',
+        resetConfirm: 'Alle Franse oefenvoortgang op deze iPad wissen?'
+      },
+      en: {
+        title: 'L6 Proefenen — French Trainer (M10–M13)',
+        btnCheat: '📖 Cheat Sheet',
+        btnCheatClose: '✕ Close Cheat Sheet',
+        btnSpeak: '🔊 Listen',
+        btnCheck: 'Check',
+        btnHint: '💡 Hint',
+        btnExample: '📝 Example',
+        btnWork: '🔍 Full Explanation',
+        btnSteps: '🔍 Explanation',
+        btnNext: 'Next →',
+        placeholder: 'Type your French answer…',
+        nickDefault: '👤 Name',
+        nickPrompt: 'Nickname to display on screen? (Saved locally on this iPad only — leave blank to clear)',
+        readiness: (pct) => `Thursday Readiness (FSRS): ${pct}%`,
+        chipMastered: (n) => `✓ Mastered: ${n}`,
+        chipLearning: (n) => `↻ Learning: ${n}`,
+        chipUnseen: (n) => `○ Unseen: ${n}`,
+        chipDue: (n) => `⏰ Due now: ${n}`,
+        badgeNew: 'New',
+        badgeRelearn: '↻ Relearning — extra practice',
+        badgeDue: '⏰ Due for review',
+        badgeStrong: '★ Strong',
+        badgeLearning: 'Learning',
+        okLeads: ['Bravo!', 'Super!', 'Très bien!', 'Spot on!', 'Great job!', 'Magnifique!'],
+        retryWin: 'Nailed on review — locking it in!',
+        nudgeAccent: 'Almost! The word is right, but check the accent or cedilla (é è à ç â) using the buttons above. Try once more!',
+        nudgeNoArt: 'Right word! Remember to include the French article (un, une, le, la or les) — it counts on the test. Try again!',
+        nudgeGender: 'Right word, but check the gender of the article (masculine un/le vs feminine une/la)! Try again!',
+        nudgeDefIndef: 'Right gender, but watch “a” (un/une) vs “the” (le/la)! Try again!',
+        try1Wrong: 'Not quite yet — have one more try! (Use 💡 Hint or 📝 Example if helpful.)',
+        wrongFinal: (ans) => `The correct answer is <strong>${ans}</strong>. FSRS will bring it back in 2–3 cards until it sticks!`,
+        revealNote: (ans) => `Answer: <strong>${ans}</strong>. Read the explanation — it will come back shortly!`,
+        emptyWarn: 'Type an answer or pick an option first.',
+        hintTitle: '💡 Hint',
+        exTitle: '📝 Parallel Example',
+        workTitle: '🔍 Full Explanation',
+        ctVocab: 'Vocabulary (M10–M13)',
+        ctVerbs: '12 Verbs',
+        ctGram: 'Grammar Rules',
+        footer: 'FSRS memory state saved on this iPad · Works offline',
+        resetBtn: 'Reset progress',
+        resetConfirm: 'Clear all French study progress on this iPad?'
+      }
+    };
+
+    // State
+    let lang = 'nl';
+    let activeTab = 'smart';
+    let srsStore = {};
+    let turn = 0;
+    let recentIds = [];
+    let current = null;
+    let selectedChoice = null;
+    let attempts = 0;
+    let wrongLog = [];
+    let usedHint = false;
+    let usedExample = false;
+    let hadNudge = false;
+    let locked = false;
+    let shownAtMs = Date.now();
+    let streak = 0;
+    let cheatOpen = false;
+    let cheatTab = 'vocab';
+
+    // Nickname & private sync token
+    let nickname = '';
+    let syncToken = '';
+    try {
+      const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      if (savedLang === 'nl' || savedLang === 'en') lang = savedLang;
+      srsStore = JSON.parse(localStorage.getItem(SRS_STORAGE_KEY) || '{}') || {};
+      turn = parseInt(localStorage.getItem(TURN_STORAGE_KEY) || '0', 10) || 0;
+      const m = (location.hash || '').match(/(?:^|[#&])k=([A-Za-z0-9_-]{6,12})/);
+      if (m) {
+        syncToken = m[1];
+        localStorage.setItem(SYNC_KEY_STORAGE, syncToken);
+        if (history.replaceState) history.replaceState(null, '', location.pathname + location.search);
+      } else {
+        syncToken = localStorage.getItem(SYNC_KEY_STORAGE) || '';
+      }
+      nickname = (localStorage.getItem(ARCADE_NAME_KEY) || '').trim().slice(0, 16);
+    } catch (e) {}
+
+    function saveSrs() {
+      try {
+        localStorage.setItem(SRS_STORAGE_KEY, JSON.stringify(srsStore));
+        localStorage.setItem(TURN_STORAGE_KEY, String(turn));
+      } catch (e) {}
+    }
+
+    // Offline-queued telemetry
+    function getOutbox() {
+      try { return JSON.parse(localStorage.getItem(OUTBOX_STORAGE) || '[]'); } catch (e) { return []; }
+    }
+    function setOutbox(arr) {
+      try { localStorage.setItem(OUTBOX_STORAGE, JSON.stringify(arr.slice(-250))); } catch (e) {}
+    }
+    function updateSyncBadge(state) {
+      const el = document.getElementById('syncDot');
+      if (!el) return;
+      if (!syncToken) { el.style.display = 'none'; return; }
+      el.style.display = 'inline';
+      const pending = getOutbox().length;
+      if (!navigator.onLine) {
+        el.textContent = pending ? `📴 (${pending})` : '📴';
+        el.title = lang === 'nl' ? 'Offline — wordt later doorgestuurd' : 'Offline — queued until online';
+      } else if (state === 'err' || pending > 0) {
+        el.textContent = `⏳ (${pending})`;
+        el.title = lang === 'nl' ? 'Wacht op synchronisatie' : 'Pending sync';
+      } else {
+        el.textContent = '☁️✓';
+        el.title = lang === 'nl' ? 'Voortgang bewaard' : 'Progress synced';
+      }
+    }
+    let flushing = false;
+    async function flushOutbox() {
+      if (!syncToken || flushing || !navigator.onLine) { updateSyncBadge(); return; }
+      const box = getOutbox();
+      if (!box.length) { updateSyncBadge('ok'); return; }
+      flushing = true;
+      try {
+        const rem = [];
+        for (let i = 0; i < box.length; i++) {
+          const res = await fetch(`${FB_BASE}/${syncToken}/study/events.json`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(box[i])
+          });
+          if (!res.ok) { rem.push(...box.slice(i)); break; }
+        }
+        setOutbox(rem);
+        updateSyncBadge(rem.length ? 'err' : 'ok');
+      } catch (e) {
+        updateSyncBadge('err');
+      } finally {
+        flushing = false;
+      }
+    }
+    function logStudyEvent(ev) {
+      if (!syncToken) return;
+      const box = getOutbox();
+      box.push(ev);
+      setOutbox(box);
+      flushOutbox();
+    }
+    window.addEventListener('online', () => flushOutbox());
+    window.addEventListener('offline', () => updateSyncBadge());
+
+    if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // Text normalisation & smart French marking (strict accents, warm diagnostic nudges)
+    function normBase(s) {
+      return String(s || '')
+        .trim()
+        .toLowerCase()
+        .replace(/[’‘`´]/g, "'")
+        .replace(/\s*'\s*/g, "'")
+        .replace(/[?!.,;:«»"()]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+    function stripAccents(s) {
+      return normBase(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+    function splitArticle(s) {
+      const n = normBase(s);
+      const m = n.match(/^(?:(une|un|les|le|la)\s+|(l')\s*)(.+)$/);
+      if (!m) return { art: '', noun: n };
+      return { art: (m[1] || m[2] || '').trim(), noun: m[3].trim() };
+    }
+    function genderOf(art) {
+      if (art === 'un' || art === 'le') return 'm';
+      if (art === 'une' || art === 'la') return 'f';
+      if (art === 'les') return 'pl';
+      return '';
+    }
+    function defnessOf(art) {
+      if (art === 'un' || art === 'une') return 'indef';
+      if (art === 'le' || art === 'la' || art === 'les' || art === "l'") return 'def';
+      return '';
+    }
+
+    function evaluateTyped(q, rawInput) {
+      const given = normBase(rawInput);
+      const targets = [q.answer].concat(q.accept || []);
+      for (const t of targets) {
+        if (given === normBase(t)) return { ok: true, nudge: null };
+      }
+      // Check accent-only slip (including cedilla)
+      const givenFlat = stripAccents(rawInput);
+      for (const t of targets) {
+        if (givenFlat === stripAccents(t)) return { ok: false, nudge: 'accent' };
+      }
+      // Check article / gender nudges for nouns
+      if (q.articleCheck) {
+        const exp = splitArticle(q.answer);
+        const got = splitArticle(rawInput);
+        if (exp.art && got.noun && (got.noun === exp.noun || stripAccents(got.noun) === stripAccents(exp.noun))) {
+          if (!got.art) return { ok: false, nudge: 'noArt' };
+          if (genderOf(got.art) && genderOf(exp.art) && genderOf(got.art) !== genderOf(exp.art)) {
+            return { ok: false, nudge: 'gender' };
+          }
+          if (defnessOf(got.art) && defnessOf(exp.art) && defnessOf(got.art) !== defnessOf(exp.art)) {
+            return { ok: false, nudge: 'defIndef' };
+          }
+        }
+      }
+      return { ok: false, nudge: null };
+    }
+
+    // French Speech Synthesis
+    function speakFrench(text) {
+      if (!('speechSynthesis' in window) || !text) return;
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(text.replace(/___/g, ' '));
+        u.lang = 'fr-FR';
+        u.rate = 0.92;
+        const voices = window.speechSynthesis.getVoices() || [];
+        const fr = voices.find((v) => /^fr[-_](BE|FR)/i.test(v.lang)) || voices.find((v) => /^fr/i.test(v.lang));
+        if (fr) u.voice = fr;
+        window.speechSynthesis.speak(u);
+      } catch (e) {}
+    }
+
+    // Crisp Classroom SVG Diagrams for M13 Prepositions
+    function renderPrepSvg(key) {
+      const commonHead = '<svg viewBox="0 0 320 150" width="300" height="140" role="img" aria-label="Classroom diagram">';
+      const tail = '</svg>';
+      if (key === 'sur') {
+        return commonHead +
+          '<rect x="60" y="92" width="200" height="14" rx="4" fill="#d97706" stroke="#92400e" stroke-width="2"/>' +
+          '<rect x="78" y="106" width="12" height="34" fill="#92400e"/><rect x="230" y="106" width="12" height="34" fill="#92400e"/>' +
+          '<rect x="122" y="58" width="76" height="34" rx="5" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>' +
+          '<line x1="160" y1="58" x2="160" y2="92" stroke="#bfdbfe" stroke-width="2"/>' +
+          '<text x="160" y="48" text-anchor="middle" font-size="13" font-weight="700" fill="#1e3a8a">le livre</text>' +
+          '<text x="274" y="103" font-size="12" font-weight="700" fill="#78350f">le banc</text>' + tail;
+      }
+      if (key === 'sous') {
+        return commonHead +
+          '<rect x="55" y="54" width="210" height="14" rx="4" fill="#d97706" stroke="#92400e" stroke-width="2"/>' +
+          '<rect x="70" y="68" width="12" height="68" fill="#92400e"/><rect x="238" y="68" width="12" height="68" fill="#92400e"/>' +
+          '<rect x="125" y="88" width="70" height="48" rx="8" fill="#dc2626" stroke="#7f1d1d" stroke-width="2"/>' +
+          '<path d="M145 88 C145 76, 175 76, 175 88" fill="none" stroke="#7f1d1d" stroke-width="3"/>' +
+          '<text x="160" y="117" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">cartable</text>' +
+          '<text x="160" y="44" text-anchor="middle" font-size="12" font-weight="700" fill="#78350f">le banc</text>' + tail;
+      }
+      if (key === 'devant') {
+        return commonHead +
+          '<rect x="75" y="18" width="170" height="72" rx="6" fill="#14532d" stroke="#78350f" stroke-width="5"/>' +
+          '<text x="160" y="44" text-anchor="middle" font-size="13" font-weight="700" fill="#dcfce7">le tableau</text>' +
+          '<circle cx="160" cy="86" r="16" fill="#fde68a" stroke="#92400e" stroke-width="2"/>' +
+          '<path d="M134 138 C134 108, 186 108, 186 138 Z" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>' +
+          '<text x="160" y="130" text-anchor="middle" font-size="11.5" font-weight="700" fill="#fff">élève</text>' + tail;
+      }
+      if (key === 'derriere') {
+        return commonHead +
+          '<circle cx="182" cy="70" r="16" fill="#f97316" stroke="#9a3412" stroke-width="2"/>' +
+          '<polygon points="168,60 173,46 180,56" fill="#f97316" stroke="#9a3412" stroke-width="1.5"/>' +
+          '<polygon points="196,60 191,46 184,56" fill="#f97316" stroke="#9a3412" stroke-width="1.5"/>' +
+          '<text x="232" y="64" font-size="12" font-weight="700" fill="#9a3412">le chat</text>' +
+          '<rect x="108" y="48" width="14" height="84" rx="3" fill="#475569"/>' +
+          '<rect x="108" y="88" width="76" height="12" rx="3" fill="#475569"/>' +
+          '<rect x="172" y="100" width="12" height="32" rx="2" fill="#475569"/>' +
+          '<text x="145" y="144" text-anchor="middle" font-size="12" font-weight="700" fill="#334155">la chaise</text>' + tail;
+      }
+      if (key === 'entre') {
+        return commonHead +
+          '<rect x="52" y="48" width="62" height="74" rx="6" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>' +
+          '<text x="83" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">livre 1</text>' +
+          '<rect x="206" y="48" width="62" height="74" rx="6" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>' +
+          '<text x="237" y="90" text-anchor="middle" font-size="12" font-weight="700" fill="#fff">livre 2</text>' +
+          '<rect x="152" y="54" width="16" height="62" rx="4" fill="#16a34a" stroke="#14532d" stroke-width="2"/>' +
+          '<polygon points="152,116 168,116 160,130" fill="#fde047" stroke="#14532d" stroke-width="1.5"/>' +
+          '<text x="160" y="38" text-anchor="middle" font-size="12.5" font-weight="700" fill="#14532d">le stylo</text>' + tail;
+      }
+      // contre
+      return commonHead +
+        '<rect x="228" y="16" width="26" height="120" fill="#cbd5e1" stroke="#475569" stroke-width="2"/>' +
+        '<text x="276" y="80" font-size="12" font-weight="700" fill="#334155">le mur</text>' +
+        '<rect x="142" y="32" width="84" height="104" rx="4" fill="#b45309" stroke="#78350f" stroke-width="2"/>' +
+        '<line x1="184" y1="32" x2="184" y2="136" stroke="#fde68a" stroke-width="2"/>' +
+        '<circle cx="176" cy="84" r="3" fill="#fde68a"/><circle cx="192" cy="84" r="3" fill="#fde68a"/>' +
+        '<text x="184" y="24" text-anchor="middle" font-size="12" font-weight="700" fill="#78350f">l’armoire</text>' + tail;
+    }
+
+    function scopeIds(tab) {
+      if (tab === 'smart') return QUESTIONS.map((q) => q.id);
+      return QUESTIONS.filter((q) => q.mission === tab).map((q) => q.id);
+    }
+
+    // DOM refs
+    const elTabs = document.getElementById('tabs');
+    const elSrsTitle = document.getElementById('srsTitle');
+    const elSrsStats = document.getElementById('srsStats');
+    const elMeterFill = document.getElementById('meterFill');
+    const elTag = document.getElementById('qTag');
+    const elSrsBadge = document.getElementById('qSrsBadge');
+    const elSpeak = document.getElementById('btnSpeak');
+    const elPrompt = document.getElementById('qPrompt');
+    const elSub = document.getElementById('qSub');
+    const elSvgBox = document.getElementById('svgBox');
+    const elTypeArea = document.getElementById('typeArea');
+    const elAccentBar = document.getElementById('accentBar');
+    const elInput = document.getElementById('ansInput');
+    const elMcqArea = document.getElementById('mcqArea');
+    const elBtnCheck = document.getElementById('btnCheck');
+    const elBtnHint = document.getElementById('btnHint');
+    const elBtnExample = document.getElementById('btnExample');
+    const elBtnWork = document.getElementById('btnWork');
+    const elBtnNext = document.getElementById('btnNext');
+    const elFeedback = document.getElementById('feedback');
+    const elHintBox = document.getElementById('hintBox');
+    const elExBox = document.getElementById('exBox');
+    const elWorkBox = document.getElementById('workBox');
+    const elCheatPanel = document.getElementById('cheatPanel');
+    const elCheatBody = document.getElementById('cheatBody');
+
+    function T() { return UI[lang]; }
+
+    // Build one-tap accent buttons once
+    ACCENTS.forEach((ch) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'acc-key';
+      b.textContent = ch;
+      b.addEventListener('mousedown', (e) => e.preventDefault());
+      b.addEventListener('click', () => {
+        if (elInput.disabled) return;
+        const start = elInput.selectionStart != null ? elInput.selectionStart : elInput.value.length;
+        const end = elInput.selectionEnd != null ? elInput.selectionEnd : elInput.value.length;
+        elInput.value = elInput.value.slice(0, start) + ch + elInput.value.slice(end);
+        elInput.focus();
+        try { elInput.setSelectionRange(start + ch.length, start + ch.length); } catch (e) {}
+      });
+      elAccentBar.appendChild(b);
+    });
+
+    function renderHeaderAndStats() {
+      document.documentElement.lang = lang === 'nl' ? 'nl-BE' : 'en-GB';
+      document.getElementById('pageTitle').textContent = T().title;
+      document.getElementById('pageSub').textContent = MISSIONS[activeTab].sub[lang];
+      document.getElementById('parentBar').classList.toggle('show', lang === 'en');
+      document.getElementById('btnCheat').textContent = cheatOpen ? T().btnCheatClose : T().btnCheat;
+      document.getElementById('btnCheat').classList.toggle('active', cheatOpen);
+      document.getElementById('btnNick').textContent = nickname ? `👤 ${nickname}` : T().nickDefault;
+      document.getElementById('footerInfo').textContent = T().footer;
+      document.getElementById('btnReset').textContent = T().resetBtn;
+      elSpeak.textContent = T().btnSpeak;
+      elInput.placeholder = T().placeholder;
+      updateSyncBadge();
+
+      // Render mission tabs with live mastered counts
+      elTabs.innerHTML = '';
+      const now = Date.now();
+      TAB_ORDER.forEach((tabId) => {
+        const ids = scopeIds(tabId);
+        const st = SRS.computeStats(ids, srsStore, now, EXAM_TARGET_MS);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tab' + (tabId === activeTab ? ' active' : '');
+        btn.setAttribute('role', 'tab');
+        btn.setAttribute('aria-selected', tabId === activeTab ? 'true' : 'false');
+        btn.innerHTML = `<span>${MISSIONS[tabId][lang]}</span><span class="tab-meta">${st.mastered}/${st.total} · ${st.readinessPct}%</span>`;
+        btn.addEventListener('click', () => {
+          activeTab = tabId;
+          loadNextCard();
+        });
+        elTabs.appendChild(btn);
+      });
+
+      // Active scope SRS stats bar
+      const ids = scopeIds(activeTab);
+      const stats = SRS.computeStats(ids, srsStore, now, EXAM_TARGET_MS);
+      elSrsTitle.textContent = T().readiness(stats.readinessPct);
+      elMeterFill.style.width = `${stats.readinessPct}%`;
+      elSrsStats.innerHTML = [
+        `<span class="srs-chip ok">${T().chipMastered(stats.mastered)}</span>`,
+        `<span class="srs-chip">${T().chipLearning(stats.learning)}</span>`,
+        `<span class="srs-chip">${T().chipUnseen(stats.unseen)}</span>`,
+        stats.dueNow ? `<span class="srs-chip warn">${T().chipDue(stats.dueNow)}</span>` : ''
+      ].join('');
+    }
+
+    function renderCardSrsBadge(id) {
+      const st = srsStore[id];
+      elSrsBadge.className = 'srs-badge';
+      if (!st || !st.lastMs) {
+        elSrsBadge.textContent = T().badgeNew;
+      } else if (st.relearn > 0) {
+        elSrsBadge.classList.add('relearn');
+        elSrsBadge.textContent = T().badgeRelearn;
+      } else if (st.dueMs <= Date.now()) {
+        elSrsBadge.classList.add('relearn');
+        elSrsBadge.textContent = T().badgeDue;
+      } else if (st.s >= 12) {
+        elSrsBadge.classList.add('strong');
+        elSrsBadge.textContent = T().badgeStrong;
+      } else {
+        elSrsBadge.textContent = T().badgeLearning;
+      }
+    }
+
+    function renderCurrentCard() {
+      if (!current) return;
+      renderHeaderAndStats();
+      elTag.textContent = current.tag[lang];
+      renderCardSrsBadge(current.id);
+      elPrompt.textContent = current.prompt[lang];
+
+      if (current.subPrompt) {
+        elSub.style.display = 'block';
+        elSub.textContent = current.subPrompt[lang];
+      } else {
+        elSub.style.display = 'none';
+      }
+
+      if (current.svgKey) {
+        elSvgBox.innerHTML = renderPrepSvg(current.svgKey);
+        elSvgBox.classList.add('show');
+      } else {
+        elSvgBox.innerHTML = '';
+        elSvgBox.classList.remove('show');
+      }
+
+      // Speak button: hide before answering on pure NL->FR vocab so it doesn't spoil the answer!
+      const canSpeakNow = locked || current.kind !== 'vocab';
+      elSpeak.style.display = (canSpeakNow && current.speak && 'speechSynthesis' in window) ? 'inline-flex' : 'none';
+
+      if (current.type === 'type') {
+        elTypeArea.style.display = 'block';
+        elMcqArea.style.display = 'none';
+        elInput.disabled = locked;
+      } else {
+        elTypeArea.style.display = 'none';
+        elMcqArea.style.display = 'grid';
+        renderMcqButtons();
+      }
+
+      elBtnCheck.textContent = T().btnCheck;
+      elBtnHint.textContent = T().btnHint;
+      elBtnExample.textContent = T().btnExample;
+      elBtnWork.textContent = locked ? T().btnSteps : T().btnWork;
+      elBtnNext.textContent = T().btnNext;
+
+      elBtnCheck.style.display = locked ? 'none' : 'inline-flex';
+      elBtnHint.style.display = locked ? 'none' : 'inline-flex';
+      elBtnExample.style.display = locked ? 'none' : 'inline-flex';
+      elBtnWork.style.display = 'inline-flex';
+      elBtnNext.style.display = locked ? 'inline-flex' : 'none';
+
+      // Refresh open drawers in active language
+      if (elHintBox.classList.contains('show')) {
+        elHintBox.innerHTML = `<div class="drawer-title">${T().hintTitle}</div>${current.hint[lang]}`;
+      }
+      if (elExBox.classList.contains('show')) {
+        elExBox.innerHTML = `<div class="drawer-title">${T().exTitle}</div>${current.example[lang]}`;
+      }
+      if (elWorkBox.classList.contains('show')) {
+        elWorkBox.innerHTML = `<div class="drawer-title">${T().workTitle}</div>${current.work[lang]}`;
+      }
+    }
+
+    function renderMcqButtons() {
+      elMcqArea.innerHTML = '';
+      current.choices.forEach((choice) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'choice-btn';
+        b.textContent = choice;
+        if (selectedChoice === choice) b.classList.add('selected');
+        if (locked) {
+          b.disabled = true;
+          if (choice === current.answer) b.classList.add('correct');
+          else if (selectedChoice === choice && choice !== current.answer) b.classList.add('wrong');
+        }
+        b.addEventListener('click', () => {
+          if (locked) return;
+          selectedChoice = choice;
+          renderMcqButtons();
+        });
+        elMcqArea.appendChild(b);
+      });
+    }
+
+    function loadNextCard() {
+      const ids = scopeIds(activeTab);
+      const nextId = SRS.pickNextCard(ids, srsStore, {
+        nowMs: Date.now(),
+        turn,
+        lastId: current ? current.id : null,
+        recentIds,
+        examMs: EXAM_TARGET_MS,
+        maxActiveLearning: 6
+      });
+      current = Q_BY_ID[nextId] || QUESTIONS[0];
+      selectedChoice = null;
+      attempts = 0;
+      wrongLog = [];
+      usedHint = false;
+      usedExample = false;
+      hadNudge = false;
+      locked = false;
+      shownAtMs = Date.now();
+      elInput.value = '';
+      elFeedback.className = 'feedback';
+      elFeedback.innerHTML = '';
+      elHintBox.className = 'drawer';
+      elExBox.className = 'drawer';
+      elWorkBox.className = 'drawer';
+      renderCurrentCard();
+      if (current.type === 'type') {
+        setTimeout(() => { try { elInput.focus(); } catch (e) {} }, 40);
+      }
+    }
+
+    function finishCard(ok, revealed) {
+      locked = true;
+      turn += 1;
+      recentIds.push(current.id);
+      if (recentIds.length > 3) recentIds.shift();
+
+      const elapsedMs = Date.now() - shownAtMs;
+      const wasRelearn = !!(srsStore[current.id] && srsStore[current.id].relearn > 0);
+      const grade = SRS.inferGrade({
+        ok,
+        attempts: Math.max(1, attempts),
+        usedHint,
+        usedExample,
+        revealed,
+        hadNudge,
+        elapsedMs,
+        isMcq: current.type === 'mcq'
+      });
+
+      srsStore[current.id] = SRS.reviewCard(srsStore[current.id], grade, Date.now(), turn, 120);
+      saveSrs();
+
+      logStudyEvent({
+        app: 'frans',
+        mode: current.mission,
+        sub: current.kind,
+        tag: current.tag.nl,
+        q: (current.subPrompt ? current.subPrompt.nl : current.prompt.nl).slice(0, 90),
+        ok: !!ok,
+        ok1: !!ok && attempts === 1 && !hadNudge && !usedHint && !usedExample,
+        tries: attempts,
+        grade,
+        wrong: wrongLog.slice(0, 4),
+        hint: usedHint,
+        ex: usedExample,
+        work: !!revealed,
+        retry: wasRelearn,
+        ts: Date.now()
+      });
+
+      if (ok) {
+        streak += 1;
+        const who = nickname ? `, ${nickname}` : '';
+        const lead = wasRelearn
+          ? T().retryWin
+          : T().okLeads[(streak - 1) % T().okLeads.length].replace('!', who + '!');
+        elFeedback.className = 'feedback show ok';
+        elFeedback.innerHTML = `<strong>${lead}</strong> ${current.work[lang]}`;
+      } else {
+        streak = 0;
+        elFeedback.className = 'feedback show ' + (revealed ? 'warn' : 'bad');
+        elFeedback.innerHTML = revealed ? T().revealNote(current.answer) : T().wrongFinal(current.answer);
+        elWorkBox.innerHTML = `<div class="drawer-title">${T().workTitle}</div>${current.work[lang]}`;
+        elWorkBox.classList.add('show');
+      }
+
+      renderCurrentCard();
+    }
+
+    function checkAnswer() {
+      if (locked || !current) return;
+      if (current.type === 'type') {
+        const raw = elInput.value.trim();
+        if (!raw) {
+          elFeedback.className = 'feedback show warn';
+          elFeedback.textContent = T().emptyWarn;
+          return;
+        }
+        attempts += 1;
+        const res = evaluateTyped(current, raw);
+        if (res.ok) {
+          finishCard(true, false);
+          return;
+        }
+        wrongLog.push(raw.slice(0, 40));
+        if (attempts === 1) {
+          if (res.nudge) hadNudge = true;
+          elFeedback.className = 'feedback show warn';
+          const msg = res.nudge === 'accent' ? T().nudgeAccent
+            : res.nudge === 'noArt' ? T().nudgeNoArt
+            : res.nudge === 'gender' ? T().nudgeGender
+            : res.nudge === 'defIndef' ? T().nudgeDefIndef
+            : T().try1Wrong;
+          elFeedback.textContent = msg;
+          elInput.focus();
+          return;
+        }
+        finishCard(false, false);
+      } else {
+        if (!selectedChoice) {
+          elFeedback.className = 'feedback show warn';
+          elFeedback.textContent = T().emptyWarn;
+          return;
+        }
+        attempts += 1;
+        if (selectedChoice === current.answer) {
+          finishCard(true, false);
+          return;
+        }
+        wrongLog.push(selectedChoice.slice(0, 40));
+        if (attempts === 1) {
+          elFeedback.className = 'feedback show warn';
+          elFeedback.textContent = T().try1Wrong;
+          return;
+        }
+        finishCard(false, false);
+      }
+    }
+
+    // Cheat Sheet Rendering
+    function renderCheatSheet() {
+      document.getElementById('ctVocab').textContent = T().ctVocab;
+      document.getElementById('ctVerbs').textContent = T().ctVerbs;
+      document.getElementById('ctGram').textContent = T().ctGram;
+      document.querySelectorAll('[data-ctab]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-ctab') === cheatTab);
+      });
+
+      if (cheatTab === 'vocab') {
+        const legend = lang === 'nl'
+          ? '<p style="margin:0 0 10px;font-size:13px;color:#475569;"><span style="color:#1d4ed8;font-weight:700;">Blauw</span> = mannelijk (un / le) · <span style="color:#be185d;font-weight:700;">Roze</span> = vrouwelijk (une / la)</p>'
+          : '<p style="margin:0 0 10px;font-size:13px;color:#475569;"><span style="color:#1d4ed8;font-weight:700;">Blue</span> = masculine (un / le) · <span style="color:#be185d;font-weight:700;">Pink</span> = feminine (une / la)</p>';
+        elCheatBody.innerHTML = legend + '<div class="cheat-grid">' + CHEAT_DATA.vocab.map((sec) => {
+          const rows = sec.items.map(([fr, g, nl, en]) => {
+            const cls = g === 'm' ? 'g-m' : g === 'f' ? 'g-f' : '';
+            return `<div class="v-row"><span class="v-fr ${cls}">${fr}</span><span class="v-tr">${lang === 'nl' ? nl : en}</span></div>`;
+          }).join('');
+          return `<div class="vocab-card"><h4>${sec.mission}</h4>${rows}</div>`;
+        }).join('') + '</div>';
+      } else if (cheatTab === 'verbs') {
+        const rows = CHEAT_DATA.verbs.map((r) =>
+          `<tr><td><strong>${r[0]}</strong></td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[4]}</td><td>${r[5]}</td><td>${r[6]}</td><td style="font-size:12px;color:#475569;">${r[7]}</td></tr>`
+        ).join('');
+        elCheatBody.innerHTML = `<div class="table-wrap"><table class="conj">
+          <thead><tr><th>Infinitief</th><th>je</th><th>tu</th><th>il/elle</th><th>nous</th><th>vous</th><th>ils/elles</th><th>Tip</th></tr></thead>
+          <tbody>${rows}</tbody></table></div>`;
+      } else {
+        elCheatBody.innerHTML = lang === 'nl' ? `
+          <div class="gram-grid">
+            <div class="gram-box">
+              <h4>1. Article partitif (M11)</h4>
+              <ul>
+                <li>Mannelijk: <strong>du</strong> (du pain, du chocolat)</li>
+                <li>Vrouwelijk: <strong>de la</strong> (de la confiture, de la viande)</li>
+                <li>Klinker / doffe h: <strong>de l’</strong> (de l’eau)</li>
+                <li>Meervoud: <strong>des</strong> (des croissants)</li>
+                <li>Na <strong>ne … pas / plus</strong> → altijd <strong>de / d’</strong>! (pas de viande, plus d’eau)</li>
+              </ul>
+            </div>
+            <div class="gram-box">
+              <h4>2. Vervoer: en vs à (M12)</h4>
+              <ul>
+                <li><strong>en</strong> (je zit erIN): en avion, en train, en bateau, en voiture, en bus</li>
+                <li><strong>à</strong> (je zit erOP / loopt): <strong>à vélo</strong>, <strong>à pied</strong></li>
+              </ul>
+            </div>
+            <div class="gram-box">
+              <h4>3. Futur proche & Il faut (M12–M13)</h4>
+              <ul>
+                <li><strong>Futur proche</strong> = <strong>aller</strong> (vervoegd) + <strong>infinitief</strong><br>Je vais partir · Nous allons visiter</li>
+                <li><strong>Il faut + infinitief</strong>: Il faut étudier · Il faut lire</li>
+              </ul>
+            </div>
+            <div class="gram-box">
+              <h4>4. Voorzetsels & Spellingtips (M10–M13)</h4>
+              <ul>
+                <li><strong>sur</strong> (op) ↔ <strong>sous</strong> (onder) · <strong>devant</strong> (voor) ↔ <strong>derrière</strong> (achter) · <strong>entre</strong> (tussen) · <strong>contre</strong> (tegen)</li>
+                <li><strong>-ger</strong> bij nous → <strong>-eons</strong> (nous mangeons, nous voyageons)</li>
+                <li><strong>-cer</strong> bij nous → <strong>-çons</strong> (nous commençons)</li>
+                <li><strong>acheter</strong>: accent grave <strong>è</strong> in de schoen (j’achète, ils achètent), géén accent bij nous/vous!</li>
+              </ul>
+            </div>
+          </div>` : `
+          <div class="gram-grid">
+            <div class="gram-box">
+              <h4>1. Partitive Article (M11)</h4>
+              <ul>
+                <li>Masculine: <strong>du</strong> (du pain, du chocolat)</li>
+                <li>Feminine: <strong>de la</strong> (de la confiture, de la viande)</li>
+                <li>Vowel / mute h: <strong>de l’</strong> (de l’eau)</li>
+                <li>Plural: <strong>des</strong> (des croissants)</li>
+                <li>After <strong>ne … pas / plus</strong> → always <strong>de / d’</strong> (pas de viande, plus d’eau)</li>
+              </ul>
+            </div>
+            <div class="gram-box">
+              <h4>2. Transport: en vs à (M12)</h4>
+              <ul>
+                <li><strong>en</strong> (enclosed): en avion, en train, en bateau, en voiture</li>
+                <li><strong>à</strong> (open / on foot): <strong>à vélo</strong>, <strong>à pied</strong></li>
+              </ul>
+            </div>
+            <div class="gram-box">
+              <h4>3. Near Future & Il faut (M12–M13)</h4>
+              <ul>
+                <li><strong>Futur proche</strong> = conjugated <strong>aller</strong> + <strong>infinitive</strong> (Je vais partir)</li>
+                <li><strong>Il faut + infinitive</strong>: Il faut travailler</li>
+              </ul>
+            </div>
+            <div class="gram-box">
+              <h4>4. Prepositions & Spelling Traps</h4>
+              <ul>
+                <li><strong>sur</strong> (on) ↔ <strong>sous</strong> (under) · <strong>devant</strong> (in front) ↔ <strong>derrière</strong> (behind) · <strong>entre</strong> (between) · <strong>contre</strong> (against)</li>
+                <li><strong>-ger</strong> with nous → <strong>-eons</strong> (nous mangeons, nous voyageons)</li>
+                <li><strong>-cer</strong> with nous → <strong>-çons</strong> (nous commençons)</li>
+                <li><strong>acheter</strong>: grave <strong>è</strong> inside the boot (j’achète, ils achètent); no accent for nous/vous</li>
+              </ul>
+            </div>
+          </div>`;
+      }
+    }
+
+    // Event listeners
+    elBtnCheck.addEventListener('click', checkAnswer);
+    elInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (locked) loadNextCard();
+        else checkAnswer();
+      }
+    });
+    elBtnNext.addEventListener('click', loadNextCard);
+    elBtnHint.addEventListener('click', () => {
+      if (!current) return;
+      usedHint = true;
+      elHintBox.innerHTML = `<div class="drawer-title">${T().hintTitle}</div>${current.hint[lang]}`;
+      elHintBox.classList.toggle('show');
+    });
+    elBtnExample.addEventListener('click', () => {
+      if (!current) return;
+      usedExample = true;
+      elExBox.innerHTML = `<div class="drawer-title">${T().exTitle}</div>${current.example[lang]}`;
+      elExBox.classList.toggle('show');
+    });
+    elBtnWork.addEventListener('click', () => {
+      if (!current) return;
+      if (locked) {
+        elWorkBox.innerHTML = `<div class="drawer-title">${T().workTitle}</div>${current.work[lang]}`;
+        elWorkBox.classList.toggle('show');
+      } else {
+        finishCard(false, true);
+      }
+    });
+    elSpeak.addEventListener('click', () => {
+      if (current && current.speak) speakFrench(current.speak);
+    });
+    document.getElementById('btnLang').addEventListener('click', () => {
+      lang = lang === 'nl' ? 'en' : 'nl';
+      try { localStorage.setItem(LANG_STORAGE_KEY, lang); } catch (e) {}
+      renderCurrentCard();
+      if (cheatOpen) renderCheatSheet();
+    });
+    document.getElementById('btnCheat').addEventListener('click', () => {
+      cheatOpen = !cheatOpen;
+      elCheatPanel.classList.toggle('show', cheatOpen);
+      renderHeaderAndStats();
+      if (cheatOpen) renderCheatSheet();
+    });
+    document.querySelectorAll('[data-ctab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        cheatTab = b.getAttribute('data-ctab');
+        renderCheatSheet();
+      });
+    });
+    document.getElementById('btnNick').addEventListener('click', () => {
+      const val = window.prompt(T().nickPrompt, nickname);
+      if (val === null) return;
+      nickname = val.trim().slice(0, 16);
+      try {
+        if (nickname) localStorage.setItem(ARCADE_NAME_KEY, nickname);
+        else localStorage.removeItem(ARCADE_NAME_KEY);
+      } catch (e) {}
+      renderHeaderAndStats();
+    });
+    document.getElementById('btnReset').addEventListener('click', () => {
+      if (!window.confirm(T().resetConfirm)) return;
+      srsStore = {};
+      turn = 0;
+      recentIds = [];
+      streak = 0;
+      saveSrs();
+      loadNextCard();
+    });
+
+    // Expose helpers for automated testing
+    window.__FRANS_TEST__ = {
+      evaluateTyped,
+      getCurrent: () => current,
+      getStore: () => srsStore,
+      setTab: (t) => { activeTab = t; loadNextCard(); }
+    };
+
+    // Init
+    loadNextCard();
+    flushOutbox();
+  })();
+  </script>
+</body>
+</html>
