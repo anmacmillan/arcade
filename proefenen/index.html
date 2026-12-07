@@ -1105,9 +1105,9 @@
       const ex = pool[Math.floor(Math.random() * pool.length)];
       if (!ex) return '';
       const nl = L === 'nl';
-      const ans = ex.type === 'choice' ? (nl ? ex.choices.nl : ex.choices.en)[ex.answerIdx] : String(ex.answer).replace('.', ',') + (ex.unit ? ' ' + ex.unit : '');
+      const ans = ex.type === 'choice' ? (nl ? ex.choices.nl : ex.choices.en)[ex.answerIdx] : fmtNL(ex.answer) + (ex.unit ? ' ' + ex.unit : '');
       return `<h4>📝 ${nl ? 'Voorbeeld uit de bundel' : 'Worked example from the booklet'}: ${nl ? ex.tag.nl : ex.tag.en}</h4>
-        <p style="margin:0 0 6px"><strong>${nl ? 'Opdracht' : 'Task'}:</strong> ${nl ? ex.prompt.nl : ex.prompt.en}</p>
+        <p style="margin:0 0 6px"><strong>${nl ? 'Opdracht' : 'Task'}:</strong> ${nl ? ex.prompt.nl : ex.prompt.en}${ex.type === 'single' && ex.expr && !/^Antwoord|^\?$/.test(ex.expr) ? ` &nbsp;<strong>${ex.expr.replace('= ?', '')}</strong>` : ''}</p>
         ${ex.work(L)}<p style="margin:6px 0 0"><strong>${nl ? 'Antwoord' : 'Answer'}:</strong> ${ans}</p>`;
     },
     area_metric: (L) => L === 'nl' ? `
@@ -1758,6 +1758,7 @@
     ],
     ops: [
       { id: 'all',    nl: 'Alles', en: 'All' },
+      { id: 'bk',     nl: '⭐⭐ Uit de bundel', en: '⭐⭐ From the booklet' },
       { id: 'dec_as', nl: '⭐ Kommagetallen (+ / −)', en: '⭐ Decimals (+ / −)' },
       { id: 'dec_md', nl: 'Kommagetallen (× / :)', en: 'Decimals (× / ÷)' },
       { id: 'frac',   nl: '⭐ Breuken (+ / −)', en: '⭐ Fractions (+ / −)' },
@@ -4880,11 +4881,1115 @@ C(
   )
     ];
   }
+
+  // ===== Uit de bundel (BK): parallel drills from Juf Stéphanie's 'Nog even proefenen' key, written by Gemini Neon, checked =====
+  function buildBundleOps() {
+    const W = (nl, en) => (L) => `<ol class="step-list">${(L === 'nl' ? nl : en).map(x => `<li>${x}</li>`).join('')}</ol>`;
+    const C = (sub, tnl, ten, pnl, pen, cnl, cen, idx, hnl, hen, wnl, wen) => ({ sub, helper: 'none', exampleKey: 'bundle', cls: 'bew', type: 'choice', tag: { nl: tnl, en: ten }, prompt: { nl: pnl, en: pen }, choices: { nl: cnl, en: cen || cnl }, answerIdx: idx, hint: { nl: hnl, en: hen }, work: W(wnl, wen) });
+    const N = (sub, tnl, ten, pnl, pen, expr, unit, answer, hnl, hen, wnl, wen) => ({ sub, helper: 'none', exampleKey: 'bundle', cls: 'bew', type: 'single', tag: { nl: tnl, en: ten }, prompt: { nl: pnl, en: pen }, expr, unit, answer, hint: { nl: hnl, en: hen }, work: W(wnl, wen) });
+    return [
+N(
+    'bk',
+    'Blok 1 · 5 Optellen en aftrekken met natuurlijke getallen',
+    'Unit 1 · 5 Adding and subtracting natural numbers',
+    'Reken handig uit uit het hoofd.',
+    'Calculate mentally using a handy method.',
+    '47 380 + 2 995 = ?',
+    '',
+    50375,
+    '2 995 ligt heel dicht bij 3 000. Tel eerst 3 000 op en trek daarna het verschil af.',
+    '2 995 is very close to 3 000. Add 3 000 first, then subtract the difference.',
+    [
+      'Rond 2 995 af naar <strong>3 000</strong> (dat is 5 te veel).',
+      'Tel op: 47 380 + 3 000 = <strong>50 380</strong>.',
+      'Trek de 5 te veel weer af: 50 380 − 5 = <strong>50 375</strong>.'
+    ],
+    [
+      'Round 2 995 up to <strong>3 000</strong> (which is 5 too much).',
+      'Add: 47 380 + 3 000 = <strong>50 380</strong>.',
+      'Subtract the extra 5: 50 380 − 5 = <strong>50 375</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 1 · 5 Optellen en aftrekken met natuurlijke getallen',
+    'Unit 1 · 5 Adding and subtracting natural numbers',
+    'Reken de aftrekking handig uit.',
+    'Calculate the subtraction using a handy method.',
+    '954 − 73 − 27 = ?',
+    '',
+    854,
+    'Kijk naar 73 en 27: hoeveel vormen ze samen?',
+    'Look at 73 and 27: what do they add up to?',
+    [
+      'Neem de twee af te trekken getallen samen: 73 + 27 = <strong>100</strong>.',
+      'Trek dat ronde getal in één keer af: 954 − 100 = <strong>854</strong>.'
+    ],
+    [
+      'Combine the two numbers being subtracted: 73 + 27 = <strong>100</strong>.',
+      'Subtract that round number in one go: 954 − 100 = <strong>854</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 1 · 5 Optellen en aftrekken met natuurlijke getallen',
+    'Unit 1 · 5 Adding and subtracting natural numbers',
+    'Op de rekening van de jeugdbeweging stond 4 275 euro. Het eetfestijn heeft 1 896 euro opgebracht. Hoeveel euro staat er nu op de rekening?',
+    'The youth club\'s bank account held 4 275 euros. The dinner fundraiser raised 1 896 euros. How many euros are in the account now?',
+    'Antwoord = ?',
+    'euro',
+    6171,
+    'Tel 4 275 en 1 896 op. Rond 1 896 handig af naar 1 900.',
+    'Add 4 275 and 1 896. Round 1 896 neatly to 1 900.',
+    [
+      'Bewerking: 4 275 + 1 896 = (4 275 + <strong>1 900</strong>) − 4.',
+      '4 275 + 1 900 = <strong>6 175</strong>.',
+      '6 175 − 4 = <strong>6 171</strong> euro.'
+    ],
+    [
+      'Calculation: 4 275 + 1 896 = (4 275 + <strong>1 900</strong>) − 4.',
+      '4 275 + 1 900 = <strong>6 175</strong>.',
+      '6 175 − 4 = <strong>6 171</strong> euros.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 1 · 6 Optellen en aftrekken met natuurlijke getallen en kommagetallen',
+    'Unit 1 · 6 Adding and subtracting natural numbers and decimals',
+    'Reken de optelling handig uit door eerst twee passende termen samen te nemen.',
+    'Calculate the addition neatly by grouping two matching terms first.',
+    '148,45 + 6,273 + 11,55 = ?',
+    '',
+    166.273,
+    'Zoek twee getallen die samen een geheel getal vormen (kijk naar 0,45 en 0,55).',
+    'Find two numbers that add up to a whole number (look at 0,45 and 0,55).',
+    [
+      'Neem 148,45 en 11,55 samen: 148,45 + 11,55 = <strong>160</strong>.',
+      'Tel het derde getal erbij op: 160 + 6,273 = <strong>166,273</strong>.'
+    ],
+    [
+      'Group 148,45 and 11,55 together: 148,45 + 11,55 = <strong>160</strong>.',
+      'Add the third number: 160 + 6,273 = <strong>166,273</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 1 · 6 Optellen en aftrekken met natuurlijke getallen en kommagetallen',
+    'Unit 1 · 6 Adding and subtracting natural numbers and decimals',
+    'Vul eerst aan met nullen als dat helpt en reken handig uit.',
+    'Pad with zeros first if it helps, then calculate neatly.',
+    '3 245,36 − 49,7 = ?',
+    '',
+    3195.66,
+    '49,70 ligt vlak bij 50. Trek eerst 50 af en tel 0,30 er weer bij.',
+    '49,70 is right next to 50. Subtract 50 first, then add 0,30 back.',
+    [
+      'Vul aan met een nul: 3 245,36 − <strong>49,70</strong>.',
+      'Trek 50 af (0,30 te veel): 3 245,36 − 50 = <strong>3 195,36</strong>.',
+      'Tel 0,30 er weer bij: 3 195,36 + 0,30 = <strong>3 195,66</strong>.'
+    ],
+    [
+      'Pad with a zero: 3 245,36 − <strong>49,70</strong>.',
+      'Subtract 50 (0,30 too much): 3 245,36 − 50 = <strong>3 195,36</strong>.',
+      'Add 0,30 back: 3 195,36 + 0,30 = <strong>3 195,66</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 1 · 6 Optellen en aftrekken met natuurlijke getallen en kommagetallen',
+    'Unit 1 · 6 Adding and subtracting natural numbers and decimals',
+    'Nora koopt een nieuwe fiets van 1 265 euro. Ze betaalt meteen een voorschot van 297,50 euro. Hoeveel euro moet ze nog betalen?',
+    'Nora buys a new bicycle for 1 265 euros. She pays a deposit of 297,50 euros right away. How many euros does she still have to pay?',
+    'Antwoord = ?',
+    'euro',
+    967.5,
+    'Trek 297,50 af van 1 265. Rond 297,50 af naar 300.',
+    'Subtract 297,50 from 1 265. Round 297,50 up to 300.',
+    [
+      'Bewerking: 1 265 − 297,50 = (1 265 − <strong>300</strong>) + 2,50.',
+      '1 265 − 300 = <strong>965</strong>.',
+      '965 + 2,50 = <strong>967,50</strong> euro.'
+    ],
+    [
+      'Calculation: 1 265 − 297,50 = (1 265 − <strong>300</strong>) + 2,50.',
+      '1 265 − 300 = <strong>965</strong>.',
+      '965 + 2,50 = <strong>967,50</strong> euros.'
+    ]
+  ),
+  C(
+    'bk',
+    'Blok 1 · 7 Schattend rekenen',
+    'Unit 1 · 7 Estimating calculations',
+    'Rond handig af, maak een schatting van 7,92 × 40,3 en kies de juiste uitkomst.',
+    'Round smartly, estimate 7,92 × 40,3 and choose the exact answer.',
+    ['31,9176', '319,176', '419,176', '3 191,76'],
+    null,
+    1,
+    'Rond bij een vermenigvuldiging één factor naar boven af en de andere naar beneden.',
+    'For a multiplication, round one factor up and the other factor down.',
+    [
+      'Rond 7,92 naar boven af (<strong>8</strong>) en 40,3 naar beneden (<strong>40</strong>).',
+      'Schatting: 8 × 40 = <strong>320</strong>.',
+      'De enige uitkomst dicht bij 320 is <strong>319,176</strong>.'
+    ],
+    [
+      'Round 7,92 up to <strong>8</strong> and 40,3 down to <strong>40</strong>.',
+      'Estimate: 8 × 40 = <strong>320</strong>.',
+      'The only answer close to 320 is <strong>319,176</strong>.'
+    ]
+  ),
+  C(
+    'bk',
+    'Blok 1 · 7 Schattend rekenen',
+    'Unit 1 · 7 Estimating calculations',
+    'Lukas staat aan de kassa met een briefje van 50 euro. Zijn aankopen kosten € 14,85; € 13,90; € 11,20 en € 15,80. Maak een schatting: komt hij toe met 50 euro?',
+    'Lukas is at the checkout with a 50-euro note. His items cost € 14,85; € 13,90; € 11,20 and € 15,80. Estimate: is 50 euros enough?',
+    [
+      'Ja, hij schat ongeveer 45 euro, dus 50 euro is genoeg.',
+      'Nee, hij schat ongeveer 56 euro, dus 50 euro is niet genoeg.',
+      'Ja, hij schat precies 50 euro, dus hij komt net toe.'
+    ],
+    [
+      'Yes, he estimates about 45 euros, so 50 euros is enough.',
+      'No, he estimates about 56 euros, so 50 euros is not enough.',
+      'Yes, he estimates exactly 50 euros, so it is just enough.'
+    ],
+    1,
+    'Rond elk bedrag af op een geheel aantal euro en tel je schattingen op.',
+    'Round each price to the nearest whole euro and add your estimates.',
+    [
+      'Rond elk bedrag af: <strong>15 + 14 + 11 + 16</strong>.',
+      'Schatting: 15 + 14 + 11 + 16 = <strong>56 euro</strong>.',
+      '56 euro is meer dan 50 euro, dus 50 euro is <strong>niet genoeg</strong>.'
+    ],
+    [
+      'Round each price: <strong>15 + 14 + 11 + 16</strong>.',
+      'Estimate: 15 + 14 + 11 + 16 = <strong>56 euros</strong>.',
+      '56 euros is more than 50 euros, so 50 euros is <strong>not enough</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 1 · 8 Cijferend optellen',
+    'Unit 1 · 8 Column addition',
+    'Los op door te cijferen. Maak vooraf een schatting om je uitkomst te controleren.',
+    'Solve using column addition. Make an estimate first to check your answer.',
+    '458 637 + 64 589 = ?',
+    '',
+    523226,
+    'Schik de rangen netjes onder elkaar. Schatting: 460 000 + 60 000 = 520 000.',
+    'Line up the place values carefully. Estimate: 460 000 + 60 000 = 520 000.',
+    [
+      'Schatting: 460 000 + 60 000 = <strong>520 000</strong>.',
+      'Tel kolom per kolom op van rechts naar links (onthoud telkens 1 bij E, T, H, D en TD).',
+      'Uitkomst: <strong>523 226</strong> (ligt dicht bij de schatting 520 000).'
+    ],
+    [
+      'Estimate: 460 000 + 60 000 = <strong>520 000</strong>.',
+      'Add column by column from right to left, carrying 1 across units, tens, hundreds, thousands and ten-thousands.',
+      'Result: <strong>523 226</strong> (close to the estimate of 520 000).'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 1 · 8 Cijferend optellen',
+    'Unit 1 · 8 Column addition',
+    'Schik de rangen en de komma\'s netjes onder elkaar en los op door te cijferen.',
+    'Align the place values and decimal commas carefully, then solve by column addition.',
+    '4 317,5 + 248,64 + 15,876 = ?',
+    '',
+    4582.016,
+    'Vul de ontbrekende cijfers na de komma aan met nullen: 4 317,500 en 248,640.',
+    'Pad the missing decimal places with zeros: 4 317,500 and 248,640.',
+    [
+      'Schatting: 4 320 + 250 + 16 = <strong>4 586</strong>.',
+      'Vul aan met nullen: 4 317,500 + 248,640 + 15,876.',
+      'Tel kolom per kolom op (komma onder komma): <strong>4 582,016</strong>.'
+    ],
+    [
+      'Estimate: 4 320 + 250 + 16 = <strong>4 586</strong>.',
+      'Pad with zeros: 4 317,500 + 248,640 + 15,876.',
+      'Add column by column (decimal comma under decimal comma): <strong>4 582,016</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 1 · 9 Cijferend aftrekken',
+    'Unit 1 · 9 Column subtraction',
+    'Los op door te cijferen. Vergeet niet aan te vullen met nullen waar nodig.',
+    'Solve using column subtraction. Remember to pad with zeros where needed.',
+    '7 458,3 − 4 672,18 = ?',
+    '',
+    2786.12,
+    'Schrijf 7 458,3 als 7 458,30. Schatting: 7 500 − 4 700 = 2 800.',
+    'Write 7 458,3 as 7 458,30. Estimate: 7 500 − 4 700 = 2 800.',
+    [
+      'Schatting: 7 500 − 4 700 = <strong>2 800</strong>.',
+      'Vul aan met een nul: 7 458,30 − 4 672,18.',
+      'Trek kolom per kolom af met lenen bij h, T en H: <strong>2 786,12</strong>.'
+    ],
+    [
+      'Estimate: 7 500 − 4 700 = <strong>2 800</strong>.',
+      'Pad with a zero: 7 458,30 − 4 672,18.',
+      'Subtract column by column, borrowing at hundredths, tens and hundreds: <strong>2 786,12</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 1 · 9 Cijferend aftrekken',
+    'Unit 1 · 9 Column subtraction',
+    'Schik de getallen netjes onder elkaar en los op door te cijferen.',
+    'Align the numbers neatly and solve using column subtraction.',
+    '58 416,4 − 5 204,235 = ?',
+    '',
+    53212.165,
+    'Vul 58 416,4 aan tot duizendsten: 58 416,400. Let op bij het lenen over de nullen.',
+    'Pad 58 416,4 to thousandths: 58 416,400. Be careful when borrowing across the zeros.',
+    [
+      'Schatting: 58 400 − 5 200 = <strong>53 200</strong>.',
+      'Vul aan: 58 416,400 − 5 204,235 (0,400 − 0,235 = <strong>0,165</strong>).',
+      'Gehele deel: 58 416 − 5 204 = 53 212 → samen <strong>53 212,165</strong>.'
+    ],
+    [
+      'Estimate: 58 400 − 5 200 = <strong>53 200</strong>.',
+      'Pad with zeros: 58 416,400 − 5 204,235 (0,400 − 0,235 = <strong>0,165</strong>).',
+      'Whole part: 58 416 − 5 204 = 53 212 → together <strong>53 212,165</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 2 · 5 Natuurlijke getallen vermenigvuldigen',
+    'Unit 2 · 5 Multiplying natural numbers',
+    'Reken handig uit door één factor te splitsen.',
+    'Calculate neatly by splitting one factor.',
+    '15 × 480 = ?',
+    '',
+    7200,
+    'Splits 15 in 10 en 5. Onthoud dat 5 × 480 precies de helft is van 10 × 480.',
+    'Split 15 into 10 and 5. Remember that 5 × 480 is half of 10 × 480.',
+    [
+      'Splits 15: (<strong>10 × 480</strong>) + (<strong>5 × 480</strong>).',
+      '10 × 480 = <strong>4 800</strong> en 5 × 480 = <strong>2 400</strong>.',
+      'Tel samen: 4 800 + 2 400 = <strong>7 200</strong>.'
+    ],
+    [
+      'Split 15: (<strong>10 × 480</strong>) + (<strong>5 × 480</strong>).',
+      '10 × 480 = <strong>4 800</strong> and 5 × 480 = <strong>2 400</strong>.',
+      'Add together: 4 800 + 2 400 = <strong>7 200</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 2 · 5 Natuurlijke getallen vermenigvuldigen',
+    'Unit 2 · 5 Multiplying natural numbers',
+    'Neem de factoren handig samen en reken uit.',
+    'Group the factors smartly and calculate.',
+    '8 × 43 × 125 = ?',
+    '',
+    43000,
+    'Welke twee factoren geven samen een mooi rond getal (1 000)?',
+    'Which two factors multiply to make a nice round number (1 000)?',
+    [
+      'Neem 8 en 125 samen: 8 × 125 = <strong>1 000</strong>.',
+      'Vermenigvuldig met de derde factor: 43 × 1 000 = <strong>43 000</strong>.'
+    ],
+    [
+      'Group 8 and 125 together: 8 × 125 = <strong>1 000</strong>.',
+      'Multiply by the remaining factor: 43 × 1 000 = <strong>43 000</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 2 · 5 Natuurlijke getallen vermenigvuldigen',
+    'Unit 2 · 5 Multiplying natural numbers',
+    'Reken handig uit door één factor aan te vullen tot een rond getal.',
+    'Calculate neatly by rounding one factor up to a round number.',
+    '18 × 99 = ?',
+    '',
+    1782,
+    '99 is 1 minder dan 100. Bereken eerst 18 × 100 en trek daarna 1 × 18 af.',
+    '99 is 1 less than 100. First find 18 × 100, then subtract 1 × 18.',
+    [
+      'Vervang 99 door 100 − 1: (<strong>18 × 100</strong>) − (<strong>18 × 1</strong>).',
+      '1 800 − 18 = <strong>1 782</strong>.'
+    ],
+    [
+      'Replace 99 with 100 − 1: (<strong>18 × 100</strong>) − (<strong>18 × 1</strong>).',
+      '1 800 − 18 = <strong>1 782</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 2 · 6 Vermenigvuldigen met en delen door 10, 100, 1 000 en 0,1; 0,01; 0,001',
+    'Unit 2 · 6 Multiplying and dividing by 10, 100, 1 000 and 0,1; 0,01; 0,001',
+    'Los de deling uit het hoofd op.',
+    'Solve the division mentally.',
+    '745 : 1 000 = ?',
+    '',
+    0.745,
+    'Bij delen door 1 000 schuiven alle cijfers 3 rangen op naar rechts.',
+    'Dividing by 1 000 shifts every digit 3 places to the right.',
+    [
+      'Delen door 1 000 maakt het getal <strong>1 000 keer kleiner</strong>.',
+      'Schuif alle cijfers 3 rangen naar rechts: 745 → <strong>0,745</strong>.'
+    ],
+    [
+      'Dividing by 1 000 makes the number <strong>1 000 times smaller</strong>.',
+      'Shift all digits 3 places to the right: 745 → <strong>0,745</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 2 · 6 Vermenigvuldigen met en delen door 10, 100, 1 000 en 0,1; 0,01; 0,001',
+    'Unit 2 · 6 Multiplying and dividing by 10, 100, 1 000 and 0,1; 0,01; 0,001',
+    'Gebruik de rekenregel voor vermenigvuldigen met 0,01 en los op.',
+    'Use the rule for multiplying by 0,01 and solve.',
+    '485 × 0,01 = ?',
+    '',
+    4.85,
+    '× 0,01 is hetzelfde als : 100.',
+    '× 0,01 is the same as : 100.',
+    [
+      'Gebruik de regel: × 0,01 is hetzelfde als <strong>: 100</strong>.',
+      '485 : 100 = <strong>4,85</strong> (cijfers schuiven 2 rangen naar rechts).'
+    ],
+    [
+      'Apply the rule: × 0,01 is the same as <strong>: 100</strong>.',
+      '485 : 100 = <strong>4,85</strong> (digits shift 2 places to the right).'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 2 · 6 Vermenigvuldigen met en delen door 10, 100, 1 000 en 0,1; 0,01; 0,001',
+    'Unit 2 · 6 Multiplying and dividing by 10, 100, 1 000 and 0,1; 0,01; 0,001',
+    'Gebruik de rekenregel voor delen door 0,001 en los op.',
+    'Use the rule for dividing by 0,001 and solve.',
+    '74 : 0,001 = ?',
+    '',
+    74000,
+    ': 0,001 is hetzelfde als × 1 000.',
+    ': 0,001 is the same as × 1 000.',
+    [
+      'Gebruik de regel: : 0,001 is hetzelfde als <strong>× 1 000</strong>.',
+      '74 × 1 000 = <strong>74 000</strong> (3 nullen erbij).'
+    ],
+    [
+      'Apply the rule: : 0,001 is the same as <strong>× 1 000</strong>.',
+      '74 × 1 000 = <strong>74 000</strong> (add 3 zeros).'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 2 · 7 Vraagstukken over vermenigvuldigen en delen oplossen',
+    'Unit 2 · 7 Word problems with multiplication and division',
+    'Op de sportdag loopt Sam 9 rondjes van 540 meter rond het park. Hoeveel meter heeft hij in totaal gelopen?',
+    'On sports day, Sam runs 9 laps of 540 metres around the park. How many metres has he run in total?',
+    'Antwoord = ?',
+    'm',
+    4860,
+    'De bewerking is 9 × 540. Reken handig met (10 × 540) − (1 × 540).',
+    'The calculation is 9 × 540. Use the shortcut (10 × 540) − (1 × 540).',
+    [
+      'Bewerking: 9 × 540 = (<strong>10 × 540</strong>) − (<strong>1 × 540</strong>).',
+      '5 400 − 540 = <strong>4 860</strong> meter.'
+    ],
+    [
+      'Calculation: 9 × 540 = (<strong>10 × 540</strong>) − (<strong>1 × 540</strong>).',
+      '5 400 − 540 = <strong>4 860</strong> metres.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 2 · 7 Vraagstukken over vermenigvuldigen en delen oplossen',
+    'Unit 2 · 7 Word problems with multiplication and division',
+    'Een bakker verdeelt 18 kg bloemsuiker in kleine zakjes van 0,01 kg. Hoeveel zakjes kan hij vullen?',
+    'A baker divides 18 kg of icing sugar into small bags of 0,01 kg. How many bags can he fill?',
+    'Antwoord = ?',
+    'zakjes',
+    1800,
+    'Verdelen in zakjes van 0,01 kg betekent 18 : 0,01. Gebruik de rekenregel voor : 0,01.',
+    'Dividing into 0,01 kg bags means 18 : 0,01. Use the rule for : 0,01.',
+    [
+      'Bewerking: <strong>18 : 0,01</strong>.',
+      ': 0,01 is hetzelfde als × 100 → 18 × 100 = <strong>1 800</strong> zakjes.'
+    ],
+    [
+      'Calculation: <strong>18 : 0,01</strong>.',
+      ': 0,01 is the same as × 100 → 18 × 100 = <strong>1 800</strong> bags.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 2 · 8 Cijferen: natuurlijke getallen met elkaar vermenigvuldigen',
+    'Unit 2 · 8 Column multiplication of natural numbers',
+    'Los op door te cijferen. Maak eerst een schatting.',
+    'Solve using column multiplication. Make an estimate first.',
+    '4 186 × 47 = ?',
+    '',
+    196742,
+    'Schat eerst: 4 000 × 50 = 200 000. Bereken 4 186 × 7 en 4 186 × 40 en tel op.',
+    'Estimate first: 4 000 × 50 = 200 000. Find 4 186 × 7 and 4 186 × 40, then add them.',
+    [
+      'Schatting: 4 000 × 50 = <strong>200 000</strong>.',
+      'Deelproducten: 4 186 × 7 = <strong>29 302</strong> en 4 186 × 40 = <strong>167 440</strong>.',
+      'Tel samen: 29 302 + 167 440 = <strong>196 742</strong>.'
+    ],
+    [
+      'Estimate: 4 000 × 50 = <strong>200 000</strong>.',
+      'Partial products: 4 186 × 7 = <strong>29 302</strong> and 4 186 × 40 = <strong>167 440</strong>.',
+      'Add together: 29 302 + 167 440 = <strong>196 742</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 2 · 8 Cijferen: natuurlijke getallen met elkaar vermenigvuldigen',
+    'Unit 2 · 8 Column multiplication of natural numbers',
+    'Een museum is 312 dagen per jaar open. Er komen gemiddeld 184 bezoekers per dag. Hoeveel bezoekers telt het museum tijdens het hele jaar?',
+    'A museum is open 312 days a year. On average, 184 visitors come each day. How many visitors does the museum welcome over the whole year?',
+    'Antwoord = ?',
+    'bezoekers',
+    57408,
+    'Cijfer 312 × 184 uit. Schatting: 300 × 200 = 60 000.',
+    'Use column multiplication for 312 × 184. Estimate: 300 × 200 = 60 000.',
+    [
+      'Schatting: 300 × 200 = <strong>60 000</strong>.',
+      'Deelproducten: 312 × 4 = <strong>1 248</strong>, 312 × 80 = <strong>24 960</strong> en 312 × 100 = <strong>31 200</strong>.',
+      'Tel samen: 1 248 + 24 960 + 31 200 = <strong>57 408</strong> bezoekers.'
+    ],
+    [
+      'Estimate: 300 × 200 = <strong>60 000</strong>.',
+      'Partial products: 312 × 4 = <strong>1 248</strong>, 312 × 80 = <strong>24 960</strong> and 312 × 100 = <strong>31 200</strong>.',
+      'Add together: 1 248 + 24 960 + 31 200 = <strong>57 408</strong> visitors.'
+    ]
+  ),
+  C(
+    'bk',
+    'Blok 3 · 4 Breuken optellen en aftrekken',
+    'Unit 3 · 4 Adding and subtracting fractions',
+    'Bereken: 2/9 + 1/6 = ?',
+    'Calculate: 2/9 + 1/6 = ?',
+    ['3/15', '7/18', '5/18', '3/9'],
+    null,
+    1,
+    'Maak de breuken eerst gelijknamig: zoek het kgv van 9 en 6.',
+    'First give the fractions a common denominator: find the LCM of 9 and 6.',
+    [
+      'Het kgv van 9 en 6 is <strong>18</strong>.',
+      'Maak gelijknamig: 2/9 = <strong>4/18</strong> en 1/6 = <strong>3/18</strong>.',
+      'Tel de tellers op: 4/18 + 3/18 = <strong>7/18</strong>.'
+    ],
+    [
+      'The LCM of 9 and 6 is <strong>18</strong>.',
+      'Convert to denominator 18: 2/9 = <strong>4/18</strong> and 1/6 = <strong>3/18</strong>.',
+      'Add the numerators: 4/18 + 3/18 = <strong>7/18</strong>.'
+    ]
+  ),
+  C(
+    'bk',
+    'Blok 3 · 4 Breuken optellen en aftrekken',
+    'Unit 3 · 4 Adding and subtracting fractions',
+    'Bereken en vereenvoudig de uitkomst zo ver mogelijk: 5/6 − 1/10 = ?',
+    'Calculate and simplify the answer as far as possible: 5/6 − 1/10 = ?',
+    ['2/5', '11/15', '13/15', '7/15'],
+    null,
+    1,
+    'Zet beide breuken op noemer 30 (het kgv van 6 en 10) en vereenvoudig daarna.',
+    'Put both fractions over denominator 30 (the LCM of 6 and 10), then simplify.',
+    [
+      'Het kgv van 6 en 10 is <strong>30</strong>.',
+      'Maak gelijknamig: 5/6 = <strong>25/30</strong> en 1/10 = <strong>3/30</strong>.',
+      'Trek af en vereenvoudig: 25/30 − 3/30 = 22/30 = <strong>11/15</strong>.'
+    ],
+    [
+      'The LCM of 6 and 10 is <strong>30</strong>.',
+      'Convert to denominator 30: 5/6 = <strong>25/30</strong> and 1/10 = <strong>3/30</strong>.',
+      'Subtract and simplify: 25/30 − 3/30 = 22/30 = <strong>11/15</strong>.'
+    ]
+  ),
+  C(
+    'bk',
+    'Blok 3 · 4 Breuken optellen en aftrekken',
+    'Unit 3 · 4 Adding and subtracting fractions',
+    'Op een sportkamp kiest 1/3 van de kinderen voor zwemmen en 2/5 voor voetbal. De rest kiest voor dans. Welk deel van de kinderen kiest voor zwemmen of voetbal?',
+    'At a sports camp, 1/3 of the children choose swimming and 2/5 choose football. The rest choose dance. What fraction of the children choose swimming or football?',
+    ['3/8', '3/5', '11/15', '13/15'],
+    null,
+    2,
+    'Tel 1/3 en 2/5 op door ze eerst op noemer 15 te zetten.',
+    'Add 1/3 and 2/5 by first converting both to denominator 15.',
+    [
+      'Bewerking: <strong>1/3 + 2/5</strong> (het kgv van 3 en 5 is 15).',
+      'Maak gelijknamig: 1/3 = <strong>5/15</strong> en 2/5 = <strong>6/15</strong>.',
+      'Tel op: 5/15 + 6/15 = <strong>11/15</strong> van de kinderen.'
+    ],
+    [
+      'Calculation: <strong>1/3 + 2/5</strong> (the LCM of 3 and 5 is 15).',
+      'Convert to denominator 15: 1/3 = <strong>5/15</strong> and 2/5 = <strong>6/15</strong>.',
+      'Add: 5/15 + 6/15 = <strong>11/15</strong> of the children.'
+    ]
+  ),
+N(
+    'bk',
+    'Blok 3 · 5 Natuurlijke getallen delen',
+    'Block 3 · 5 Dividing natural numbers',
+    'Reken handig uit. Denk aan de deeltafels.',
+    'Calculate smartly. Use the division tables.',
+    '36 000 : 90 = ?',
+    '',
+    400,
+    'Deel deeltal en deler eerst allebei door 10.',
+    'First divide both dividend and divisor by 10.',
+    [
+      'Deel deeltal en deler door 10: 36 000 : 90 = <strong>3 600 : 9</strong>.',
+      'Denk aan de deeltafel: 36 : 9 = <strong>4</strong>.',
+      'Voeg de twee nullen weer toe: 3 600 : 9 = <strong>400</strong>.'
+    ],
+    [
+      'Divide both dividend and divisor by 10: 36 000 : 90 = <strong>3 600 : 9</strong>.',
+      'Use the division table: 36 : 9 = <strong>4</strong>.',
+      'Put the two zeros back: 3 600 : 9 = <strong>400</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 3 · 5 Natuurlijke getallen delen',
+    'Block 3 · 5 Dividing natural numbers',
+    'Los op door het deeltal te splitsen in functie van de deler.',
+    'Solve by splitting the dividend to match the divisor.',
+    '468 : 6 = ?',
+    '',
+    78,
+    'Splits 468 in 420 en 48.',
+    'Split 468 into 420 and 48.',
+    [
+      'Splits 468 in veelvouden van 6: <strong>420 + 48</strong>.',
+      'Deel elk deel apart: (420 : 6) + (48 : 6) = <strong>70 + 8</strong>.',
+      'Tel op: 70 + 8 = <strong>78</strong>.'
+    ],
+    [
+      'Split 468 into multiples of 6: <strong>420 + 48</strong>.',
+      'Divide each part: (420 : 6) + (48 : 6) = <strong>70 + 8</strong>.',
+      'Add together: 70 + 8 = <strong>78</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 3 · 5 Natuurlijke getallen delen',
+    'Block 3 · 5 Dividing natural numbers',
+    'Reken handig uit door te splitsen.',
+    'Calculate smartly by splitting.',
+    '27 200 : 8 = ?',
+    '',
+    3400,
+    'Splits 27 200 in 24 000 en 3 200.',
+    'Split 27 200 into 24 000 and 3 200.',
+    [
+      'Splits 27 200 in handige delen voor : 8: <strong>24 000 + 3 200</strong>.',
+      'Deel elk deel: (24 000 : 8) + (3 200 : 8) = <strong>3 000 + 400</strong>.',
+      'Tel op: 3 000 + 400 = <strong>3 400</strong>.'
+    ],
+    [
+      'Split 27 200 into handy parts for : 8: <strong>24 000 + 3 200</strong>.',
+      'Divide each part: (24 000 : 8) + (3 200 : 8) = <strong>3 000 + 400</strong>.',
+      'Add together: 3 000 + 400 = <strong>3 400</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 3 · 6 Vraagstukken over delen oplossen',
+    'Block 3 · 6 Solving division word problems',
+    'Voor het schoolfeest versieren 15 klassen samen 450 vlaggetjes. Hoeveel vlaggetjes versiert elke klas gemiddeld?',
+    'For the school fair, 15 classes decorate 450 pennants in total. How many pennants does each class decorate on average?',
+    'Antwoord = ?',
+    'vlaggetjes',
+    30,
+    'Bereken 450 : 15 door eerst door 5 en dan door 3 te delen.',
+    'Work out 450 : 15 by dividing by 5 and then by 3.',
+    [
+      'Bewerking: <strong>450 : 15</strong>.',
+      'Ontbind de deler 15 in 5 × 3: (450 : 5) : 3 = <strong>90 : 3</strong>.',
+      '90 : 3 = <strong>30 vlaggetjes</strong> per klas.'
+    ],
+    [
+      'Calculation: <strong>450 : 15</strong>.',
+      'Factor the divisor 15 as 5 × 3: (450 : 5) : 3 = <strong>90 : 3</strong>.',
+      '90 : 3 = <strong>30 pennants</strong> per class.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 3 · 6 Vraagstukken over delen oplossen',
+    'Block 3 · 6 Solving division word problems',
+    'Voor de schoolquiz kosten inkomkaartjes 8 euro per stuk. In totaal brengt de verkoop 3 120 euro op. Hoeveel kaartjes werden er verkocht?',
+    'Tickets for the school quiz cost 8 euro each. Total ticket sales bring in 3 120 euro. How many tickets were sold?',
+    'Antwoord = ?',
+    'kaartjes',
+    390,
+    'Gebruik 3 200 − 80 om 3 120 handig door 8 te delen.',
+    'Use 3 200 − 80 to divide 3 120 smartly by 8.',
+    [
+      'Bewerking: <strong>3 120 : 8</strong>.',
+      'Vul aan tot een veelvoud van 8: (3 200 : 8) − (80 : 8) = <strong>400 − 10</strong>.',
+      '400 − 10 = <strong>390 kaartjes</strong>.'
+    ],
+    [
+      'Calculation: <strong>3 120 : 8</strong>.',
+      'Round up to a multiple of 8: (3 200 : 8) − (80 : 8) = <strong>400 − 10</strong>.',
+      '400 − 10 = <strong>390 tickets</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 3 · 7 Cijferen: natuurlijke getallen door elkaar delen',
+    'Block 3 · 7 Written division: natural numbers',
+    'Los op door te cijferen tot op 0,1 nauwkeurig. Schat eerst.',
+    'Solve using written division to 0,1. Estimate first.',
+    '37 425 : 6 = ?',
+    '',
+    6237.5,
+    'Schat 36 000 : 6 = 6 000 en voeg ,0 toe aan 37 425.',
+    'Estimate 36 000 : 6 = 6 000 and add ,0 to 37 425.',
+    [
+      'Schatting: 36 000 : 6 = <strong>6 000</strong>. Voeg een komma en één nul toe: 37 425,0 : 6.',
+      'Deel cijfer per cijfer: 37 : 6 = 6 (r 1), 14 : 6 = 2 (r 2), 22 : 6 = 3 (r 4), 45 : 6 = 7 (r 3).',
+      'Plaats de komma in het quotiënt en haal de 0 aan: 30 : 6 = 5 (r 0) → <strong>6 237,5</strong>.'
+    ],
+    [
+      'Estimate: 36 000 : 6 = <strong>6 000</strong>. Add a decimal comma and one zero: 37 425,0 : 6.',
+      'Divide digit by digit: 37 : 6 = 6 (r 1), 14 : 6 = 2 (r 2), 22 : 6 = 3 (r 4), 45 : 6 = 7 (r 3).',
+      'Place the decimal comma in the quotient and bring down 0: 30 : 6 = 5 (r 0) → <strong>6 237,5</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 3 · 7 Cijferen: natuurlijke getallen door elkaar delen',
+    'Block 3 · 7 Written division: natural numbers',
+    'Los op door te cijferen tot op 0,01 nauwkeurig. Schat eerst.',
+    'Solve using written division to 0,01. Estimate first.',
+    '5 142 : 8 = ?',
+    '',
+    642.75,
+    'Schat 4 800 : 8 = 600 en schrijf het deeltal als 5 142,00.',
+    'Estimate 4 800 : 8 = 600 and write the dividend as 5 142,00.',
+    [
+      'Schatting: 4 800 : 8 = <strong>600</strong>. Voeg ,00 toe: 5 142,00 : 8.',
+      'Gehele deel: 51 : 8 = 6 (r 3), 34 : 8 = 4 (r 2), 22 : 8 = 2 (r 6).',
+      'Na de komma: 60 : 8 = 7 (r 4) en 40 : 8 = 5 (r 0) → <strong>642,75</strong>.'
+    ],
+    [
+      'Estimate: 4 800 : 8 = <strong>600</strong>. Add ,00: 5 142,00 : 8.',
+      'Whole part: 51 : 8 = 6 (r 3), 34 : 8 = 4 (r 2), 22 : 8 = 2 (r 6).',
+      'After the comma: 60 : 8 = 7 (r 4) and 40 : 8 = 5 (r 0) → <strong>642,75</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 3 · 8 Cijferen: het quotiënt controleren',
+    'Block 3 · 8 Written division: checking the quotient',
+    'Cijfer tot op 0,01 nauwkeurig. Wat is het quotiënt q?',
+    'Use written division to 0,01. What is the quotient q?',
+    '785 : 32 = ?',
+    '',
+    24.53,
+    'Schat 800 : 30 ≈ 26 en reken met 785,00 : 32.',
+    'Estimate 800 : 30 ≈ 26 and work with 785,00 : 32.',
+    [
+      'Gehele deel: 78 : 32 = 2 (r 14), 145 : 32 = 4 (r 17).',
+      'Na de komma: 170 : 32 = 5 (r 10), 100 : 32 = 3 (r 4) → <strong>q = 24,53</strong> en r = 0,04.',
+      'Controle: (24,53 × 32) + 0,04 = 784,96 + 0,04 = <strong>785,00</strong>.'
+    ],
+    [
+      'Whole part: 78 : 32 = 2 (r 14), 145 : 32 = 4 (r 17).',
+      'After the comma: 170 : 32 = 5 (r 10), 100 : 32 = 3 (r 4) → <strong>q = 24,53</strong> and r = 0,04.',
+      'Check: (24,53 × 32) + 0,04 = 784,96 + 0,04 = <strong>785,00</strong>.'
+    ]
+  ),
+  C(
+    'bk',
+    'Blok 3 · 8 Cijferen: het quotiënt controleren',
+    'Block 3 · 8 Written division: checking the quotient',
+    'Je cijfert 2 540 : 31 tot op 0,01 nauwkeurig en vindt q = 81,93. Wat is de juiste waarde van de rest r?',
+    'You compute 2 540 : 31 to 0,01 by written division and get q = 81,93. What is the true value of the remainder r?',
+    ['r = 17', 'r = 1,7', 'r = 0,17', 'r = 0,017'],
+    null,
+    2,
+    'Kijk naar de kommalijn of gebruik de controle (q × d) + r = D.',
+    'Check the decimal line or use the inverse check (q × d) + r = D.',
+    [
+      'Bereken eerst q × d: 81,93 × 31 = <strong>2 539,83</strong>.',
+      'Zoek hoeveel er nog bij moet tot het deeltal 2 540,00: 2 540,00 − 2 539,83 = <strong>0,17</strong>.',
+      'Omdat je deelt tot op 0,01, staat de rest 17 bij de honderdsten: <strong>r = 0,17</strong>.'
+    ],
+    [
+      'First compute q × d: 81,93 × 31 = <strong>2 539,83</strong>.',
+      'Find what is needed to reach the dividend 2 540,00: 2 540,00 − 2 539,83 = <strong>0,17</strong>.',
+      'Since you divided to 0,01, the remainder 17 is in hundredths: <strong>r = 0,17</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 4 · 4 Kommagetallen vermenigvuldigen met 10, 100, 1 000, 0,1 en 0,01',
+    'Block 4 · 4 Multiplying decimals by 10, 100, 1 000, 0,1 and 0,01',
+    'Vermenigvuldig het kommagetal met 1 000.',
+    'Multiply the decimal by 1 000.',
+    '408,6 × 1 000 = ?',
+    '',
+    408600,
+    'Schuif de cijfers 3 rangen naar links en vul aan met nullen.',
+    'Shift the digits 3 places to the left and fill in with zeros.',
+    [
+      'Vermenigvuldigen met 1 000 maakt het getal <strong>1 000 keer groter</strong>.',
+      'Schuif de komma 3 rangen naar rechts: 408,6 → 4 086 → 40 860 → <strong>408 600</strong>.',
+      'De cijfers zijn op, dus vul je aan met twee nullen: <strong>408 600</strong>.'
+    ],
+    [
+      'Multiplying by 1 000 makes the number <strong>1 000 times larger</strong>.',
+      'Move the comma 3 places to the right: 408,6 → 4 086 → 40 860 → <strong>408 600</strong>.',
+      'When digits run out, pad with two zeros: <strong>408 600</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 4 · 4 Kommagetallen vermenigvuldigen met 10, 100, 1 000, 0,1 en 0,01',
+    'Block 4 · 4 Multiplying decimals by 10, 100, 1 000, 0,1 and 0,01',
+    'Los op met de rekenregel voor × 0,01.',
+    'Solve using the rule for × 0,01.',
+    '73,8 × 0,01 = ?',
+    '',
+    0.738,
+    '× 0,01 is hetzelfde als : 100.',
+    '× 0,01 is the same as : 100.',
+    [
+      'Rekenregel: × 0,01 is hetzelfde als <strong>: 100</strong>.',
+      '73,8 × 0,01 = <strong>73,8 : 100</strong>.',
+      'Schuif de komma 2 rangen naar links en zet een 0 voor de komma: <strong>0,738</strong>.'
+    ],
+    [
+      'Rule: × 0,01 is the same as <strong>: 100</strong>.',
+      '73,8 × 0,01 = <strong>73,8 : 100</strong>.',
+      'Move the comma 2 places to the left and put a 0 before the comma: <strong>0,738</strong>.'
+    ]
+  ),
+  C(
+    'bk',
+    'Blok 4 · 4 Kommagetallen vermenigvuldigen met 10, 100, 1 000, 0,1 en 0,01',
+    'Block 4 · 4 Multiplying decimals by 10, 100, 1 000, 0,1 and 0,01',
+    'Welke tussenstap en uitkomst kloppen voor 0,01 × 0,8?',
+    'Which step and answer are right for 0,01 × 0,8?',
+    ['0,8 : 100 = 0,008', '0,8 : 10 = 0,08', '0,8 × 100 = 80', '0,8 : 1 000 = 0,0008'],
+    null,
+    0,
+    'Vervang × 0,01 door : 100.',
+    'Replace × 0,01 with : 100.',
+    [
+      'Vermenigvuldigen met 0,01 is hetzelfde als <strong>delen door 100</strong>.',
+      '0,01 × 0,8 = <strong>0,8 : 100</strong>.',
+      'De cijfers schuiven 2 rangen naar rechts: <strong>0,008</strong>.'
+    ],
+    [
+      'Multiplying by 0,01 is the same as <strong>dividing by 100</strong>.',
+      '0,01 × 0,8 = <strong>0,8 : 100</strong>.',
+      'The digits shift 2 places to the right: <strong>0,008</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 4 · 5 Kommagetallen delen door 10, 100, 0,1, 0,01 en 0,001',
+    'Block 4 · 5 Dividing decimals by 10, 100, 0,1, 0,01 and 0,001',
+    'Deel het kommagetal door 100.',
+    'Divide the decimal by 100.',
+    '8,4 : 100 = ?',
+    '',
+    0.084,
+    'De komma schuift 2 rangen naar links; vul aan met nullen.',
+    'The comma moves 2 places to the left; pad with zeros.',
+    [
+      'Delen door 100 maakt het getal <strong>100 keer kleiner</strong>.',
+      'De cijfers schuiven 2 rangen naar rechts (de komma 2 rangen naar links).',
+      '8,4 : 10 = 0,84 en 0,84 : 10 = <strong>0,084</strong>.'
+    ],
+    [
+      'Dividing by 100 makes the number <strong>100 times smaller</strong>.',
+      'The digits shift 2 places right (the comma moves 2 places left).',
+      '8,4 : 10 = 0,84 and 0,84 : 10 = <strong>0,084</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 4 · 5 Kommagetallen delen door 10, 100, 0,1, 0,01 en 0,001',
+    'Block 4 · 5 Dividing decimals by 10, 100, 0,1, 0,01 and 0,001',
+    'Los op met de rekenregel voor : 0,001.',
+    'Solve using the rule for : 0,001.',
+    '7,04 : 0,001 = ?',
+    '',
+    7040,
+    ': 0,001 is hetzelfde als × 1 000.',
+    ': 0,001 is the same as × 1 000.',
+    [
+      'Rekenregel: : 0,001 is hetzelfde als <strong>× 1 000</strong>.',
+      '7,04 : 0,001 = <strong>7,04 × 1 000</strong>.',
+      'Schuif de komma 3 rangen naar rechts en vul aan met een nul: <strong>7 040</strong>.'
+    ],
+    [
+      'Rule: : 0,001 is the same as <strong>× 1 000</strong>.',
+      '7,04 : 0,001 = <strong>7,04 × 1 000</strong>.',
+      'Move the comma 3 places right and pad with a zero: <strong>7 040</strong>.'
+    ]
+  ),
+  C(
+    'bk',
+    'Blok 4 · 5 Kommagetallen delen door 10, 100, 0,1, 0,01 en 0,001',
+    'Block 4 · 5 Dividing decimals by 10, 100, 0,1, 0,01 and 0,001',
+    'Waarmee is 43,25 : 0,01 gelijk?',
+    'What is 43,25 : 0,01 equal to?',
+    ['43,25 : 100 = 0,4325', '43,25 × 10 = 432,5', '43,25 × 100 = 4 325', '43,25 × 1 000 = 43 250'],
+    null,
+    2,
+    'Vermenigvuldig deeltal en deler allebei met 100.',
+    'Multiply both dividend and divisor by 100.',
+    [
+      'Delen door 0,01 is hetzelfde als <strong>vermenigvuldigen met 100</strong>.',
+      '43,25 : 0,01 = (43,25 × 100) : (0,01 × 100) = <strong>4 325 : 1</strong>.',
+      'Uitkomst: <strong>4 325</strong>.'
+    ],
+    [
+      'Dividing by 0,01 is the same as <strong>multiplying by 100</strong>.',
+      '43,25 : 0,01 = (43,25 × 100) : (0,01 × 100) = <strong>4 325 : 1</strong>.',
+      'Answer: <strong>4 325</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 4 · 6 Hoofdrekenen: natuurlijke getallen en kommagetallen vermenigvuldigen',
+    'Block 4 · 6 Mental multiplication: natural numbers and decimals',
+    'Los op uit het hoofd. Denk aan de maaltafels.',
+    'Solve mentally. Use the multiplication tables.',
+    '7 × 0,008 = ?',
+    '',
+    0.056,
+    'Reken eerst 7 × 8 uit en deel daarna door 1 000.',
+    'First work out 7 × 8, then divide by 1 000.',
+    [
+      'Denk aan de maaltafel: 7 × 8 = <strong>56</strong>.',
+      '0,008 is 1 000 keer kleiner dan 8, dus deel het product door 1 000.',
+      '56 : 1 000 = <strong>0,056</strong>.'
+    ],
+    [
+      'Use the times table: 7 × 8 = <strong>56</strong>.',
+      '0,008 is 1 000 times smaller than 8, so divide the product by 1 000.',
+      '56 : 1 000 = <strong>0,056</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 4 · 6 Hoofdrekenen: natuurlijke getallen en kommagetallen vermenigvuldigen',
+    'Block 4 · 6 Mental multiplication: natural numbers and decimals',
+    'Reken uit het hoofd door het kommagetal te splitsen.',
+    'Calculate mentally by splitting the decimal.',
+    '6 × 7,45 = ?',
+    '',
+    44.7,
+    'Splits 7,45 in 7 + 0,4 + 0,05.',
+    'Split 7,45 into 7 + 0,4 + 0,05.',
+    [
+      'Splits 7,45: (6 × 7) + (6 × 0,4) + (6 × 0,05).',
+      'Reken elk deel uit: <strong>42 + 2,40 + 0,30</strong>.',
+      'Tel samen: 42 + 2,70 = <strong>44,7</strong>.'
+    ],
+    [
+      'Split 7,45: (6 × 7) + (6 × 0,4) + (6 × 0,05).',
+      'Work out each part: <strong>42 + 2,40 + 0,30</strong>.',
+      'Add together: 42 + 2,70 = <strong>44,7</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 4 · 6 Hoofdrekenen: natuurlijke getallen en kommagetallen vermenigvuldigen',
+    'Block 4 · 6 Mental multiplication: natural numbers and decimals',
+    'Reken handig uit door één factor aan te vullen.',
+    'Calculate smartly by compensating one factor.',
+    '4,8 × 99 = ?',
+    '',
+    475.2,
+    'Vervang 99 door (100 − 1).',
+    'Replace 99 with (100 − 1).',
+    [
+      'Vul 99 aan tot 100: (4,8 × 100) − (4,8 × 1).',
+      'Reken beide delen uit: <strong>480 − 4,8</strong>.',
+      '480 − 4 = 476 en 476 − 0,8 = <strong>475,2</strong>.'
+    ],
+    [
+      'Compensate 99 to 100: (4,8 × 100) − (4,8 × 1).',
+      'Work out both parts: <strong>480 − 4,8</strong>.',
+      '480 − 4 = 476 and 476 − 0,8 = <strong>475,2</strong>.'
+    ]
+  ),
+  C(
+    'bk',
+    'Blok 4 · 6 Hoofdrekenen: natuurlijke getallen en kommagetallen vermenigvuldigen',
+    'Block 4 · 6 Mental multiplication: natural numbers and decimals',
+    'Welke handige manier past bij 160 × 0,25?',
+    'Which handy method works for 160 × 0,25?',
+    [
+      '(160 : 4) × (0,25 × 4) = 40 × 1 = 40',
+      '(160 × 4) × (0,25 × 4) = 640 × 1 = 640',
+      '(160 : 4) × (0,25 : 4) = 40 × 0,0625 = 2,5',
+      '(160 : 2) × (0,25 × 4) = 80 × 1 = 80'
+    ],
+    null,
+    0,
+    'Deel de ene factor door 4 en vermenigvuldig de andere factor met 4.',
+    'Divide one factor by 4 and multiply the other factor by 4.',
+    [
+      'Bij een product blijft de uitkomst gelijk als je de ene factor deelt door 4 en de andere vermenigvuldigt met 4.',
+      '160 : 4 = <strong>40</strong> en 0,25 × 4 = <strong>1</strong>.',
+      '40 × 1 = <strong>40</strong>.'
+    ],
+    [
+      'A product stays the same if you divide one factor by 4 and multiply the other by 4.',
+      '160 : 4 = <strong>40</strong> and 0,25 × 4 = <strong>1</strong>.',
+      '40 × 1 = <strong>40</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 4 · 7 Vraagstukken over vermenigvuldigen met kommagetallen',
+    'Block 4 · 7 Multiplication word problems with decimals',
+    'Nora verkoopt pannenkoeken op de schoolmarkt voor 2,50 euro per stuk. Ze heeft er 48 verkocht. Hoeveel euro heeft ze in totaal ontvangen?',
+    'Nora sells pancakes at the school market for 2,50 euro each. She has sold 48 of them. How many euro has she collected in total?',
+    'Antwoord = ?',
+    'euro',
+    120,
+    'Reken 48 × 2,50 handig uit: deel 48 door 4 en vermenigvuldig 2,50 met 4.',
+    'Calculate 48 × 2,50 smartly: divide 48 by 4 and multiply 2,50 by 4.',
+    [
+      'Bewerking: <strong>48 × 2,50</strong>.',
+      'Deel 48 door 4 en vermenigvuldig 2,50 met 4: (48 : 4) × (2,50 × 4) = <strong>12 × 10</strong>.',
+      '12 × 10 = <strong>120 euro</strong>.'
+    ],
+    [
+      'Calculation: <strong>48 × 2,50</strong>.',
+      'Divide 48 by 4 and multiply 2,50 by 4: (48 : 4) × (2,50 × 4) = <strong>12 × 10</strong>.',
+      '12 × 10 = <strong>120 euro</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 4 · 7 Vraagstukken over vermenigvuldigen met kommagetallen',
+    'Block 4 · 7 Multiplication word problems with decimals',
+    'Milan verkoopt op de rommelmarkt 35 oude stripboeken voor 0,80 euro per stuk. Hoeveel euro heeft hij verdiend?',
+    'At the flea market, Milan sells 35 old comic books for 0,80 euro each. How many euro has he earned?',
+    'Antwoord = ?',
+    'euro',
+    28,
+    'Splits 35 in 30 + 5 en vermenigvuldig elk deel met 0,80.',
+    'Split 35 into 30 + 5 and multiply each part by 0,80.',
+    [
+      'Bewerking: <strong>35 × 0,80</strong>.',
+      'Splits 35: (30 × 0,80) + (5 × 0,80) = <strong>24 + 4</strong>.',
+      '24 + 4 = <strong>28 euro</strong>.'
+    ],
+    [
+      'Calculation: <strong>35 × 0,80</strong>.',
+      'Split 35: (30 × 0,80) + (5 × 0,80) = <strong>24 + 4</strong>.',
+      '24 + 4 = <strong>28 euro</strong>.'
+    ]
+  ),
+  C(
+    'bk',
+    'Blok 4 · 8 Cijferen: natuurlijke getallen vermenigvuldigen met kommagetallen',
+    'Block 4 · 8 Written multiplication: natural numbers and decimals',
+    'Zonder komma geldt 74 × 4 128 = 305 472. Wat is dan 74 × 41,28?',
+    'Without the comma, 74 × 4 128 = 305 472. What is 74 × 41,28?',
+    ['305,472', '3 054,72', '30 547,2', '30,5472'],
+    null,
+    1,
+    'Tel hoeveel cijfers er na de komma staan en controleer met een schatting.',
+    'Count how many digits are after the comma and check with an estimate.',
+    [
+      'Schatting: 70 × 40 = <strong>2 800</strong>.',
+      'De factoren hebben samen <strong>2 cijfers na de komma</strong> (41,28).',
+      'Plaats de komma zodat er 2 cijfers na staan: <strong>3 054,72</strong> (dicht bij 2 800).'
+    ],
+    [
+      'Estimate: 70 × 40 = <strong>2 800</strong>.',
+      'Together the factors have <strong>2 digits after the comma</strong> (41,28).',
+      'Place the comma with 2 digits after it: <strong>3 054,72</strong> (close to 2 800).'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 4 · 8 Cijferen: natuurlijke getallen vermenigvuldigen met kommagetallen',
+    'Block 4 · 8 Written multiplication: natural numbers and decimals',
+    'Los op door te cijferen. Vergeet de schatting niet.',
+    'Solve using written multiplication. Remember to estimate first.',
+    '46 × 215,4 = ?',
+    '',
+    9908.4,
+    'Schat 50 × 200 = 10 000, cijfer 2 154 × 46 en zet daarna 1 cijfer na de komma.',
+    'Estimate 50 × 200 = 10 000, compute 2 154 × 46, then place 1 digit after the comma.',
+    [
+      'Schatting: 50 × 200 = <strong>10 000</strong>.',
+      'Cijfer zonder komma: 6 × 2 154 = <strong>12 924</strong> en 40 × 2 154 = <strong>86 160</strong>.',
+      'Tel op: 12 924 + 86 160 = 99 084. Met 1 cijfer na de komma: <strong>9 908,4</strong>.'
+    ],
+    [
+      'Estimate: 50 × 200 = <strong>10 000</strong>.',
+      'Multiply without the comma: 6 × 2 154 = <strong>12 924</strong> and 40 × 2 154 = <strong>86 160</strong>.',
+      'Add: 12 924 + 86 160 = 99 084. With 1 digit after the comma: <strong>9 908,4</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 4 · 9 Cijferen: vraagstukken over vermenigvuldigen met kommagetallen',
+    'Block 4 · 9 Written multiplication word problems',
+    'Een sportwinkel verkoopt deze maand 53 basketballen tegen 38,65 euro per stuk. Hoeveel euro bracht de verkoop van basketballen op?',
+    'A sports shop sells 53 basketballs this month at 38,65 euro each. How many euro did basketball sales bring in?',
+    'Antwoord = ?',
+    'euro',
+    2048.45,
+    'Schat 50 × 40 = 2 000 en cijfer 53 × 38,65.',
+    'Estimate 50 × 40 = 2 000 and multiply 53 × 38,65 by written method.',
+    [
+      'Bewerking: <strong>53 × 38,65</strong>. Schatting: 50 × 40 = <strong>2 000</strong>.',
+      'Cijfer zonder komma: 3 × 3 865 = <strong>11 595</strong> en 50 × 3 865 = <strong>193 250</strong>.',
+      'Tel op: 11 595 + 193 250 = 204 845. Met 2 cijfers na de komma: <strong>2 048,45 euro</strong>.'
+    ],
+    [
+      'Calculation: <strong>53 × 38,65</strong>. Estimate: 50 × 40 = <strong>2 000</strong>.',
+      'Multiply without the comma: 3 × 3 865 = <strong>11 595</strong> and 50 × 3 865 = <strong>193 250</strong>.',
+      'Add: 11 595 + 193 250 = 204 845. With 2 digits after the comma: <strong>2 048,45 euro</strong>.'
+    ]
+  ),
+  N(
+    'bk',
+    'Blok 4 · 9 Cijferen: vraagstukken over vermenigvuldigen met kommagetallen',
+    'Block 4 · 9 Written multiplication word problems',
+    'Een elektronicawinkel verkoopt 106 koptelefoons tegen 149,99 euro per stuk. Hoeveel euro verdiende de winkel aan de verkoop van koptelefoons?',
+    'An electronics shop sells 106 headphones at 149,99 euro each. How many euro did the shop earn from headphone sales?',
+    'Antwoord = ?',
+    'euro',
+    15898.94,
+    'Schat 100 × 150 = 15 000 en cijfer 106 × 149,99.',
+    'Estimate 100 × 150 = 15 000 and multiply 106 × 149,99 by written method.',
+    [
+      'Bewerking: <strong>106 × 149,99</strong>. Schatting: 100 × 150 = <strong>15 000</strong>.',
+      'Cijfer zonder komma: 6 × 14 999 = <strong>89 994</strong>, 0 × 14 999 = 0 en 100 × 14 999 = <strong>1 499 900</strong>.',
+      'Tel op: 89 994 + 1 499 900 = 1 589 894. Met 2 cijfers na de komma: <strong>15 898,94 euro</strong>.'
+    ],
+    [
+      'Calculation: <strong>106 × 149,99</strong>. Estimate: 100 × 150 = <strong>15 000</strong>.',
+      'Multiply without the comma: 6 × 14 999 = <strong>89 994</strong>, 0 × 14 999 = 0 and 100 × 14 999 = <strong>1 499 900</strong>.',
+      'Add: 89 994 + 1 499 900 = 1 589 894. With 2 digits after the comma: <strong>15 898,94 euro</strong>.'
+    ]
+  )
+    ];
+  }
   const BUILDERS = {
     units: buildUnitQuestions,
     shapes: buildShapeQuestions,
     getallen: buildGetallenQuestions,
-    ops: buildOpsQuestions,
+    ops: () => buildBundleOps().concat(buildOpsQuestions()),
     meet: () => buildBundleMeet().concat(buildMeetQuestions())
   };
 
