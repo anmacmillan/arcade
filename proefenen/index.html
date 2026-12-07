@@ -113,7 +113,7 @@
   /* Mode tabs */
   .tabs {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 8px;
     margin-bottom: 10px;
   }
@@ -186,6 +186,7 @@
   .tag.mmr { background: #e6f7ef; color: #127a4b; }
   .tag.g { background: #fdebed; color: #b82b3a; }
   .tag.bew { background: #eaf0ff; color: #2a56c6; }
+  .tag.meet { background: #f3e8ff; color: #7c3aed; }
   .tag.retry { background: var(--amber-soft); color: #a85e08; }
   .zrm-pill {
     display: inline-flex; align-items: center; gap: 4px;
@@ -520,6 +521,10 @@
       <strong id="tOps1">4. Bewerkingen</strong>
       <small id="tOps2">Di · Komma, breuk, cijferen</small>
     </button>
+    <button class="tab" data-mode="meet" type="button">
+      <strong id="tMeet1">5. Meetkunde</strong>
+      <small id="tMeet2">Di · paarse oefeningen</small>
+    </button>
   </div>
 
   <div class="filters" id="filterStrip"></div>
@@ -632,7 +637,8 @@
         ['1. Maten & tabel', 'Ma · MMR Blok 1 & 3'],
         ['2. Vormen & hoeken', 'Ma · MMR Blok 2–4'],
         ['3. Getallenkennis', 'Ma · G Blok 1–4'],
-        ['4. Bewerkingen', 'Di · Komma, breuk, cijferen']
+        ['4. Bewerkingen', 'Di · Komma, breuk, cijferen'],
+        ['5. Meetkunde', 'Di · Hoeken, figuren, ruimte']
       ],
       correct: 'juist',
       streak: 'Op rij',
@@ -712,7 +718,8 @@
         ['1. Units & Table', 'Mon · Area, Land & Length'],
         ['2. Shapes & Angles', 'Mon · Geometry & Area'],
         ['3. Number Sense', 'Mon · Units 1–4 (Blok 1–4)'],
-        ['4. Operations', 'Tue · Decimals, Fractions, Written']
+        ['4. Operations', 'Tue · Decimals, Fractions, Written'],
+        ['5. Geometry', 'Tue · Angles, Shapes, Solids']
       ],
       correct: 'correct',
       streak: 'In a row',
@@ -1744,6 +1751,17 @@
       { id: 'dec_md', nl: 'Kommagetallen (× / :)', en: 'Decimals (× / ÷)' },
       { id: 'frac',   nl: '⭐ Breuken (+ / −)', en: '⭐ Fractions (+ / −)' },
       { id: 'cijf',   nl: 'Cijferen (kladpapier)', en: 'Written Column Methods' }
+    ],
+    meet: [
+      { id: 'all',   nl: 'Alles', en: 'All' },
+      { id: 'hoek',  nl: 'Hoeken', en: 'Angles' },
+      { id: 'lijn',  nl: 'Lijnen', en: 'Lines' },
+      { id: 'drie',  nl: '⭐ Driehoeken', en: '⭐ Triangles' },
+      { id: 'vier',  nl: '⭐ Vierhoeken', en: '⭐ Quadrilaterals' },
+      { id: 'cirk',  nl: 'Cirkel', en: 'Circle' },
+      { id: 'ruim',  nl: '⭐ Ruimtefiguren', en: '⭐ Solids' },
+      { id: 'sym',   nl: 'Symmetrie', en: 'Symmetry' },
+      { id: 'coord', nl: 'Coördinaten', en: 'Coordinates' }
     ]
   };
 
@@ -3259,14 +3277,179 @@
     ];
   }
 
+  // ===== Meetkunde (Tue 8 Dec · paarse oefeningen, Blok 1–4) =====
+  function buildMeetQuestions() {
+    const W = (nl, en) => (L) => `<ol class="step-list">${(L === 'nl' ? nl : en).map(s => `<li>${s}</li>`).join('')}</ol>`;
+    const C = (sub, tnl, ten, pnl, pen, cnl, cen, idx, hnl, hen, wnl, wen) => ({
+      sub, helper: 'none', exampleKey: 'none', cls: 'meet', type: 'choice',
+      tag: { nl: tnl, en: ten }, prompt: { nl: pnl, en: pen },
+      choices: { nl: cnl, en: cen || cnl }, answerIdx: idx,
+      hint: { nl: hnl, en: hen }, work: W(wnl, wen)
+    });
+    const N = (sub, tnl, ten, pnl, pen, expr, unit, answer, hnl, hen, wnl, wen) => ({
+      sub, helper: 'none', exampleKey: 'none', cls: 'meet', type: 'single',
+      tag: { nl: tnl, en: ten }, prompt: { nl: pnl, en: pen }, expr, unit, answer,
+      hint: { nl: hnl, en: hen }, work: W(wnl, wen)
+    });
+    const HK = ['Hoeken', 'Angles'], LN = ['Lijnen', 'Lines'], DR = ['Driehoeken', 'Triangles'],
+          VH = ['Vierhoeken', 'Quadrilaterals'], CI = ['Cirkel', 'Circle'], RF = ['Ruimtefiguren', 'Solids'],
+          SY = ['Symmetrie & spiegelen', 'Symmetry & reflection'], CO = ['Coördinaten', 'Coordinates'];
+    return [
+      // --- Hoeken & lijnen ---
+      C('hoek', HK[0], HK[1], 'Een hoek van 135° is een …', 'An angle of 135° is …',
+        ['scherpe hoek', 'rechte hoek', 'stompe hoek', 'gestrekte hoek'], ['acute', 'right', 'obtuse', 'straight'], 2,
+        'Tussen 90° en 180°?', 'Between 90° and 180°?',
+        ['scherp &lt; 90° · recht = 90° · stomp tussen 90° en 180° · gestrekt = 180° · vol = 360°.', '135° ligt tussen 90° en 180° → <strong>stompe hoek</strong>.'],
+        ['acute &lt; 90° · right = 90° · obtuse between 90° and 180° · straight = 180° · full turn = 360°.', '135° is between 90° and 180° → <strong>obtuse</strong>.']),
+      C('hoek', HK[0], HK[1], 'Een hoek van 180° noemen we een …', 'An angle of 180° is called …',
+        ['volle hoek', 'gestrekte hoek', 'stompe hoek', 'rechte hoek'], ['full angle', 'straight angle', 'obtuse angle', 'right angle'], 1,
+        'Het is een rechte lijn.', 'It looks like a straight line.',
+        ['180° = twee rechte hoeken = een rechte lijn → <strong>gestrekte hoek</strong>.'], ['180° = two right angles = a straight line → <strong>straight angle</strong>.']),
+      C('hoek', HK[0], HK[1], 'Een hoek van 89° is een …', 'An angle of 89° is …',
+        ['scherpe hoek', 'rechte hoek', 'stompe hoek'], ['acute', 'right', 'obtuse'], 0,
+        'Kleiner dan 90°?', 'Less than 90°?', ['89° &lt; 90° → <strong>scherpe hoek</strong> (net niet recht!).'], ['89° &lt; 90° → <strong>acute</strong> (only just!).']),
+      N('hoek', HK[0], HK[1], 'Twee hoeken vormen samen een gestrekte hoek. De ene is 65°. Hoe groot is de andere?', 'Two angles make a straight angle together. One is 65°. How big is the other?',
+        '180° − 65° = ?', '°', 115, 'Gestrekte hoek = 180°.', 'Straight angle = 180°.',
+        ['Samen 180°.', '180° − 65° = <strong>115°</strong>.'], ['Together 180°.', '180° − 65° = <strong>115°</strong>.']),
+      N('hoek', HK[0], HK[1], 'Hoeveel graden draait de grote wijzer van een klok in 15 minuten?', 'How many degrees does the minute hand turn in 15 minutes?',
+        '15 min = ? °', '°', 90, '60 minuten = een volle draai = 360°.', '60 minutes = a full turn = 360°.',
+        ['60 min → 360°, dus 1 min → 6°.', '15 × 6° = <strong>90°</strong> (een kwartdraai).'], ['60 min → 360°, so 1 min → 6°.', '15 × 6° = <strong>90°</strong> (a quarter turn).']),
+      C('lijn', LN[0], LN[1], 'Twee rechten die elkaar snijden onder een hoek van 90° zijn …', 'Two lines that cross at 90° are …',
+        ['evenwijdig', 'loodrecht', 'schuin', 'gelijk'], ['parallel', 'perpendicular', 'slanted', 'equal'], 1,
+        'Denk aan het teken ⊥.', 'Think of the sign ⊥.',
+        ['Rechte hoek tussen twee rechten → <strong>loodrecht</strong> (a ⊥ b).', 'Evenwijdig (a // b) = ze snijden elkaar nooit.'],
+        ['A right angle between two lines → <strong>perpendicular</strong> (a ⊥ b).', 'Parallel (a // b) = they never meet.']),
+      C('lijn', LN[0], LN[1], 'Welk teken betekent "is evenwijdig met"?', 'Which sign means "is parallel to"?',
+        ['⊥', '//', '=', '∠'], null, 1, 'Twee schuine streepjes naast elkaar.', 'Two slanted strokes side by side.',
+        ['<strong>//</strong> = evenwijdig · ⊥ = loodrecht · ∠ = hoek.'], ['<strong>//</strong> = parallel · ⊥ = perpendicular · ∠ = angle.']),
+      C('lijn', LN[0], LN[1], 'Een lijn met een beginpunt maar zonder eindpunt is een …', 'A line with a start point but no end point is a …',
+        ['rechte', 'lijnstuk', 'halfrechte'], ['line', 'segment', 'ray (half-line)'], 2,
+        'Ze gaat maar in één richting oneindig door.', 'It goes on forever in only one direction.',
+        ['rechte: geen begin, geen einde · halfrechte: één beginpunt · lijnstuk: begin- én eindpunt.'], ['line: no ends · ray: one start point · segment: two end points.']),
+      // --- Driehoeken ---
+      N('drie', DR[0], DR[1], 'In een driehoek is ∠A = 50° en ∠B = 70°. Hoe groot is ∠C?', 'In a triangle ∠A = 50° and ∠B = 70°. How big is ∠C?',
+        '180° − 50° − 70° = ?', '°', 60, 'De som van de hoeken van een driehoek is altijd 180°.', 'The angles of a triangle always add up to 180°.',
+        ['Hoekensom driehoek = 180°.', '50° + 70° = 120°.', '180° − 120° = <strong>60°</strong>.'], ['Angle sum of a triangle = 180°.', '50° + 70° = 120°.', '180° − 120° = <strong>60°</strong>.']),
+      N('drie', DR[0], DR[1], 'Een rechthoekige driehoek heeft een hoek van 35°. Hoe groot is de derde hoek?', 'A right-angled triangle has an angle of 35°. How big is the third angle?',
+        '180° − 90° − 35° = ?', '°', 55, 'Vergeet de rechte hoek niet!', 'Don\'t forget the right angle!',
+        ['Rechthoekig → één hoek is 90°.', '180° − 90° − 35° = <strong>55°</strong>.'], ['Right-angled → one angle is 90°.', '180° − 90° − 35° = <strong>55°</strong>.']),
+      N('drie', DR[0], DR[1], 'Hoe groot is elke hoek van een gelijkzijdige driehoek?', 'How big is each angle of an equilateral triangle?',
+        '180° : 3 = ?', '°', 60, 'Drie gelijke hoeken, samen 180°.', 'Three equal angles adding to 180°.',
+        ['180° : 3 = <strong>60°</strong>.'], ['180° ÷ 3 = <strong>60°</strong>.']),
+      N('drie', DR[0], DR[1], 'Een gelijkbenige driehoek heeft een tophoek van 40°. Hoe groot is elke basishoek?', 'An isosceles triangle has a top angle of 40°. How big is each base angle?',
+        '(180° − 40°) : 2 = ?', '°', 70, 'De twee basishoeken zijn even groot.', 'The two base angles are equal.',
+        ['180° − 40° = 140° voor de twee basishoeken samen.', '140° : 2 = <strong>70°</strong>.'], ['180° − 40° = 140° for both base angles together.', '140° ÷ 2 = <strong>70°</strong>.']),
+      C('drie', DR[0], DR[1], 'Een driehoek met drie verschillende zijden heet …', 'A triangle with three different side lengths is …',
+        ['gelijkzijdig', 'gelijkbenig', 'ongelijkbenig'], ['equilateral', 'isosceles', 'scalene'], 2,
+        'Geen enkele zijde is gelijk.', 'No two sides are equal.',
+        ['3 gelijke zijden: gelijkzijdig · 2 gelijke zijden: gelijkbenig · geen: <strong>ongelijkbenig</strong>.'], ['3 equal: equilateral · 2 equal: isosceles · none: <strong>scalene</strong>.']),
+      C('drie', DR[0], DR[1], 'Een driehoek met een hoek van 120° is …', 'A triangle with an angle of 120° is …',
+        ['scherphoekig', 'rechthoekig', 'stomphoekig'], ['acute-angled', 'right-angled', 'obtuse-angled'], 2,
+        '120° is een stompe hoek.', '120° is an obtuse angle.', ['Eén stompe hoek → <strong>stomphoekige</strong> driehoek.'], ['One obtuse angle → <strong>obtuse-angled</strong> triangle.']),
+      C('drie', DR[0], DR[1], 'Kan een driehoek twee rechte hoeken hebben?', 'Can a triangle have two right angles?',
+        ['ja', 'nee'], ['yes', 'no'], 1, 'Tel 90° + 90°. Wat blijft er over?', 'Add 90° + 90°. What is left?',
+        ['90° + 90° = 180°: voor de derde hoek blijft 0° over → <strong>nee</strong>.'], ['90° + 90° = 180°: nothing left for the third angle → <strong>no</strong>.']),
+      // --- Vierhoeken ---
+      N('vier', VH[0], VH[1], 'Drie hoeken van een vierhoek zijn 90°, 80° en 100°. Hoe groot is de vierde?', 'Three angles of a quadrilateral are 90°, 80° and 100°. How big is the fourth?',
+        '360° − 90° − 80° − 100° = ?', '°', 90, 'De hoekensom van een vierhoek is 360°.', 'The angles of a quadrilateral add up to 360°.',
+        ['Een vierhoek = 2 driehoeken → 2 × 180° = 360°.', '90° + 80° + 100° = 270°.', '360° − 270° = <strong>90°</strong>.'], ['A quadrilateral = 2 triangles → 2 × 180° = 360°.', '90° + 80° + 100° = 270°.', '360° − 270° = <strong>90°</strong>.']),
+      C('vier', VH[0], VH[1], 'Welke vierhoek heeft maar één paar evenwijdige zijden?', 'Which quadrilateral has only one pair of parallel sides?',
+        ['parallellogram', 'trapezium', 'ruit', 'rechthoek'], ['parallelogram', 'trapezium', 'rhombus', 'rectangle'], 1,
+        'Denk aan de vorm van een lampenkap.', 'Think of a lampshade shape.',
+        ['<strong>Trapezium</strong>: 1 paar evenwijdige zijden.', 'Parallellogram, ruit, rechthoek, vierkant: 2 paar.'], ['<strong>Trapezium</strong>: 1 pair of parallel sides.', 'Parallelogram, rhombus, rectangle, square: 2 pairs.']),
+      C('vier', VH[0], VH[1], 'Een vierhoek met 4 gelijke zijden maar zonder rechte hoeken is een …', 'A quadrilateral with 4 equal sides but no right angles is a …',
+        ['vierkant', 'ruit', 'rechthoek', 'trapezium'], ['square', 'rhombus', 'rectangle', 'trapezium'], 1,
+        'Een "scheef geduwd" vierkant.', 'A square pushed over.',
+        ['4 gelijke zijden → vierkant of ruit.', 'Geen rechte hoeken → <strong>ruit</strong>.'], ['4 equal sides → square or rhombus.', 'No right angles → <strong>rhombus</strong>.']),
+      C('vier', VH[0], VH[1], 'Welke uitspraak is juist?', 'Which statement is true?',
+        ['Elk vierkant is een ruit.', 'Elke ruit is een vierkant.', 'Elke rechthoek is een vierkant.', 'Elk trapezium is een parallellogram.'],
+        ['Every square is a rhombus.', 'Every rhombus is a square.', 'Every rectangle is a square.', 'Every trapezium is a parallelogram.'], 0,
+        'Een vierkant heeft alles wat een ruit heeft (4 gelijke zijden) en méér.', 'A square has everything a rhombus has (4 equal sides) and more.',
+        ['Vierkant = ruit met rechte hoeken → <strong>elk vierkant is een ruit</strong>.', 'Andersom niet: een ruit hoeft geen rechte hoeken te hebben.'], ['Square = rhombus with right angles → <strong>every square is a rhombus</strong>.', 'Not the other way round: a rhombus need not have right angles.']),
+      C('vier', VH[0], VH[1], 'Bij welke vierhoek staan de diagonalen altijd loodrecht op elkaar?', 'In which quadrilateral are the diagonals always perpendicular?',
+        ['rechthoek', 'parallellogram', 'ruit', 'trapezium'], ['rectangle', 'parallelogram', 'rhombus', 'trapezium'], 2,
+        'Denk aan een vlieger / ruit.', 'Think of a kite or rhombus.',
+        ['<strong>Ruit</strong> (en vierkant): diagonalen ⊥ en ze delen elkaar middendoor.', 'Rechthoek: diagonalen even lang, niet loodrecht.'], ['<strong>Rhombus</strong> (and square): diagonals ⊥ and bisect each other.', 'Rectangle: diagonals equal, not perpendicular.']),
+      C('vier', VH[0], VH[1], 'Bij welke vierhoek zijn de diagonalen even lang, maar niet loodrecht?', 'Which quadrilateral has equal diagonals that are not perpendicular?',
+        ['rechthoek', 'ruit', 'vierkant', 'parallellogram'], ['rectangle', 'rhombus', 'square', 'parallelogram'], 0,
+        'Vierkant: even lang én loodrecht.', 'Square: equal AND perpendicular.',
+        ['<strong>Rechthoek</strong>: even lange diagonalen, niet loodrecht.', 'Vierkant heeft beide eigenschappen.'], ['<strong>Rectangle</strong>: equal diagonals, not perpendicular.', 'A square has both properties.']),
+      // --- Cirkel ---
+      N('cirk', CI[0], CI[1], 'Een cirkel heeft een straal van 4,5 cm. Hoe lang is de diameter?', 'A circle has a radius of 4,5 cm. How long is the diameter?',
+        'd = 2 × 4,5 cm = ?', 'cm', 9, 'Diameter = 2 × straal.', 'Diameter = 2 × radius.',
+        ['d = 2 × r = 2 × 4,5 cm = <strong>9 cm</strong>.'], ['d = 2 × r = 2 × 4,5 cm = <strong>9 cm</strong>.']),
+      N('cirk', CI[0], CI[1], 'De diameter van een cirkel is 13 cm. Hoe lang is de straal?', 'A circle has a diameter of 13 cm. How long is the radius?',
+        'r = 13 cm : 2 = ?', 'cm', 6.5, 'Straal = de helft van de diameter.', 'Radius = half the diameter.',
+        ['r = d : 2 = 13 : 2 = <strong>6,5 cm</strong>.'], ['r = d ÷ 2 = 13 ÷ 2 = <strong>6,5 cm</strong>.']),
+      C('cirk', CI[0], CI[1], 'Hoe heet een lijnstuk van het middelpunt naar de cirkel?', 'What is a segment from the centre to the circle called?',
+        ['diameter', 'straal', 'koorde', 'boog'], ['diameter', 'radius', 'chord', 'arc'], 1,
+        'Het is de helft van de diameter.', 'It is half of the diameter.',
+        ['Middelpunt → cirkel = <strong>straal</strong> (r).', 'Koorde = lijnstuk tussen 2 punten op de cirkel; de diameter is de langste koorde.'], ['Centre → circle = <strong>radius</strong> (r).', 'Chord = segment between two points on the circle; the diameter is the longest chord.']),
+      // --- Ruimtefiguren ---
+      N('ruim', RF[0], RF[1], 'Hoeveel ribben heeft een kubus?', 'How many edges does a cube have?',
+        'ribben kubus = ?', '', 12, '4 boven, 4 onder, 4 rechtop.', '4 on top, 4 at the bottom, 4 upright.',
+        ['4 + 4 + 4 = <strong>12 ribben</strong>.', 'Kubus: 6 zijvlakken · 12 ribben · 8 hoekpunten.'], ['4 + 4 + 4 = <strong>12 edges</strong>.', 'Cube: 6 faces · 12 edges · 8 vertices.']),
+      N('ruim', RF[0], RF[1], 'Hoeveel hoekpunten heeft een balk?', 'How many vertices does a cuboid have?',
+        'hoekpunten balk = ?', '', 8, '4 boven en 4 onder.', '4 on top and 4 below.',
+        ['4 + 4 = <strong>8 hoekpunten</strong>.'], ['4 + 4 = <strong>8 vertices</strong>.']),
+      N('ruim', RF[0], RF[1], 'Hoeveel zijvlakken heeft een piramide met een vierkant grondvlak (grondvlak meegeteld)?', 'How many faces does a square-based pyramid have (base included)?',
+        '1 + 4 = ?', '', 5, '1 grondvlak + driehoekige zijvlakken.', '1 base + triangular faces.',
+        ['1 vierkant grondvlak + 4 driehoeken = <strong>5</strong>.', 'Ribben: 8 · hoekpunten: 5.'], ['1 square base + 4 triangles = <strong>5</strong>.', 'Edges: 8 · vertices: 5.']),
+      N('ruim', RF[0], RF[1], 'Hoeveel ribben heeft een driezijdig prisma?', 'How many edges does a triangular prism have?',
+        '3 + 3 + 3 = ?', '', 9, 'Twee driehoeken + de ribben die ze verbinden.', 'Two triangles plus the edges joining them.',
+        ['3 (boven) + 3 (onder) + 3 (opstaand) = <strong>9</strong>.', 'Zijvlakken: 5 · hoekpunten: 6.'], ['3 (top) + 3 (bottom) + 3 (upright) = <strong>9</strong>.', 'Faces: 5 · vertices: 6.']),
+      C('ruim', RF[0], RF[1], 'Welke ruimtefiguur heeft één cirkelvormig grondvlak en een top?', 'Which solid has one circular base and an apex?',
+        ['cilinder', 'kegel', 'bol', 'piramide'], ['cylinder', 'cone', 'sphere', 'pyramid'], 1,
+        'Denk aan een ijshoorntje.', 'Think of an ice-cream cone.',
+        ['<strong>Kegel</strong>: 1 cirkel + top.', 'Cilinder: 2 cirkels · bol: geen vlakken.'], ['<strong>Cone</strong>: 1 circle + apex.', 'Cylinder: 2 circles · sphere: no flat faces.']),
+      C('ruim', RF[0], RF[1], 'Een bouwplaat (ontwikkeling) bestaat uit 6 vierkanten. Welke ruimtefiguur kun je ermee vouwen?', 'A net is made of 6 squares. Which solid can it fold into?',
+        ['balk', 'kubus', 'piramide', 'prisma'], ['cuboid', 'cube', 'pyramid', 'prism'], 1,
+        '6 gelijke vierkante zijvlakken.', '6 equal square faces.',
+        ['6 vierkanten → <strong>kubus</strong>.', 'Let op: niet elke schikking van 6 vierkanten vouwt dicht (er bestaan er 11 die wél werken).'], ['6 squares → <strong>cube</strong>.', 'Careful: not every arrangement of 6 squares folds up (11 of them do).']),
+      C('ruim', RF[0], RF[1], 'Je kijkt recht van boven op een cilinder. Wat zie je (bovenaanzicht)?', 'You look straight down on a cylinder. What do you see (top view)?',
+        ['rechthoek', 'cirkel', 'driehoek', 'vierkant'], ['rectangle', 'circle', 'triangle', 'square'], 1,
+        'Een blikje van bovenaf.', 'A tin can seen from above.',
+        ['Bovenaanzicht cilinder = <strong>cirkel</strong>; vooraanzicht = rechthoek.'], ['Top view of a cylinder = <strong>circle</strong>; front view = rectangle.']),
+      C('ruim', RF[0], RF[1], 'Wat is het vooraanzicht van een kegel?', 'What is the front view of a cone?',
+        ['cirkel', 'driehoek', 'rechthoek', 'trapezium'], ['circle', 'triangle', 'rectangle', 'trapezium'], 1,
+        'Een ijshoorntje van opzij.', 'An ice-cream cone from the side.',
+        ['Vooraanzicht kegel = <strong>driehoek</strong> (gelijkbenig); bovenaanzicht = cirkel met middelpunt.'], ['Front view of a cone = <strong>triangle</strong> (isosceles); top view = circle with a centre dot.']),
+      // --- Symmetrie & coördinaten ---
+      N('sym', SY[0], SY[1], 'Hoeveel symmetrieassen heeft een vierkant?', 'How many lines of symmetry does a square have?',
+        'symmetrieassen = ?', '', 4, '2 door de middens van de zijden, 2 langs de diagonalen.', '2 through the midpoints of the sides, 2 along the diagonals.',
+        ['2 + 2 = <strong>4</strong>.', 'Rechthoek: 2 · ruit: 2 (de diagonalen) · gelijkzijdige driehoek: 3 · cirkel: oneindig veel.'], ['2 + 2 = <strong>4</strong>.', 'Rectangle: 2 · rhombus: 2 (the diagonals) · equilateral triangle: 3 · circle: infinitely many.']),
+      N('sym', SY[0], SY[1], 'Hoeveel symmetrieassen heeft een rechthoek (geen vierkant)?', 'How many lines of symmetry does a rectangle (not a square) have?',
+        'symmetrieassen = ?', '', 2, 'Vouw hem: langs de diagonaal past het NIET.', 'Fold it: along the diagonal it does NOT match.',
+        ['Alleen de 2 middenlijnen → <strong>2</strong>. De diagonalen zijn géén symmetrieassen.'], ['Only the 2 middle lines → <strong>2</strong>. The diagonals are not lines of symmetry.']),
+      N('sym', SY[0], SY[1], 'Hoeveel symmetrieassen heeft een gelijkzijdige driehoek?', 'How many lines of symmetry does an equilateral triangle have?',
+        'symmetrieassen = ?', '', 3, 'Van elk hoekpunt naar het midden van de overstaande zijde.', 'From each vertex to the middle of the opposite side.',
+        ['3 hoekpunten → <strong>3</strong> assen. Gelijkbenig: 1 · ongelijkbenig: 0.'], ['3 vertices → <strong>3</strong> lines. Isosceles: 1 · scalene: 0.']),
+      C('sym', SY[0], SY[1], 'Bij spiegelen ligt het beeldpunt …', 'When reflecting, the image point is …',
+        ['even ver van de spiegelas, aan de andere kant', 'altijd 1 vakje verder', 'op de spiegelas', 'twee keer zo ver'],
+        ['the same distance from the mirror line, on the other side', 'always 1 square further', 'on the mirror line', 'twice as far'], 0,
+        'Denk aan je spiegelbeeld.', 'Think of your mirror image.',
+        ['Spiegelen: zelfde afstand tot de spiegelas, loodrecht erop, aan de overkant.'], ['Reflection: same distance from the mirror line, perpendicular to it, on the other side.']),
+      C('coord', CO[0], CO[1], 'Bij het roosterpunt (5, 2) is 5 …', 'In the grid point (5, 2), the 5 is …',
+        ['het getal op de horizontale as (eerst naar rechts)', 'het getal op de verticale as (eerst naar boven)'],
+        ['the number on the horizontal axis (go right first)', 'the number on the vertical axis (go up first)'], 0,
+        'Eerst de gang door, dan de trap op.', 'Along the corridor, then up the stairs.',
+        ['(x, y): <strong>eerst horizontaal</strong>, dan verticaal.'], ['(x, y): <strong>horizontal first</strong>, then vertical.']),
+      C('coord', CO[0], CO[1], 'Punt A (2, 3) wordt 4 vakjes naar rechts verschoven. Wat is het nieuwe punt?', 'Point A (2, 3) is moved 4 squares to the right. What is the new point?',
+        ['(6, 3)', '(2, 7)', '(6, 7)', '(4, 3)'], null, 0,
+        'Naar rechts verandert alleen het eerste getal.', 'Moving right changes only the first number.',
+        ['2 + 4 = 6; de hoogte blijft 3 → <strong>(6, 3)</strong>.'], ['2 + 4 = 6; the height stays 3 → <strong>(6, 3)</strong>.'])
+    ];
+  }
+
   const BUILDERS = {
     units: buildUnitQuestions,
     shapes: buildShapeQuestions,
     getallen: buildGetallenQuestions,
-    ops: buildOpsQuestions
+    ops: buildOpsQuestions,
+    meet: buildMeetQuestions
   };
 
-  const MODE_ORDER = ['units', 'shapes', 'getallen', 'ops'];
+  const MODE_ORDER = ['units', 'shapes', 'getallen', 'ops', 'meet'];
 
   // ===== Optional Local Nickname & Offline-Queued Private Study Sync =====
   const FB_BASE = 'https://wizard-chess-manon-default-rtdb.europe-west1.firebasedatabase.app/owlq';
@@ -3299,7 +3482,7 @@
     return s || 'default';
   }
   function examTargetForMode(m) {
-    return m === 'ops' ? EXAM_TUE_MS : EXAM_MON_MS;
+    return (m === 'ops' || m === 'meet') ? EXAM_TUE_MS : EXAM_MON_MS;
   }
   function loadLocalMathsSrs(slug) {
     const sl = slug || playerSlug();
@@ -3401,7 +3584,7 @@
     const strip = document.getElementById('srsStrip');
     if (!strip || !currentDeckIds.length) return;
     const st = SRS.computeStats(currentDeckIds, mathsSrs, Date.now(), examTargetForMode(mode));
-    const dayLbl = mode === 'ops'
+    const dayLbl = (mode === 'ops' || mode === 'meet')
       ? (lang === 'nl' ? 'Klaar voor dinsdag (FSRS)' : 'Ready for Tuesday (FSRS)')
       : (lang === 'nl' ? 'Klaar voor morgen (FSRS)' : 'Ready for Monday (FSRS)');
     document.getElementById('srsTitle').textContent = `${dayLbl}: ${st.readinessPct}%`;
@@ -3605,11 +3788,12 @@
     const sndBtn = document.getElementById('btnSound');
     sndBtn.classList.toggle('active', soundOn);
     sndBtn.textContent = soundOn ? T().soundOn : T().soundOff;
-    const [u, s, g, o] = T().tabs;
+    const [u, s, g, o, mk] = T().tabs;
     document.getElementById('tUnits1').textContent = u[0];  document.getElementById('tUnits2').textContent = u[1];
     document.getElementById('tShapes1').textContent = s[0]; document.getElementById('tShapes2').textContent = s[1];
     document.getElementById('tGet1').textContent = g[0];    document.getElementById('tGet2').textContent = g[1];
     document.getElementById('tOps1').textContent = o[0];    document.getElementById('tOps2').textContent = o[1];
+    document.getElementById('tMeet1').textContent = mk[0];  document.getElementById('tMeet2').textContent = mk[1];
     document.getElementById('lblCorrect').textContent = T().correct;
     document.getElementById('lblStreak').textContent = T().streak;
     document.getElementById('lblRetry').textContent = T().retry;
