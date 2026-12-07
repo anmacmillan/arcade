@@ -1099,6 +1099,17 @@
 
   // ===== Bilingual Worked Examples (closely hugging VAN IN Proefenen examples) =====
   const EXAMPLES = {
+    bundle: (L) => {
+      if (!current) return '';
+      const pool = (BUILDERS[mode] ? BUILDERS[mode]() : []).filter(q => q.exampleKey === 'bundle' && q.tag.nl === current.tag.nl && q.prompt.nl !== current.prompt.nl);
+      const ex = pool[Math.floor(Math.random() * pool.length)];
+      if (!ex) return '';
+      const nl = L === 'nl';
+      const ans = ex.type === 'choice' ? (nl ? ex.choices.nl : ex.choices.en)[ex.answerIdx] : String(ex.answer).replace('.', ',') + (ex.unit ? ' ' + ex.unit : '');
+      return `<h4>📝 ${nl ? 'Voorbeeld uit de bundel' : 'Worked example from the booklet'}: ${nl ? ex.tag.nl : ex.tag.en}</h4>
+        <p style="margin:0 0 6px"><strong>${nl ? 'Opdracht' : 'Task'}:</strong> ${nl ? ex.prompt.nl : ex.prompt.en}</p>
+        ${ex.work(L)}<p style="margin:6px 0 0"><strong>${nl ? 'Antwoord' : 'Answer'}:</strong> ${ans}</p>`;
+    },
     area_metric: (L) => L === 'nl' ? `
       <h4>📝 Voorbeeld (uit bundel MMR, Blok 1 p. 4)</h4>
       <p style="margin:0 0 6px"><strong>Opdracht:</strong> Zet om: <strong>12,3 dm² = … cm²</strong></p>
@@ -1754,6 +1765,7 @@
     ],
     meet: [
       { id: 'all',   nl: 'Alles', en: 'All' },
+      { id: 'mk',    nl: '⭐⭐ Uit de bundel', en: '⭐⭐ From the booklet' },
       { id: 'hoek',  nl: 'Hoeken', en: 'Angles' },
       { id: 'lijn',  nl: 'Lijnen', en: 'Lines' },
       { id: 'drie',  nl: '⭐ Driehoeken', en: '⭐ Triangles' },
@@ -3503,12 +3515,1377 @@
         ['(x, y): horizontal first, then vertical.', 'Left: x gets smaller → 3 − 2 = 1.', 'Down: y gets smaller → 5 − 1 = 4.', 'New point: <strong>(1, 4)</strong>.'])
     });
   })();
+
+  // ===== Uit de bundel (MK): parallel drills from Juf Stéphanie's 'Nog even proefenen' key, written by Gemini Neon, checked =====
+  function buildBundleMeet() {
+    const W = (nl, en) => (L) => `<ol class="step-list">${(L === 'nl' ? nl : en).map(x => `<li>${x}</li>`).join('')}</ol>`;
+    const C = (sub, tnl, ten, pnl, pen, cnl, cen, idx, hnl, hen, wnl, wen) => ({ sub, helper: 'none', exampleKey: 'bundle', cls: 'meet', type: 'choice', tag: { nl: tnl, en: ten }, prompt: { nl: pnl, en: pen }, choices: { nl: cnl, en: cen || cnl }, answerIdx: idx, hint: { nl: hnl, en: hen }, work: W(wnl, wen) });
+    const N = (sub, tnl, ten, pnl, pen, expr, unit, answer, hnl, hen, wnl, wen) => ({ sub, helper: 'none', exampleKey: 'bundle', cls: 'meet', type: 'single', tag: { nl: tnl, en: ten }, prompt: { nl: pnl, en: pen }, expr, unit, answer, hint: { nl: hnl, en: hen }, work: W(wnl, wen) });
+    return [
+C(
+    'mk',
+    'Blok 2 · 11 Evenwijdig, snijdend en loodrecht',
+    'Block 2 · 11 Parallel, intersecting and perpendicular',
+    'De rechten p en q blijven overal op precies 3 cm van elkaar en snijden elkaar nooit. Welke notatie past hierbij?',
+    'Lines p and q stay everywhere exactly 3 cm apart and never intersect. Which notation fits?',
+    ['p ⊥ q', 'p // q', 'p ∦ q (snijdend)'],
+    null,
+    1,
+    'Rechten die altijd op dezelfde afstand blijven, zijn evenwijdig.',
+    'Lines that always stay the same distance apart are parallel.',
+    [
+      'Twee rechten die elkaar nooit snijden en overal even ver uit elkaar liggen, zijn <strong>evenwijdige rechten</strong>.',
+      'Het symbool voor evenwijdig is <strong>//</strong>.',
+      'We schrijven dus <strong>p // q</strong>.'
+    ],
+    [
+      'Two lines that never intersect and stay the same distance apart everywhere are <strong>parallel lines</strong>.',
+      'The symbol for parallel is <strong>//</strong>.',
+      'So we write <strong>p // q</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 2 · 11 Evenwijdig, snijdend en loodrecht',
+    'Block 2 · 11 Parallel, intersecting and perpendicular',
+    'De rechten u en v snijden elkaar onder een hoek van 55°. Welk symbool hoort tussen u en v?',
+    'Lines u and v intersect at an angle of 55°. Which symbol belongs between u and v?',
+    ['u // v', 'u ⊥ v', 'u ∦ v (snijdend)'],
+    null,
+    2,
+    'Is 55° een rechte hoek (90°)? Zo niet, dan zijn de rechten gewoon snijdend.',
+    'Is 55° a right angle (90°)? If not, the lines are simply intersecting.',
+    [
+      'De rechten snijden elkaar, dus ze zijn niet evenwijdig (niet //).',
+      'De snijhoek is 55° en geen 90°, dus ze staan niet loodrecht op elkaar (niet ⊥).',
+      'Voor gewoon snijdende rechten gebruiken we <strong>∦</strong>: <strong>u ∦ v</strong>.'
+    ],
+    [
+      'The lines cross each other, so they are not parallel (not //).',
+      'The angle is 55°, not 90°, so they are not perpendicular (not ⊥).',
+      'For ordinary intersecting lines we use <strong>∦</strong>: <strong>u ∦ v</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 2 · 11 Evenwijdig, snijdend en loodrecht',
+    'Block 2 · 11 Parallel, intersecting and perpendicular',
+    'Door de punten P en Q teken je rechten k en m evenwijdig aan de rechte n (dus k // n en m // n). Hoe liggen k en m ten opzichte van elkaar?',
+    'Through points P and Q you draw lines k and m parallel to line n (so k // n and m // n). How do k and m lie relative to each other?',
+    ['k // m', 'k ⊥ m', 'k ∦ m (snijdend)'],
+    null,
+    0,
+    'Als twee rechten allebei evenwijdig zijn aan dezelfde rechte, lopen ze in dezelfde richting.',
+    'If two lines are both parallel to the same line, they run in the same direction.',
+    [
+      'Rechte k heeft dezelfde richting als n (<strong>k // n</strong>).',
+      'Rechte m heeft ook dezelfde richting als n (<strong>m // n</strong>).',
+      'Daarom lopen k en m ook evenwijdig aan elkaar: <strong>k // m</strong>.'
+    ],
+    [
+      'Line k has the same direction as n (<strong>k // n</strong>).',
+      'Line m also has the same direction as n (<strong>m // n</strong>).',
+      'Therefore k and m are also parallel to each other: <strong>k // m</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 2 · 11 Evenwijdig, snijdend en loodrecht',
+    'Block 2 · 11 Parallel, intersecting and perpendicular',
+    'Je tekent lijnstuk [AB] loodrecht op [XY] en lijnstuk [CD] ook loodrecht op [XY]. Welk symbool vul je in tussen [AB] en [CD]?',
+    'You draw line segment [AB] perpendicular to [XY] and line segment [CD] also perpendicular to [XY]. Which symbol goes between [AB] and [CD]?',
+    ['[AB] ⊥ [CD]', '[AB] ∦ [CD] (snijdend)', '[AB] // [CD]'],
+    null,
+    2,
+    'Denk aan de sporten van een ladder die allebei loodrecht op dezelfde stijl staan.',
+    'Think of two rungs of a ladder that are both perpendicular to the same rail.',
+    [
+      'Zowel [AB] als [CD] maakt een hoek van 90° met [XY] (<strong>[AB] ⊥ [XY]</strong> en <strong>[CD] ⊥ [XY]</strong>).',
+      'Twee rechten of lijnstukken die loodrecht staan op dezelfde rechte, lopen altijd in dezelfde richting.',
+      'Dus geldt: <strong>[AB] // [CD]</strong>.'
+    ],
+    [
+      'Both [AB] and [CD] make a 90° angle with [XY] (<strong>[AB] ⊥ [XY]</strong> and <strong>[CD] ⊥ [XY]</strong>).',
+      'Two lines or segments perpendicular to the same line always run in the same direction.',
+      'So <strong>[AB] // [CD]</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 2 · 11 Evenwijdig, snijdend en loodrecht',
+    'Block 2 · 11 Parallel, intersecting and perpendicular',
+    'Gegeven: r ⊥ s en s // t. Hoe liggen de rechten r en t ten opzichte van elkaar?',
+    'Given: r ⊥ s and s // t. How do lines r and t lie relative to each other?',
+    ['r // t', 'r ⊥ t', 'r ∦ t (snijdend)'],
+    null,
+    1,
+    'Omdat s en t evenwijdig zijn, snijdt r ze allebei onder precies dezelfde hoek.',
+    'Because s and t are parallel, r cuts both of them at the exact same angle.',
+    [
+      'Rechte r staat loodrecht op s (hoek van <strong>90°</strong>).',
+      'Rechte t loopt evenwijdig met s (<strong>s // t</strong>).',
+      'Een rechte die loodrecht staat op één van twee evenwijdige rechten, staat ook loodrecht op de andere: <strong>r ⊥ t</strong>.'
+    ],
+    [
+      'Line r is perpendicular to s (angle of <strong>90°</strong>).',
+      'Line t is parallel to s (<strong>s // t</strong>).',
+      'A line perpendicular to one of two parallel lines is also perpendicular to the other: <strong>r ⊥ t</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 2 · 12 Regelmatige veelhoeken',
+    'Block 2 · 12 Regular polygons',
+    'Wanneer is een veelhoek een regelmatige veelhoek?',
+    'When is a polygon a regular polygon?',
+    [
+      'Als alleen alle zijden even lang zijn',
+      'Als alleen alle hoeken even groot zijn',
+      'Als alle hoeken gelijk zijn én alle zijden gelijk zijn',
+      'Als de figuur minstens vier zijden heeft'
+    ],
+    [
+      'When only all sides are equal in length',
+      'When only all angles are equal',
+      'When all angles are equal and all sides are equal',
+      'When the shape has at least four sides'
+    ],
+    2,
+    'Denk aan de twee vakjes die je bij elke figuur met je geodriehoek moet controleren.',
+    'Think of the two checkboxes you have to verify on every shape with your set square.',
+    [
+      'Controleer eerst of <strong>alle hoeken gelijk</strong> zijn.',
+      'Controleer daarna of <strong>alle zijden gelijk</strong> zijn.',
+      'Pas als <strong>beide</strong> voorwaarden kloppen, is het een <strong>regelmatige veelhoek</strong>.'
+    ],
+    [
+      'First check whether <strong>all angles are equal</strong>.',
+      'Then check whether <strong>all sides are equal</strong>.',
+      'Only when <strong>both</strong> conditions hold is it a <strong>regular polygon</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 2 · 12 Regelmatige veelhoeken',
+    'Block 2 · 12 Regular polygons',
+    'Een ruit heeft 4 zijden van 6 cm, twee hoeken van 70° en twee hoeken van 110°. Is deze ruit een regelmatige veelhoek?',
+    'A rhombus has 4 sides of 6 cm, two angles of 70° and two angles of 110°. Is this rhombus a regular polygon?',
+    [
+      'Ja, want alle vier de zijden zijn even lang',
+      'Nee, want alle zijden zijn gelijk, maar niet alle hoeken zijn gelijk',
+      'Nee, want alle hoeken zijn gelijk, maar niet alle zijden zijn gelijk',
+      'Nee, want geen enkele zijde of hoek is gelijk'
+    ],
+    [
+      'Yes, because all four sides are equal in length',
+      'No, because all sides are equal, but not all angles are equal',
+      'No, because all angles are equal, but not all sides are equal',
+      'No, because none of the sides or angles are equal'
+    ],
+    1,
+    'Check zowel de zijden als de hoeken: 70° is niet gelijk aan 110°.',
+    'Check both the sides and the angles: 70° is not equal to 110°.',
+    [
+      'Zijden: alle 4 zijn 6 cm → <strong>alle zijden gelijk</strong>.',
+      'Hoeken: 70° en 110° zijn verschillend → <strong>niet alle hoeken gelijk</strong>.',
+      'Omdat niet beide vakjes kloppen, is deze ruit <strong>geen regelmatige veelhoek</strong>.'
+    ],
+    [
+      'Sides: all 4 are 6 cm → <strong>all sides are equal</strong>.',
+      'Angles: 70° and 110° differ → <strong>not all angles are equal</strong>.',
+      'Because not both conditions hold, this rhombus is <strong>not a regular polygon</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 2 · 12 Regelmatige veelhoeken',
+    'Block 2 · 12 Regular polygons',
+    'Een rechthoek is 9 cm lang en 4 cm breed en heeft vier rechte hoeken (90°). Wat klopt voor deze rechthoek?',
+    'A rectangle is 9 cm long and 4 cm wide and has four right angles (90°). What is true for this rectangle?',
+    [
+      'Alle hoeken gelijk en alle zijden gelijk → regelmatige veelhoek',
+      'Alle zijden gelijk, niet alle hoeken gelijk → geen regelmatige veelhoek',
+      'Alle hoeken gelijk, niet alle zijden gelijk → geen regelmatige veelhoek',
+      'Niet alle hoeken gelijk en niet alle zijden gelijk → geen regelmatige veelhoek'
+    ],
+    [
+      'All angles equal and all sides equal → regular polygon',
+      'All sides equal, not all angles equal → not a regular polygon',
+      'All angles equal, not all sides equal → not a regular polygon',
+      'Not all angles equal and not all sides equal → not a regular polygon'
+    ],
+    2,
+    'Vergelijk 9 cm met 4 cm en vergelijk de vier hoeken van 90°.',
+    'Compare 9 cm with 4 cm and compare the four 90° angles.',
+    [
+      'Hoeken: vier keer 90° → <strong>alle hoeken gelijk</strong>.',
+      'Zijden: 9 cm en 4 cm zijn niet even lang → <strong>niet alle zijden gelijk</strong>.',
+      'Alleen een <strong>vierkant</strong> is een regelmatige vierhoek; deze rechthoek dus niet.'
+    ],
+    [
+      'Angles: four times 90° → <strong>all angles are equal</strong>.',
+      'Sides: 9 cm and 4 cm are not the same length → <strong>not all sides are equal</strong>.',
+      'Only a <strong>square</strong> is a regular quadrilateral, so this rectangle is not.'
+    ]
+  ),
+  N(
+    'mk',
+    'Blok 2 · 12 Regelmatige veelhoeken',
+    'Block 2 · 12 Regular polygons',
+    'Een regelmatige zeshoek heeft een omtrek van 51 cm. Hoe lang is één zijde?',
+    'A regular hexagon has a perimeter of 51 cm. How long is one side?',
+    'Antwoord = ?',
+    'cm',
+    8.5,
+    'Bij een regelmatige zeshoek zijn alle 6 zijden precies even lang.',
+    'In a regular hexagon, all 6 sides are exactly the same length.',
+    [
+      'Een regelmatige zeshoek heeft <strong>6 gelijke zijden</strong>.',
+      'Deel de omtrek door 6: 51 : 6 = (48 : 6) + (3 : 6) = 8 + 0,5.',
+      'Elke zijde is dus <strong>8,5 cm</strong> lang.'
+    ],
+    [
+      'A regular hexagon has <strong>6 equal sides</strong>.',
+      'Divide the perimeter by 6: 51 ÷ 6 = (48 ÷ 6) + (3 ÷ 6) = 8 + 0,5.',
+      'So each side is <strong>8,5 cm</strong> long.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 2 · 13 Veelhoeken omstructureren',
+    'Block 2 · 13 Restructuring polygons',
+    'Om van een parallellogram een rechthoek te maken, knip je links een rechthoekige driehoek af en plak je die rechts weer aan. Welke manier van omstructureren gebruik je?',
+    'To turn a parallelogram into a rectangle, you cut a right-angled triangle off the left side and reattach it on the right side. Which restructuring method are you using?',
+    [
+      'De veelhoek verdelen in gekende vier- of driehoeken',
+      'De veelhoek aanvullen tot een bekende vierhoek',
+      'Een stukje van de veelhoek wegnemen en op een andere plaats weer bijvoegen'
+    ],
+    [
+      'Dividing the polygon into known quadrilaterals or triangles',
+      'Completing the polygon to form a known quadrilateral',
+      'Taking away a piece of the polygon and reattaching it in another place'
+    ],
+    2,
+    'Je verplaatst een stuk van de figuur zonder de oppervlakte te veranderen.',
+    'You move a piece of the shape without changing its area.',
+    [
+      'Je snijdt links een stukje weg en voegt precies datzelfde stukje rechts weer toe.',
+      'Zo vorm je een bekende vierhoek (een rechthoek).',
+      'Dat is manier 3: <strong>een stukje wegnemen en op een andere plaats weer bijvoegen</strong>.'
+    ],
+    [
+      'You remove a piece on the left and attach that exact same piece on the right.',
+      'This turns the shape into a known quadrilateral (a rectangle).',
+      'That is method 3: <strong>taking away a piece and reattaching it in another place</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 2 · 13 Veelhoeken omstructureren',
+    'Block 2 · 13 Restructuring polygons',
+    'Je hebt een vijfhoek in de vorm van een huisje. Met stippellijnen teken je linksboven en rechtsboven twee driehoeken erbij, zodat je één grote rechthoek krijgt. Welke manier van omstructureren is dit?',
+    'You have a house-shaped pentagon. With dashed lines you add two triangles at the top left and top right so that you get one large rectangle. Which restructuring method is this?',
+    [
+      'De veelhoek aanvullen tot een bekende vierhoek',
+      'Een stukje wegnemen en op een andere plaats weer bijvoegen',
+      'De veelhoek verdelen in bekende veelhoeken'
+    ],
+    [
+      'Completing the polygon to form a known quadrilateral',
+      'Taking away a piece and reattaching it in another place',
+      'Dividing the polygon into known polygons'
+    ],
+    0,
+    'Je tekent er stukjes bij tot de buitenrand een grote rechthoek vormt.',
+    'You draw extra pieces around the shape until the outer border forms a large rectangle.',
+    [
+      'Je voegt buiten de figuur stippellijnen toe om de open hoeken op te vullen.',
+      'Zo maak je van de vijfhoek een volledige rechthoek.',
+      'Dat is manier 2: <strong>de veelhoek aanvullen tot een bekende vierhoek</strong>.'
+    ],
+    [
+      'You add dashed lines outside the figure to fill in the missing corners.',
+      'This turns the pentagon into a complete rectangle.',
+      'That is method 2: <strong>completing the polygon to form a known quadrilateral</strong>.'
+    ]
+  ),
+  N(
+    'mk',
+    'Blok 2 · 13 Veelhoeken omstructureren',
+    'Block 2 · 13 Restructuring polygons',
+    'Een figuur is een rechthoek van 12 cm op 5 cm met bovenaan een uitstekend vierkant van 2 cm op 2 cm en onderaan een even groot ontbrekend vierkant van 2 cm op 2 cm. Je verplaatst het uitstekende vierkant in het lege gat. Wat is de oppervlakte van de figuur?',
+    'A shape is a 12 cm by 5 cm rectangle with a 2 cm by 2 cm square sticking out at the top and an identical 2 cm by 2 cm square missing at the bottom. You move the sticking-out square into the empty gap. What is the area of the shape?',
+    'Antwoord = ?',
+    'cm²',
+    60,
+    'Als je het uitstekende stukje precies in het gat legt, hou je één volledige rechthoek over.',
+    'When you place the sticking-out piece neatly into the gap, you are left with one complete rectangle.',
+    [
+      'Neem het uitstekende vierkant (2 cm × 2 cm) weg en voeg het onderaan in het even grote gat bij.',
+      'De omgestructureerde figuur is nu een volledige rechthoek van <strong>12 cm op 5 cm</strong>.',
+      'Oppervlakte = 12 × 5 = <strong>60 cm²</strong>.'
+    ],
+    [
+      'Take away the sticking-out square (2 cm × 2 cm) and place it into the matching gap at the bottom.',
+      'The restructured figure is now a complete rectangle of <strong>12 cm by 5 cm</strong>.',
+      'Area = 12 × 5 = <strong>60 cm²</strong>.'
+    ]
+  ),
+  N(
+    'mk',
+    'Blok 2 · 13 Veelhoeken omstructureren',
+    'Block 2 · 13 Restructuring polygons',
+    'Je verdeelt een vijfhoek met een hulplijn in een rechthoek van 9 cm op 4 cm en een driehoek met een oppervlakte van 13,5 cm². Wat is de totale oppervlakte van de vijfhoek?',
+    'You divide a pentagon with a helper line into a rectangle of 9 cm by 4 cm and a triangle with an area of 13,5 cm². What is the total area of the pentagon?',
+    'Antwoord = ?',
+    'cm²',
+    49.5,
+    'Bereken eerst de oppervlakte van de rechthoek en tel er de oppervlakte van de driehoek bij op.',
+    'First calculate the area of the rectangle, then add the area of the triangle.',
+    [
+      'Oppervlakte van de rechthoek: 9 × 4 = <strong>36 cm²</strong>.',
+      'Tel de oppervlakte van de driehoek erbij op: 36 + 13,5 = <strong>49,5 cm²</strong>.'
+    ],
+    [
+      'Area of the rectangle: 9 × 4 = <strong>36 cm²</strong>.',
+      'Add the area of the triangle: 36 + 13,5 = <strong>49,5 cm²</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 2 · 14 Knipfiguren',
+    'Block 2 · 14 Cut-out figures',
+    'Je vouwt een rechthoekig blad één keer in twee. Langs de vouwlijn knip je een halve cirkel weg (met de rechte kant op de vouwlijn). Wat zie je als je het blad weer openvouwt?',
+    'You fold a rectangular sheet of paper in half once. Along the fold line you cut out a half-circle (with its straight edge on the fold line). What do you see when you unfold the sheet?',
+    [
+      '2 aparte halve cirkels aan de buitenrand',
+      '1 volledige cirkel op de vouwlijn',
+      '4 kleine halve cirkels in de hoeken',
+      '1 halve cirkel op de vouwlijn'
+    ],
+    [
+      '2 separate half-circles on the outer edge',
+      '1 complete circle on the fold line',
+      '4 small half-circles in the corners',
+      '1 half-circle on the fold line'
+    ],
+    1,
+    'De vouwlijn werkt als een spiegel: wat je op de vouwlijn knipt, klapt dubbel open tot één vorm.',
+    'The fold line acts like a mirror: what you cut on the fold opens up into one symmetrical shape.',
+    [
+      'Omdat de knip recht <strong>op de vouwlijn</strong> ligt, spiegelt de halve cirkel direct tegen zichzelf aan.',
+      'Twee halve cirkels tegen elkaar vormen samen <strong>1 volledige cirkel op de vouwlijn</strong>.'
+    ],
+    [
+      'Because the cut lies right <strong>on the fold line</strong>, the half-circle mirrors directly against itself.',
+      'Two half-circles joined together form <strong>1 complete circle on the fold line</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 2 · 14 Knipfiguren',
+    'Block 2 · 14 Cut-out figures',
+    'Je vouwt een rechthoekig blad één keer horizontaal dubbel: de vouwlijn zit bovenaan en de twee losse randen zitten onderaan. Je knipt een klein vierkant weg uit de losse rechteronderhoek. Wat zie je als je het blad openvouwt?',
+    'You fold a rectangular sheet of paper once horizontally: the fold line is at the top and the two loose edges are at the bottom. You cut a small square out of the loose bottom-right corner. What do you see when you unfold the sheet?',
+    [
+      '1 vierkant in het midden op de vouwlijn',
+      '4 vierkanten, één in elke hoek van het blad',
+      '2 vierkanten: één rechtsboven en één rechtsonder',
+      '1 lange rechthoek aan de rechterrand'
+    ],
+    [
+      '1 square in the middle on the fold line',
+      '4 squares, one in each corner of the sheet',
+      '2 squares: one top-right and one bottom-right',
+      '1 long rectangle on the right edge'
+    ],
+    2,
+    'Je knipt door twee losse lagen heen, ver weg van de vouwlijn.',
+    'You are cutting through two loose layers, away from the fold line.',
+    [
+      'De knip raakt de vouwlijn niet, dus de uitsparingen blijven <strong>los van elkaar</strong>.',
+      'Je knipt door <strong>2 lagen</strong> aan de rechterkant van het blad.',
+      'Na het openvouwen zie je <strong>2 vierkanten: één rechtsboven en één rechtsonder</strong>.'
+    ],
+    [
+      'The cut does not touch the fold line, so the cutouts stay <strong>separate</strong>.',
+      'You cut through <strong>2 layers</strong> on the right side of the sheet.',
+      'When unfolded, you see <strong>2 squares: one top-right and one bottom-right</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 2 · 14 Knipfiguren',
+    'Block 2 · 14 Cut-out figures',
+    'Je vouwt een rechthoekig blad twee keer dubbel: eerst horizontaal en dan verticaal (twee vouwlijnen). Je knipt een kleine rechthoekige driehoek weg van de hoek waar BEIDE vouwlijnen samenkomen. Wat zie je in het midden als je het blad helemaal openvouwt?',
+    'You fold a rectangular sheet of paper in half twice: first horizontally, then vertically (two fold lines). You cut a small right-angled triangle off the corner where BOTH fold lines meet. What do you see in the centre when you unfold the sheet completely?',
+    [
+      '1 ruit (gedraaid vierkant) precies in het midden van het blad',
+      '4 aparte driehoeken in de vier buitenhoeken',
+      '2 driehoeken aan de boven- en onderrand',
+      '1 enkele driehoek in het midden van het blad'
+    ],
+    [
+      '1 diamond (rotated square) right in the centre of the sheet',
+      '4 separate triangles in the four outer corners',
+      '2 triangles on the top and bottom edges',
+      '1 single triangle in the centre of the sheet'
+    ],
+    0,
+    'De hoek waar de twee vouwlijnen elkaar kruisen, is precies het middelpunt van het opengevouwen blad.',
+    'The corner where the two fold lines cross is the exact centre of the unfolded sheet.',
+    [
+      'De hoek waar beide vouwlijnen samenkomen, ligt na het openvouwen precies in het <strong>midden van het blad</strong>.',
+      'De kleine rechthoekige driehoek wordt twee keer gespiegeld (horizontaal én verticaal), zodat 4 driehoeken tegen elkaar komen te liggen.',
+      'Samen vormen ze <strong>1 ruit (gedraaid vierkant) in het midden van het blad</strong>.'
+    ],
+    [
+      'The corner where both fold lines meet lies right at the <strong>centre of the unfolded sheet</strong>.',
+      'The small right-angled triangle mirrors twice (horizontally and vertically), placing 4 triangles together.',
+      'Together they form <strong>1 diamond (rotated square) in the centre of the sheet</strong>.'
+    ]
+  ),
+  N(
+    'mk',
+    'Blok 2 · 14 Knipfiguren',
+    'Block 2 · 14 Cut-out figures',
+    'Je vouwt een rechthoekig blad twee keer dubbel (in 4 lagen). Je knipt een klein vierkantje weg van de buitenhoek waar alle 4 de losse hoekjes op elkaar liggen (niet tegen een vouwlijn). Hoeveel vierkante hoekjes zijn er uitgeknipt als je het blad helemaal openvouwt?',
+    'You fold a rectangular sheet of paper in half twice (into 4 layers). You cut a small square off the outer corner where all 4 loose paper corners lie together (away from both fold lines). How many square corners are cut out when you unfold the sheet completely?',
+    'Antwoord = ?',
+    '',
+    4,
+    'Je knipt door 4 lagen heen en de knip raakt geen enkele vouwlijn.',
+    'You cut through 4 layers and the cut does not touch either fold line.',
+    [
+      'Door twee keer te vouwen liggen er <strong>4 lagen</strong> papier op elkaar.',
+      'De knip zit aan de <strong>losse buitenhoek</strong> en raakt geen enkele vouwlijn, dus de 4 uitsparingen komen los van elkaar te liggen.',
+      'In elke van de 4 buitenhoeken van het blad ontbreekt een vierkantje: samen <strong>4</strong>.'
+    ],
+    [
+      'Folding twice puts <strong>4 layers</strong> of paper on top of each other.',
+      'The cut is at the <strong>loose outer corner</strong> and touches neither fold line, so the 4 cutouts stay separate.',
+      'Each of the 4 outer corners of the sheet is missing a square: <strong>4</strong> in total.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 3 · 14 Soorten driehoeken',
+    'Block 3 · 14 Types of triangles',
+    'Een driehoek heeft hoeken van 35°, 55° en 90°. Hoe noemen we deze driehoek volgens zijn hoeken?',
+    'A triangle has angles of 35°, 55° and 90°. What is this triangle called according to its angles?',
+    [
+      'een scherphoekige driehoek',
+      'een rechthoekige driehoek',
+      'een stomphoekige driehoek'
+    ],
+    [
+      'an acute-angled triangle',
+      'a right-angled triangle',
+      'an obtuse-angled triangle'
+    ],
+    1,
+    'Kijk naar de grootste hoek: 90° is precies een rechte hoek.',
+    'Look at the largest angle: 90° is exactly a right angle.',
+    [
+      '35° en 55° zijn kleiner dan 90° (<strong>2 scherpe hoeken</strong>).',
+      '90° is precies <strong>1 rechte hoek</strong>.',
+      'Een driehoek met 2 scherpe hoeken en 1 rechte hoek is <strong>een rechthoekige driehoek</strong>.'
+    ],
+    [
+      '35° and 55° are less than 90° (<strong>2 acute angles</strong>).',
+      '90° is exactly <strong>1 right angle</strong>.',
+      'A triangle with 2 acute angles and 1 right angle is <strong>a right-angled triangle</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 3 · 14 Soorten driehoeken',
+    'Block 3 · 14 Types of triangles',
+    'Een driehoek heeft hoeken van 28°, 42° en 110°. Hoe noemen we deze driehoek volgens zijn hoeken?',
+    'A triangle has angles of 28°, 42° and 110°. What is this triangle called according to its angles?',
+    [
+      'een scherphoekige driehoek',
+      'een rechthoekige driehoek',
+      'een stomphoekige driehoek'
+    ],
+    [
+      'an acute-angled triangle',
+      'a right-angled triangle',
+      'an obtuse-angled triangle'
+    ],
+    2,
+    'Vergelijk de grootste hoek (110°) met een rechte hoek (90°).',
+    'Compare the largest angle (110°) with a right angle (90°).',
+    [
+      '28° en 42° zijn kleiner dan 90° (<strong>2 scherpe hoeken</strong>).',
+      '110° is groter dan 90° (<strong>1 stompe hoek</strong>).',
+      'Een driehoek met 2 scherpe hoeken en 1 stompe hoek is <strong>een stomphoekige driehoek</strong>.'
+    ],
+    [
+      '28° and 42° are less than 90° (<strong>2 acute angles</strong>).',
+      '110° is greater than 90° (<strong>1 obtuse angle</strong>).',
+      'A triangle with 2 acute angles and 1 obtuse angle is <strong>an obtuse-angled triangle</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 3 · 14 Soorten driehoeken',
+    'Block 3 · 14 Types of triangles',
+    'Een driehoek heeft zijden van 5,5 cm, 8 cm en 5,5 cm. Hoe noemen we deze driehoek volgens zijn zijden?',
+    'A triangle has sides of 5,5 cm, 8 cm and 5,5 cm. What is this triangle called according to its sides?',
+    [
+      'een gelijkzijdige driehoek',
+      'een gelijkbenige driehoek',
+      'een ongelijkbenige driehoek'
+    ],
+    [
+      'an equilateral triangle',
+      'an isosceles triangle',
+      'a scalene triangle'
+    ],
+    1,
+    'Tel hoeveel zijden precies even lang zijn.',
+    'Count how many sides are exactly the same length.',
+    [
+      'De zijden zijn 5,5 cm, 8 cm en 5,5 cm.',
+      'Er zijn precies <strong>2 gelijke zijden</strong> (5,5 cm en 5,5 cm).',
+      'Een driehoek met 2 gelijke zijden is <strong>een gelijkbenige driehoek</strong>.'
+    ],
+    [
+      'The sides are 5,5 cm, 8 cm and 5,5 cm.',
+      'There are exactly <strong>2 equal sides</strong> (5,5 cm and 5,5 cm).',
+      'A triangle with 2 equal sides is <strong>an isosceles triangle</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 3 · 14 Soorten driehoeken',
+    'Block 3 · 14 Types of triangles',
+    'Een driehoek heeft zijden van 4 cm, 6,5 cm en 9 cm. Hoe noemen we deze driehoek volgens zijn zijden?',
+    'A triangle has sides of 4 cm, 6,5 cm and 9 cm. What is this triangle called according to its sides?',
+    [
+      'een gelijkzijdige driehoek',
+      'een gelijkbenige driehoek',
+      'een ongelijkbenige driehoek'
+    ],
+    [
+      'an equilateral triangle',
+      'an isosceles triangle',
+      'a scalene triangle'
+    ],
+    2,
+    'Zijn er twee zijden even lang, of zijn ze alle drie verschillend?',
+    'Are any two sides equal, or are all three different?',
+    [
+      'De lengtes zijn 4 cm, 6,5 cm en 9 cm.',
+      'Alle <strong>3 de zijden zijn verschillend</strong>.',
+      'Een driehoek met 3 verschillende zijden heet <strong>een ongelijkbenige driehoek</strong>.'
+    ],
+    [
+      'The lengths are 4 cm, 6,5 cm and 9 cm.',
+      'All <strong>3 sides are different</strong>.',
+      'A triangle with 3 different sides is called <strong>a scalene triangle</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 3 · 14 Soorten driehoeken',
+    'Block 3 · 14 Types of triangles',
+    'Een driehoek heeft hoeken van 45°, 45° en 90°, en zijden van 6 cm, 6 cm en 8,5 cm. In welk vak van het rooster hoort deze driehoek thuis?',
+    'A triangle has angles of 45°, 45° and 90°, and sides of 6 cm, 6 cm and 8,5 cm. Which cell of the classification grid does this triangle belong in?',
+    [
+      'scherphoekig en gelijkbenig',
+      'rechthoekig en ongelijkbenig',
+      'rechthoekig en gelijkbenig',
+      'stomphoekig en gelijkbenig'
+    ],
+    [
+      'acute-angled and isosceles',
+      'right-angled and scalene',
+      'right-angled and isosceles',
+      'obtuse-angled and isosceles'
+    ],
+    2,
+    'Benoem eerst de soort volgens de hoeken (90°) en daarna volgens de zijden (6 cm, 6 cm, 8,5 cm).',
+    'Name the type first by its angles (90°) and then by its sides (6 cm, 6 cm, 8,5 cm).',
+    [
+      'Hoeken: 45°, 45° en 90° → er is 1 rechte hoek, dus <strong>rechthoekig</strong>.',
+      'Zijden: 6 cm, 6 cm en 8,5 cm → er zijn 2 gelijke zijden, dus <strong>gelijkbenig</strong>.',
+      'In het rooster hoort hij bij <strong>rechthoekig en gelijkbenig</strong>.'
+    ],
+    [
+      'Angles: 45°, 45° and 90° → there is 1 right angle, so <strong>right-angled</strong>.',
+      'Sides: 6 cm, 6 cm and 8,5 cm → there are 2 equal sides, so <strong>isosceles</strong>.',
+      'In the grid it belongs to <strong>right-angled and isosceles</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 3 · 14 Soorten driehoeken',
+    'Block 3 · 14 Types of triangles',
+    'In het rooster met soorten driehoeken blijven altijd twee vakjes leeg. Welke driehoek is ONMOGELIJK?',
+    'In the triangle classification grid, two cells always stay empty. Which triangle is IMPOSSIBLE?',
+    [
+      'een rechthoekige gelijkzijdige driehoek',
+      'een rechthoekige gelijkbenige driehoek',
+      'een stomphoekige ongelijkbenige driehoek',
+      'een scherphoekige gelijkzijdige driehoek'
+    ],
+    [
+      'a right-angled equilateral triangle',
+      'a right-angled isosceles triangle',
+      'an obtuse-angled scalene triangle',
+      'an acute-angled equilateral triangle'
+    ],
+    0,
+    'Hoe groot zijn de hoeken van een gelijkzijdige driehoek altijd?',
+    'How large are the angles of an equilateral triangle always?',
+    [
+      'Bij een <strong>gelijkzijdige driehoek</strong> zijn alle 3 de zijden én alle 3 de hoeken gelijk.',
+      'Elke hoek is altijd 180° : 3 = <strong>60°</strong> (allemaal scherp, &lt; 90°).',
+      'Een gelijkzijdige driehoek is dus altijd scherphoekig en kan <strong>nooit rechthoekig</strong> (of stomphoekig) zijn.'
+    ],
+    [
+      'In an <strong>equilateral triangle</strong>, all 3 sides and all 3 angles are equal.',
+      'Each angle is always 180° ÷ 3 = <strong>60°</strong> (all acute, &lt; 90°).',
+      'So an equilateral triangle is always acute-angled and can <strong>never be right-angled</strong> (or obtuse-angled).'
+    ]
+  ),
+  N(
+    'mk',
+    'Blok 3 · 14 Soorten driehoeken',
+    'Block 3 · 14 Types of triangles',
+    'Een gelijkzijdige driehoek heeft een omtrek van 22,5 cm. Hoe lang is elke zijde?',
+    'An equilateral triangle has a perimeter of 22,5 cm. How long is each side?',
+    'Antwoord = ?',
+    'cm',
+    7.5,
+    'Een gelijkzijdige driehoek heeft 3 gelijke zijden.',
+    'An equilateral triangle has 3 equal sides.',
+    [
+      'Een gelijkzijdige driehoek heeft <strong>3 even lange zijden</strong>.',
+      'Deel de omtrek door 3: 22,5 : 3 = (21 : 3) + (1,5 : 3) = 7 + 0,5.',
+      'Elke zijde meet <strong>7,5 cm</strong>.'
+    ],
+    [
+      'An equilateral triangle has <strong>3 equal sides</strong>.',
+      'Divide the perimeter by 3: 22,5 ÷ 3 = (21 ÷ 3) + (1,5 ÷ 3) = 7 + 0,5.',
+      'Each side measures <strong>7,5 cm</strong>.'
+    ]
+  ),
+C(
+    'mk',
+    'Blok 3 · 15 Driehoeken tekenen',
+    'Block 3 · 15 Drawing triangles',
+    'Je wilt een rechthoekige gelijkbenige driehoek tekenen. Welke werkwijze werkt zeker?',
+    'You want to draw a right-angled isosceles triangle. Which method is guaranteed to work?',
+    [
+      'Teken eerst een hoek van 90° met twee even lange benen en verbind daarna de uiteinden.',
+      'Teken eerst een hoek van 120° met twee even lange benen en verbind de uiteinden.',
+      'Teken drie even lange zijden met drie hoeken van 60°.',
+      'Teken een hoek van 90° met benen van 3 cm en 5 cm en verbind de uiteinden.'
+    ],
+    [
+      'First draw a 90° angle with two equal arms, then connect the endpoints.',
+      'First draw a 120° angle with two equal arms, then connect the endpoints.',
+      'Draw three equal sides with three 60° angles.',
+      'Draw a 90° angle with arms of 3 cm and 5 cm, then connect the endpoints.'
+    ],
+    0,
+    'Let op beide delen van de naam: rechthoekig (90°) én gelijkbenig (2 even lange zijden).',
+    'Watch both parts of the name: right-angled (90°) and isosceles (2 equal sides).',
+    [
+      '<strong>Rechthoekig</strong> betekent: één rechte hoek van 90°.',
+      '<strong>Gelijkbenig</strong> betekent: minstens twee even lange zijden — maak dus beide benen van de rechte hoek even lang.',
+      'Verbind de uiteinden van beide benen: zo krijg je een rechthoekige gelijkbenige driehoek.'
+    ],
+    [
+      '<strong>Right-angled</strong> means one 90° angle.',
+      '<strong>Isosceles</strong> means two equal sides — so make both arms of the right angle the same length.',
+      'Connect the endpoints of both arms to complete the right-angled isosceles triangle.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 3 · 15 Driehoeken tekenen',
+    'Block 3 · 15 Drawing triangles',
+    'Je tekent een hoek van 125° met benen van 3 cm en 6 cm, en verbindt daarna de uiteinden. Welke driehoek krijg je?',
+    'You draw an angle of 125° with arms of 3 cm and 6 cm, then connect the endpoints. Which triangle do you get?',
+    [
+      'een stomphoekige gelijkbenige driehoek',
+      'een stomphoekige ongelijkbenige driehoek',
+      'een scherphoekige ongelijkbenige driehoek',
+      'een rechthoekige ongelijkbenige driehoek'
+    ],
+    [
+      'an obtuse-angled isosceles triangle',
+      'an obtuse-angled scalene triangle',
+      'an acute-angled scalene triangle',
+      'a right-angled scalene triangle'
+    ],
+    1,
+    'Kijk eerst naar de hoek (125° is groter dan 90°) en daarna naar de lengte van de zijden.',
+    'First check the angle (125° is greater than 90°) and then check the side lengths.',
+    [
+      'Een hoek van 125° is groter dan 90°, dus het is een <strong>stomphoekige</strong> driehoek.',
+      'De twee benen meten 3 cm en 6 cm, en de derde zijde tegenover de stompe hoek is nog langer dan 6 cm.',
+      'Alle drie de zijden zijn verschillend: een <strong>stomphoekige ongelijkbenige driehoek</strong>.'
+    ],
+    [
+      'An angle of 125° is greater than 90°, so it is an <strong>obtuse-angled</strong> triangle.',
+      'The two arms measure 3 cm and 6 cm, and the third side opposite the obtuse angle is longer than 6 cm.',
+      'All three sides have different lengths: an <strong>obtuse-angled scalene triangle</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 3 · 15 Driehoeken tekenen',
+    'Block 3 · 15 Drawing triangles',
+    'Een driehoek heeft twee gelijke zijden van 7 cm, een kortere derde zijde, en hoeken van 50°, 65° en 65°. Welke naam past het best?',
+    'A triangle has two equal sides of 7 cm, a shorter third side, and angles of 50°, 65° and 65°. Which name fits best?',
+    [
+      'een gelijkzijdige driehoek',
+      'een stomphoekige gelijkbenige driehoek',
+      'een scherphoekige gelijkbenige driehoek',
+      'een scherphoekige ongelijkbenige driehoek'
+    ],
+    [
+      'an equilateral triangle',
+      'an obtuse-angled isosceles triangle',
+      'an acute-angled isosceles triangle',
+      'an acute-angled scalene triangle'
+    ],
+    2,
+    'Controleer of alle hoeken kleiner zijn dan 90° en hoeveel zijden even lang zijn.',
+    'Check whether all angles are smaller than 90° and how many sides are equal.',
+    [
+      'Alle drie de hoeken (50°, 65° en 65°) zijn &lt; 90°: de driehoek is <strong>scherphoekig</strong>.',
+      'Precies twee zijden zijn even lang (7 cm en 7 cm), dus de driehoek is <strong>gelijkbenig</strong>.',
+      'Samen is dat een <strong>scherphoekige gelijkbenige driehoek</strong>.'
+    ],
+    [
+      'All three angles (50°, 65° and 65°) are &lt; 90°: the triangle is <strong>acute-angled</strong>.',
+      'Exactly two sides are equal (7 cm and 7 cm), so the triangle is <strong>isosceles</strong>.',
+      'Together that gives an <strong>acute-angled isosceles triangle</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 3 · 16 De eigenschappen van vierhoeken',
+    'Block 3 · 16 Properties of quadrilaterals',
+    'Een vierhoek heeft 2 paar evenwijdige zijden, 4 gelijke zijden en gelijke overstaande hoeken, maar geen 4 rechte hoeken. Welke naam past het best?',
+    'A quadrilateral has 2 pairs of parallel sides, 4 equal sides and equal opposite angles, but not 4 right angles. Which name fits best?',
+    [
+      'een vierkant',
+      'een ruit',
+      'een rechthoek',
+      'een trapezium'
+    ],
+    [
+      'a square',
+      'a rhombus',
+      'a rectangle',
+      'a trapezium'
+    ],
+    1,
+    'Welke vierhoek heeft 4 gelijke zijden zonder dat de hoeken 90° zijn?',
+    'Which quadrilateral has 4 equal sides without having 90° angles?',
+    [
+      '<strong>4 gelijke zijden</strong> past bij een vierkant of een ruit.',
+      'Omdat er <strong>geen 4 rechte hoeken</strong> zijn, valt het vierkant af.',
+      'De best passende naam is dus een <strong>ruit</strong>.'
+    ],
+    [
+      '<strong>4 equal sides</strong> fits a square or a rhombus.',
+      'Because there are <strong>not 4 right angles</strong>, a square is ruled out.',
+      'The best-fitting name is therefore a <strong>rhombus</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 3 · 16 De eigenschappen van vierhoeken',
+    'Block 3 · 16 Properties of quadrilaterals',
+    'Een vierhoek heeft 2 paar evenwijdige zijden, gelijke overstaande zijden en gelijke overstaande hoeken, maar geen 4 gelijke zijden en geen 4 rechte hoeken. Wat is de best passende naam?',
+    'A quadrilateral has 2 pairs of parallel sides, equal opposite sides and equal opposite angles, but neither 4 equal sides nor 4 right angles. What is the best-fitting name?',
+    [
+      'een trapezium',
+      'een rechthoek',
+      'een parallellogram',
+      'een ruit'
+    ],
+    [
+      'a trapezium',
+      'a rectangle',
+      'a parallelogram',
+      'a rhombus'
+    ],
+    2,
+    '2 paar evenwijdige zijden sluit een trapezium uit; geen rechte hoeken en geen 4 gelijke zijden sluit rechthoek, ruit en vierkant uit.',
+    '2 pairs of parallel sides rules out a trapezium; no right angles and not 4 equal sides rules out rectangle, rhombus and square.',
+    [
+      'Met <strong>2 paar evenwijdige zijden</strong> is het geen trapezium (dat heeft juist 1 paar).',
+      'Geen 4 rechte hoeken sluit de rechthoek uit; geen 4 gelijke zijden sluit de ruit uit.',
+      'De best passende naam is dus een <strong>parallellogram</strong>.'
+    ],
+    [
+      'With <strong>2 pairs of parallel sides</strong>, it is not a trapezium (which has just 1 pair).',
+      'Not having 4 right angles rules out a rectangle; not having 4 equal sides rules out a rhombus.',
+      'The best-fitting name is therefore a <strong>parallelogram</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 3 · 16 De eigenschappen van vierhoeken',
+    'Block 3 · 16 Properties of quadrilaterals',
+    'Welke eigenschap geldt voor elke rechthoek, maar NIET voor elk parallellogram?',
+    'Which property holds for every rectangle, but NOT for every parallelogram?',
+    [
+      '2 paar evenwijdige zijden',
+      'gelijke overstaande zijden',
+      'gelijke overstaande hoeken',
+      '4 rechte hoeken'
+    ],
+    [
+      '2 pairs of parallel sides',
+      'equal opposite sides',
+      'equal opposite angles',
+      '4 right angles'
+    ],
+    3,
+    'Vergelijk de aangekruiste eigenschappen van een rechthoek en een parallellogram.',
+    'Compare the properties of a rectangle and a parallelogram.',
+    [
+      'Zowel een parallellogram als een rechthoek heeft 2 paar evenwijdige zijden, gelijke overstaande zijden en gelijke overstaande hoeken.',
+      'Een rechthoek heeft daarbovenop altijd <strong>4 rechte hoeken</strong>.',
+      'Een schuin parallellogram heeft géén rechte hoeken.'
+    ],
+    [
+      'Both a parallelogram and a rectangle have 2 pairs of parallel sides, equal opposite sides and equal opposite angles.',
+      'On top of that, a rectangle always has <strong>4 right angles</strong>.',
+      'A slanted parallelogram does not have right angles.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 3 · 16 De eigenschappen van vierhoeken',
+    'Block 3 · 16 Properties of quadrilaterals',
+    'Een vierhoek heeft juist 1 paar evenwijdige zijden, geen gelijke overstaande zijden en geen 4 rechte hoeken. Welke naam past het best?',
+    'A quadrilateral has exactly 1 pair of parallel sides, no equal opposite sides and no 4 right angles. Which name fits best?',
+    [
+      'een trapezium',
+      'een parallellogram',
+      'een ruit',
+      'een vierkant'
+    ],
+    [
+      'a trapezium',
+      'a parallelogram',
+      'a rhombus',
+      'a square'
+    ],
+    0,
+    'Let op de woorden: juist 1 paar evenwijdige zijden.',
+    'Pay attention to the words: exactly 1 pair of parallel sides.',
+    [
+      'Een parallellogram, ruit en vierkant hebben altijd 2 paar evenwijdige zijden.',
+      'Een vierhoek met <strong>juist 1 paar evenwijdige zijden</strong> heet een <strong>trapezium</strong>.'
+    ],
+    [
+      'A parallelogram, rhombus and square always have 2 pairs of parallel sides.',
+      'A quadrilateral with <strong>exactly 1 pair of parallel sides</strong> is a <strong>trapezium</strong>.'
+    ]
+  ),
+  N(
+    'mk',
+    'Blok 3 · 17 Vierhoeken tekenen',
+    'Block 3 · 17 Drawing quadrilaterals',
+    'Je tekent een rechthoek waarvan de basis dubbel zo lang is als de hoogte. De hoogte meet 3,5 cm. Hoe lang is de basis?',
+    'You draw a rectangle whose base is twice as long as its height. The height measures 3,5 cm. How long is the base?',
+    'Antwoord = ?',
+    'cm',
+    7,
+    'Dubbel zo lang betekent: vermenigvuldigen met 2.',
+    'Twice as long means multiply by 2.',
+    [
+      'De hoogte meet <strong>3,5 cm</strong>.',
+      'De basis is dubbel zo lang: 2 × 3,5 cm = <strong>7 cm</strong>.'
+    ],
+    [
+      'The height measures <strong>3,5 cm</strong>.',
+      'The base is twice as long: 2 × 3,5 cm = <strong>7 cm</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 3 · 17 Vierhoeken tekenen',
+    'Block 3 · 17 Drawing quadrilaterals',
+    'Je tekent een parallellogram met een basis van 6 cm en een hoogte van 3 cm. Hoe moet je de hoogte tekenen ten opzichte van de basis?',
+    'You draw a parallelogram with a base of 6 cm and a height of 3 cm. How must you draw the height in relation to the base?',
+    [
+      'Evenwijdig met de basis.',
+      'Langs de schuine zijde van het parallellogram.',
+      'Loodrecht op de basis (een hoek van 90°).',
+      'Onder een hoek van 45° op de basis.'
+    ],
+    [
+      'Parallel to the base.',
+      'Along the slanted side of the parallelogram.',
+      'Perpendicular to the base (a 90° angle).',
+      'At a 45° angle to the base.'
+    ],
+    2,
+    'Een hoogte staat altijd rechtop op de basis, gemeten met de loodlijn van je geodriehoek.',
+    'A height always stands straight up on the base, measured with the perpendicular line on your set square.',
+    [
+      'De hoogte van een parallellogram is de <strong>loodrechte afstand</strong> tussen de basis en de overstaande zijde.',
+      'Je tekent de hoogte dus <strong>loodrecht op de basis (90°)</strong>, niet langs de schuine zijde.'
+    ],
+    [
+      'The height of a parallelogram is the <strong>perpendicular distance</strong> between the base and the opposite side.',
+      'So you draw the height <strong>perpendicular to the base (90°)</strong>, not along the slanted side.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 3 · 17 Vierhoeken tekenen',
+    'Block 3 · 17 Drawing quadrilaterals',
+    'Je tekent een trapezium met een rechte hoek en een hoogte van 4 cm. Welke uitspraak is zeker waar over jouw tekening?',
+    'You draw a trapezium with a right angle and a height of 4 cm. Which statement is definitely true about your drawing?',
+    [
+      'De twee evenwijdige zijden liggen loodrecht precies 4 cm uit elkaar.',
+      'Alle vier de zijden zijn 4 cm lang.',
+      'Het trapezium heeft 4 rechte hoeken.',
+      'Het trapezium heeft 2 paar evenwijdige zijden.'
+    ],
+    [
+      'The two parallel sides lie exactly 4 cm apart perpendicularly.',
+      'All four sides are 4 cm long.',
+      'The trapezium has 4 right angles.',
+      'The trapezium has 2 pairs of parallel sides.'
+    ],
+    0,
+    'Denk aan wat de hoogte van een trapezium precies betekent.',
+    'Think about what the height of a trapezium actually means.',
+    [
+      'Een trapezium heeft maar <strong>1 paar evenwijdige zijden</strong> en geen 4 rechte hoeken.',
+      'De hoogte van 4 cm is de <strong>loodrechte afstand tussen de twee evenwijdige zijden</strong>.'
+    ],
+    [
+      'A trapezium has only <strong>1 pair of parallel sides</strong> and not 4 right angles.',
+      'The height of 4 cm is the <strong>perpendicular distance between the two parallel sides</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 4 · 13 Diagonalen in vierhoeken',
+    'Block 4 · 13 Diagonals in quadrilaterals',
+    'Welke eigenschappen kloppen voor de diagonalen van een ruit (die geen vierkant is)?',
+    'Which properties are true for the diagonals of a rhombus (that is not a square)?',
+    [
+      'Ze zijn even lang en halveren elkaar.',
+      'Ze halveren elkaar en staan loodrecht op elkaar.',
+      'Ze zijn even lang, halveren elkaar en staan loodrecht op elkaar.',
+      'Ze halveren elkaar, maar staan niet loodrecht op elkaar.'
+    ],
+    [
+      'They are equal in length and bisect each other.',
+      'They bisect each other and are perpendicular to each other.',
+      'They are equal in length, bisect each other and are perpendicular.',
+      'They bisect each other, but are not perpendicular.'
+    ],
+    1,
+    'Stel je een ruit voor: de ene diagonaal is langer dan de andere, en ze vormen een recht kruis in het midden.',
+    'Picture a rhombus: one diagonal is longer than the other, and they form a right-angled cross in the middle.',
+    [
+      'In een ruit zijn de diagonalen <strong>niet even lang</strong> (tenzij het een vierkant is).',
+      'Ze <strong>halveren elkaar</strong> precies in het midden.',
+      'Ze <strong>staan loodrecht op elkaar</strong> (hoeken van 90°).'
+    ],
+    [
+      'In a rhombus, the diagonals are <strong>not equal in length</strong> (unless it is a square).',
+      'They <strong>bisect each other</strong> right at the midpoint.',
+      'They are <strong>perpendicular to each other</strong> (90° angles).'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 4 · 13 Diagonalen in vierhoeken',
+    'Block 4 · 13 Diagonals in quadrilaterals',
+    'Wat geldt voor de diagonalen van een rechthoek (die geen vierkant is)?',
+    'What holds for the diagonals of a rectangle (that is not a square)?',
+    [
+      'Ze zijn even lang en halveren elkaar, maar staan niet loodrecht op elkaar.',
+      'Ze zijn even lang en staan loodrecht op elkaar, maar halveren elkaar niet.',
+      'Ze halveren elkaar en staan loodrecht op elkaar, maar zijn niet even lang.',
+      'Ze zijn even lang, halveren elkaar en staan loodrecht op elkaar.'
+    ],
+    [
+      'They are equal in length and bisect each other, but are not perpendicular.',
+      'They are equal in length and perpendicular, but do not bisect each other.',
+      'They bisect each other and are perpendicular, but are not equal in length.',
+      'They are equal in length, bisect each other and are perpendicular.'
+    ],
+    0,
+    'In een langwerpige rechthoek vormen de diagonalen een plat X-kruis, geen loodrecht kruis.',
+    'In a long rectangle the diagonals form a flat X, not a perpendicular cross.',
+    [
+      'De diagonalen van een rechthoek zijn <strong>even lang</strong>.',
+      'Ze <strong>halveren elkaar</strong> in het snijpunt.',
+      'Ze staan <strong>niet loodrecht op elkaar</strong> (dat gebeurt pas bij een vierkant).'
+    ],
+    [
+      'The diagonals of a rectangle are <strong>equal in length</strong>.',
+      'They <strong>bisect each other</strong> at the intersection point.',
+      'They are <strong>not perpendicular</strong> (that only happens in a square).'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 4 · 13 Diagonalen in vierhoeken',
+    'Block 4 · 13 Diagonals in quadrilaterals',
+    'Welke eigenschap geldt voor de diagonalen van een parallellogram (dat geen rechthoek of ruit is)?',
+    'Which property holds for the diagonals of a parallelogram (that is neither a rectangle nor a rhombus)?',
+    [
+      'Ze zijn even lang.',
+      'Ze staan loodrecht op elkaar.',
+      'Ze halveren elkaar.',
+      'Ze zijn even lang en staan loodrecht op elkaar.'
+    ],
+    [
+      'They are equal in length.',
+      'They are perpendicular to each other.',
+      'They bisect each other.',
+      'They are equal in length and perpendicular.'
+    ],
+    2,
+    'Van de drie eigenschappen (even lang, halveren elkaar, loodrecht) geldt er bij een gewoon parallellogram maar één.',
+    'Of the three properties (equal length, bisect each other, perpendicular), only one holds for a general parallelogram.',
+    [
+      'In een parallellogram is de ene diagonaal langer dan de andere: ze zijn <strong>niet even lang</strong>.',
+      'Ze snijden elkaar schuin: ze staan <strong>niet loodrecht op elkaar</strong>.',
+      'Ze <strong>halveren elkaar</strong> wel altijd precies in het midden.'
+    ],
+    [
+      'In a parallelogram one diagonal is longer than the other: they are <strong>not equal in length</strong>.',
+      'They cross at a slant: they are <strong>not perpendicular</strong>.',
+      'They always <strong>bisect each other</strong> right at the midpoint.'
+    ]
+  ),
+  N(
+    'mk',
+    'Blok 4 · 13 Diagonalen in vierhoeken',
+    'Block 4 · 13 Diagonals in quadrilaterals',
+    'In een rechthoek snijden de diagonalen elkaar in punt S. Eén diagonaal meet 9,4 cm. Hoe lang is het stuk van een hoekpunt tot aan het snijpunt S?',
+    'In a rectangle, the diagonals intersect at point S. One diagonal measures 9,4 cm. How long is the segment from a vertex to the intersection point S?',
+    'Antwoord = ?',
+    'cm',
+    4.7,
+    'In een rechthoek zijn beide diagonalen even lang en halveren ze elkaar.',
+    'In a rectangle both diagonals are equal in length and bisect each other.',
+    [
+      'De diagonalen van een rechthoek zijn <strong>even lang</strong> (allebei 9,4 cm) en <strong>halveren elkaar</strong>.',
+      'Het snijpunt S ligt dus precies in het midden van elke diagonaal.',
+      '9,4 cm : 2 = <strong>4,7 cm</strong>.'
+    ],
+    [
+      'The diagonals of a rectangle are <strong>equal in length</strong> (both 9,4 cm) and <strong>bisect each other</strong>.',
+      'So the intersection point S is right in the middle of each diagonal.',
+      '9,4 cm ÷ 2 = <strong>4,7 cm</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 4 · 14 Vierhoeken tekenen op basis van de eigenschappen van de diagonalen',
+    'Block 4 · 14 Drawing quadrilaterals from diagonal properties',
+    'Je tekent twee diagonalen van 4 cm en 7 cm die elkaar precies in het midden snijden onder een hoek van 90°. Je verbindt de vier uiteinden. Welke vierhoek krijg je?',
+    'You draw two diagonals of 4 cm and 7 cm that cross right at their midpoints at a 90° angle. You connect the four endpoints. Which quadrilateral do you get?',
+    [
+      'een vierkant',
+      'een rechthoek',
+      'een ruit',
+      'een parallellogram'
+    ],
+    [
+      'a square',
+      'a rectangle',
+      'a rhombus',
+      'a parallelogram'
+    ],
+    2,
+    'Controleer de drie eigenschappen: even lang (nee), halveren elkaar (ja), loodrecht (ja).',
+    'Check the three properties: equal length (no), bisect each other (yes), perpendicular (yes).',
+    [
+      '4 cm en 7 cm zijn <strong>niet even lang</strong>.',
+      'Ze snijden elkaar in het midden (<strong>halveren elkaar</strong>) onder 90° (<strong>loodrecht</strong>).',
+      'Die drie antwoorden horen precies bij een <strong>ruit</strong>.'
+    ],
+    [
+      '4 cm and 7 cm are <strong>not equal in length</strong>.',
+      'They cross at their midpoints (<strong>bisect each other</strong>) at 90° (<strong>perpendicular</strong>).',
+      'Those properties uniquely match a <strong>rhombus</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 4 · 14 Vierhoeken tekenen op basis van de eigenschappen van de diagonalen',
+    'Block 4 · 14 Drawing quadrilaterals from diagonal properties',
+    'Twee diagonalen meten allebei 6 cm. Ze snijden elkaar loodrecht en delen elkaar in twee stukken van 3 cm. Welke vierhoek ontstaat als je de uiteinden verbindt?',
+    'Two diagonals both measure 6 cm. They cross perpendicularly and split each other into two parts of 3 cm. Which quadrilateral is formed when you connect the endpoints?',
+    [
+      'een vierkant',
+      'een ruit',
+      'een rechthoek',
+      'een trapezium'
+    ],
+    [
+      'a square',
+      'a rhombus',
+      'a rectangle',
+      'a trapezium'
+    ],
+    0,
+    'Alle drie de diagonaaleigenschappen zijn hier waar: even lang, loodrecht én halveren elkaar.',
+    'All three diagonal properties are true here: equal length, perpendicular and bisecting each other.',
+    [
+      'Beide diagonalen meten 6 cm: ze zijn <strong>even lang</strong>.',
+      'Ze delen elkaar in 3 cm en 3 cm (<strong>halveren elkaar</strong>) en staan <strong>loodrecht</strong> op elkaar.',
+      'De enige vierhoek met alle drie de eigenschappen is een <strong>vierkant</strong>.'
+    ],
+    [
+      'Both diagonals measure 6 cm: they are <strong>equal in length</strong>.',
+      'They split each other into 3 cm and 3 cm (<strong>bisect each other</strong>) and are <strong>perpendicular</strong>.',
+      'The only quadrilateral with all three properties is a <strong>square</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 4 · 14 Vierhoeken tekenen op basis van de eigenschappen van de diagonalen',
+    'Block 4 · 14 Drawing quadrilaterals from diagonal properties',
+    'Je tekent twee diagonalen van elk 8 cm die elkaar precies halveren onder een hoek van 55°. Je verbindt de vier uiteinden. Welke vierhoek is dit?',
+    'You draw two diagonals of 8 cm each that bisect each other at an angle of 55°. You connect the four endpoints. Which quadrilateral is this?',
+    [
+      'een vierkant',
+      'een rechthoek',
+      'een parallellogram',
+      'een ruit'
+    ],
+    [
+      'a square',
+      'a rectangle',
+      'a parallelogram',
+      'a rhombus'
+    ],
+    1,
+    'Even lang (ja), halveren elkaar (ja), maar 55° is niet loodrecht (nee).',
+    'Equal in length (yes), bisect each other (yes), but 55° is not perpendicular (no).',
+    [
+      'Beide diagonalen zijn 8 cm: ze zijn <strong>even lang</strong>.',
+      'Ze <strong>halveren elkaar</strong>, maar 55° is <strong>niet loodrecht</strong>.',
+      'Even lang + halveren elkaar + niet loodrecht geeft een <strong>rechthoek</strong>.'
+    ],
+    [
+      'Both diagonals are 8 cm: they are <strong>equal in length</strong>.',
+      'They <strong>bisect each other</strong>, but 55° is <strong>not perpendicular</strong>.',
+      'Equal length + bisect each other + not perpendicular gives a <strong>rectangle</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 4 · 14 Vierhoeken tekenen op basis van de eigenschappen van de diagonalen',
+    'Block 4 · 14 Drawing quadrilaterals from diagonal properties',
+    'Twee diagonalen meten 5 cm en 9 cm. Ze halveren elkaar, maar de hoek ertussen is 60°. Welke vierhoek past het best als je de uiteinden verbindt?',
+    'Two diagonals measure 5 cm and 9 cm. They bisect each other, but the angle between them is 60°. Which quadrilateral fits best when you connect the endpoints?',
+    [
+      'een trapezium',
+      'een rechthoek',
+      'een ruit',
+      'een parallellogram'
+    ],
+    [
+      'a trapezium',
+      'a rectangle',
+      'a rhombus',
+      'a parallelogram'
+    ],
+    3,
+    'Alleen "halveren elkaar" klopt: ze zijn niet even lang en staan niet loodrecht.',
+    'Only "bisect each other" holds: they are not equal in length and not perpendicular.',
+    [
+      '5 cm en 9 cm zijn <strong>niet even lang</strong>, en 60° is <strong>niet loodrecht</strong>.',
+      'De diagonalen <strong>halveren elkaar</strong> wel.',
+      'Dat past precies bij een <strong>parallellogram</strong>.'
+    ],
+    [
+      '5 cm and 9 cm are <strong>not equal in length</strong>, and 60° is <strong>not perpendicular</strong>.',
+      'The diagonals do <strong>bisect each other</strong>.',
+      'That matches a <strong>parallelogram</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 4 · 14 Vierhoeken tekenen op basis van de eigenschappen van de diagonalen',
+    'Block 4 · 14 Drawing quadrilaterals from diagonal properties',
+    'Je tekent twee diagonalen van 5 cm en 8 cm die loodrecht op elkaar staan, maar elkaar NIET halveren. Welke naam past het best bij de vierhoek die je krijgt?',
+    'You draw two diagonals of 5 cm and 8 cm that are perpendicular to each other, but do NOT bisect each other. Which name fits best for the quadrilateral you get?',
+    [
+      'een ruit',
+      'een vierkant',
+      'een parallellogram',
+      'een gewone vierhoek'
+    ],
+    [
+      'a rhombus',
+      'a square',
+      'a parallelogram',
+      'a general quadrilateral'
+    ],
+    3,
+    'Bij een ruit, vierkant en parallellogram halveren de diagonalen elkaar altijd.',
+    'In a rhombus, square and parallelogram, the diagonals always bisect each other.',
+    [
+      'Omdat de diagonalen elkaar <strong>niet halveren</strong>, kan het geen parallellogram, ruit of vierkant zijn.',
+      'Ze staan alleen loodrecht op elkaar en zijn niet even lang.',
+      'De best passende naam is dus <strong>een gewone vierhoek</strong>.'
+    ],
+    [
+      'Because the diagonals do <strong>not bisect each other</strong>, it cannot be a parallelogram, rhombus or square.',
+      'They are only perpendicular and not equal in length.',
+      'The best-fitting name is therefore <strong>a general quadrilateral</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 4 · 15 De cirkel',
+    'Block 4 · 15 The circle',
+    'Welke uitspraak over de straal en de diameter van een cirkel klopt helemaal?',
+    'Which statement about the radius and diameter of a circle is completely correct?',
+    [
+      'De diameter loopt van het middelpunt tot aan de cirkel, en de straal is dubbel zo lang.',
+      'De straal en de diameter zijn altijd even lang.',
+      'De straal loopt van het middelpunt tot aan de cirkel, en de diameter is dubbel zo lang.',
+      'De diameter verbindt twee punten op de cirkel, maar gaat nooit door het middelpunt.'
+    ],
+    [
+      'The diameter runs from the centre to the circle, and the radius is twice as long.',
+      'The radius and the diameter are always the same length.',
+      'The radius runs from the centre to the circle, and the diameter is twice as long.',
+      'The diameter connects two points on the circle, but never passes through the centre.'
+    ],
+    2,
+    'Onthoud: de straal is de helft van de diameter.',
+    'Remember: the radius is half the diameter.',
+    [
+      'De <strong>straal</strong> is een lijnstuk van het middelpunt M tot op de cirkel.',
+      'De <strong>diameter</strong> gaat dwars door het middelpunt M van de ene kant van de cirkel naar de andere kant.',
+      'Daarom geldt altijd: <strong>diameter = 2 × straal</strong>.'
+    ],
+    [
+      'The <strong>radius</strong> is a line segment from the centre M to the edge of the circle.',
+      'The <strong>diameter</strong> goes straight through the centre M from one side of the circle to the other.',
+      'Therefore it is always true that <strong>diameter = 2 × radius</strong>.'
+    ]
+  ),
+  N(
+    'mk',
+    'Blok 4 · 15 De cirkel',
+    'Block 4 · 15 The circle',
+    'Een cirkel heeft een straal van 3,8 cm. Hoe lang is de diameter van deze cirkel?',
+    'A circle has a radius of 3,8 cm. How long is the diameter of this circle?',
+    'Antwoord = ?',
+    'cm',
+    7.6,
+    'De diameter is dubbel zo lang als de straal.',
+    'The diameter is twice as long as the radius.',
+    [
+      'Gebruik de regel: <strong>diameter = 2 × straal</strong>.',
+      '2 × 3,8 cm = 2 × 3 cm + 2 × 0,8 cm = 6 cm + 1,6 cm = <strong>7,6 cm</strong>.'
+    ],
+    [
+      'Use the rule: <strong>diameter = 2 × radius</strong>.',
+      '2 × 3,8 cm = 2 × 3 cm + 2 × 0,8 cm = 6 cm + 1,6 cm = <strong>7,6 cm</strong>.'
+    ]
+  ),
+  N(
+    'mk',
+    'Blok 4 · 15 De cirkel',
+    'Block 4 · 15 The circle',
+    'Je moet een cirkel tekenen met een diameter van 7 cm. Hoeveel centimeter zet je tussen de benen van je passer?',
+    'You need to draw a circle with a diameter of 7 cm. How many centimetres do you set between the legs of your compass?',
+    'Antwoord = ?',
+    'cm',
+    3.5,
+    'Je passeropening is altijd gelijk aan de straal, dus de helft van de diameter.',
+    'Your compass opening is always equal to the radius, which is half the diameter.',
+    [
+      'Om een cirkel te tekenen, zet je je passer op de <strong>straal</strong>.',
+      'De straal is de helft van de diameter: 7 cm : 2 = <strong>3,5 cm</strong>.'
+    ],
+    [
+      'To draw a circle, you set your compass to the <strong>radius</strong>.',
+      'The radius is half the diameter: 7 cm ÷ 2 = <strong>3,5 cm</strong>.'
+    ]
+  ),
+  N(
+    'mk',
+    'Blok 4 · 15 De cirkel',
+    'Block 4 · 15 The circle',
+    'De diameter van een cirkel meet 9,6 cm. Hoe lang is de straal?',
+    'The diameter of a circle measures 9,6 cm. How long is the radius?',
+    'Antwoord = ?',
+    'cm',
+    4.8,
+    'Deel de diameter door 2 om de straal te vinden.',
+    'Divide the diameter by 2 to find the radius.',
+    [
+      'Gebruik de regel: <strong>straal = diameter : 2</strong>.',
+      '9,6 cm : 2 = 9 cm : 2 + 0,6 cm : 2 = 4,5 cm + 0,3 cm = <strong>4,8 cm</strong>.'
+    ],
+    [
+      'Use the rule: <strong>radius = diameter ÷ 2</strong>.',
+      '9,6 cm ÷ 2 = 9 cm ÷ 2 + 0,6 cm ÷ 2 = 4,5 cm + 0,3 cm = <strong>4,8 cm</strong>.'
+    ]
+  ),
+  C(
+    'mk',
+    'Blok 4 · 15 De cirkel',
+    'Block 4 · 15 The circle',
+    'Je tekent twee cirkels met hetzelfde middelpunt M. Cirkel 1 heeft een straal van 3,5 cm. Cirkel 2 heeft een diameter van 6 cm. Welke cirkel is het grootst?',
+    'You draw two circles with the same centre M. Circle 1 has a radius of 3,5 cm. Circle 2 has a diameter of 6 cm. Which circle is larger?',
+    [
+      'Cirkel 1 is het grootst.',
+      'Cirkel 2 is het grootst.',
+      'Beide cirkels zijn precies even groot.',
+      'Dat kun je niet weten zonder ze te tekenen.'
+    ],
+    [
+      'Circle 1 is larger.',
+      'Circle 2 is larger.',
+      'Both circles are exactly the same size.',
+      'You cannot tell without drawing them.'
+    ],
+    0,
+    'Zet eerst beide maten om naar de straal (of allebei naar de diameter) voor je vergelijkt!',
+    'First convert both measurements to the radius (or both to the diameter) before comparing!',
+    [
+      'Cirkel 1 heeft een straal van <strong>3,5 cm</strong> (en dus een diameter van 2 × 3,5 = 7 cm).',
+      'Cirkel 2 heeft een diameter van 6 cm, dus een straal van 6 : 2 = <strong>3 cm</strong>.',
+      'Omdat 3,5 cm groter is dan 3 cm, is <strong>Cirkel 1 het grootst</strong>.'
+    ],
+    [
+      'Circle 1 has a radius of <strong>3,5 cm</strong> (so a diameter of 2 × 3,5 = 7 cm).',
+      'Circle 2 has a diameter of 6 cm, so a radius of 6 ÷ 2 = <strong>3 cm</strong>.',
+      'Since 3,5 cm is greater than 3 cm, <strong>Circle 1 is larger</strong>.'
+    ]
+  )
+    ];
+  }
   const BUILDERS = {
     units: buildUnitQuestions,
     shapes: buildShapeQuestions,
     getallen: buildGetallenQuestions,
     ops: buildOpsQuestions,
-    meet: buildMeetQuestions
+    meet: () => buildBundleMeet().concat(buildMeetQuestions())
   };
 
   const MODE_ORDER = ['units', 'shapes', 'getallen', 'ops', 'meet'];
@@ -4304,6 +5681,47 @@
     }
   }
 
+
+  // ===== Confetti & score pop (reward polish) =====
+  function confetti(big) {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    let cv = document.getElementById('confettiCv');
+    if (!cv) {
+      cv = document.createElement('canvas'); cv.id = 'confettiCv';
+      cv.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9999';
+      document.body.appendChild(cv);
+    }
+    const ctx = cv.getContext('2d'); cv.width = innerWidth; cv.height = innerHeight;
+    const cols = ['#7c3aed', '#f59e0b', '#10b981', '#3b82f6', '#ef4444', '#ec4899', '#facc15'];
+    const btn = document.getElementById('btnNext') || document.body;
+    const r = btn.getBoundingClientRect();
+    const ox = r.width ? r.left + r.width / 2 : innerWidth / 2, oy = r.height ? r.top : innerHeight * 0.6;
+    const n = big ? 160 : 45;
+    const ps = Array.from({ length: n }, () => ({
+      x: big ? innerWidth * Math.random() : ox, y: big ? -10 : oy,
+      vx: big ? (Math.random() - 0.5) * 3 : (Math.random() - 0.5) * 9, vy: big ? Math.random() * 3 + 2 : -(Math.random() * 9 + 4),
+      s: Math.random() * 6 + 4, c: cols[Math.floor(Math.random() * cols.length)], a: Math.random() * 6, va: (Math.random() - 0.5) * 0.3,
+      shape: Math.random() < 0.25 ? 'star' : 'rect'
+    }));
+    const t0 = performance.now(), dur = big ? 2600 : 1300;
+    (function frame(t) {
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      const k = (t - t0) / dur;
+      ps.forEach(p => {
+        p.vy += 0.22; p.x += p.vx; p.y += p.vy; p.a += p.va;
+        ctx.save(); ctx.globalAlpha = Math.max(0, 1 - k); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c;
+        if (p.shape === 'star') { ctx.font = `${p.s * 2.4}px serif`; ctx.fillText('⭐', 0, 0); }
+        else ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+        ctx.restore();
+      });
+      if (k < 1) requestAnimationFrame(frame); else ctx.clearRect(0, 0, cv.width, cv.height);
+    })(t0);
+  }
+  window.__confetti = confetti;
+  function popScore() {
+    const el = document.getElementById('stScore'); if (!el || !el.animate) return;
+    el.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.8)', color: '#facc15' }, { transform: 'scale(1)' }], { duration: 450, easing: 'ease-out' });
+  }
   function markResult(ok, msgFn) {
     locked = true;
     setInputsLocked(true);
@@ -4361,6 +5779,8 @@
       const isRetryWin = !!current._isRetry;
       const praiseIdx = (score - 1) % UI.nl.okLeads.length;
       tone(isMilestone ? [523.25, 659.25, 783.99, 1046.5] : [523.25, 659.25, 783.99], 0.08);
+      confetti(isMilestone); popScore();
+      if (streak === 10) setTimeout(() => confetti(true), 700);
       setFeedback('ok', () => {
         const who = nickname ? `, ${nickname}` : '';
         const lead = isRetryWin ? T().retryWin : T().okLeads[praiseIdx].replace('!', who + '!');
