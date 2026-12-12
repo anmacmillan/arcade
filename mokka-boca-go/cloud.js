@@ -82,7 +82,14 @@ export const ISLAND_PLOT_SLOTS = [
     },
   },
   {
-    slotId: 'plot_panopticon', x: 0.885, y: 0.535, zone: 'Lighthouse Rock',
+    slotId: 'plot_lighthouse', x: 0.908, y: 0.435, zone: 'Eddystone Headland',
+    defaultBuilt: {
+      slug: 'mokka-lighthouse', title: 'Lighthouse', owner: 'Town',
+      roofTheme: 'coral', style: 'lighthouse', venueType: 'lighthouse',
+    },
+  },
+  {
+    slotId: 'plot_panopticon', x: 0.848, y: 0.568, zone: 'Coastline Rock',
     defaultBuilt: {
       slug: 'panopticon-prison', title: 'Panopticon', owner: 'Town',
       roofTheme: 'coral', style: 'panopticon', venueType: 'panopticon',

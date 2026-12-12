@@ -6,7 +6,7 @@
 export const ROOM_IMAGES = {};
 export const SPRITE_IMAGES = {};
 
-const ASSET_VER = '?v=15';
+const ASSET_VER = '?v=16';
 
 const ROOM_FILES = {
   // World Explorer Island Map
@@ -50,6 +50,8 @@ const ROOM_FILES = {
   sweetshop:         'assets/room_sweet_shop.jpg',
   littleshop:        'assets/room_little_shop.jpg',
   skichalet:         'assets/room_ski_chalet.jpg',
+  lighthouse:        'assets/room_lighthouse.jpg',
+  lighthouse_lantern:'assets/room_lighthouse_lantern.jpg',
   // Haunted Manor (+ Underground Stone Basement Crypt!)
   attic:             'assets/room_haunted_attic.jpg',
   potion:            'assets/room_haunted_attic.jpg',
@@ -97,6 +99,7 @@ const SPRITE_FILES = {
   map_sweetshop:       'assets/sprites/map_sweetshop.png',
   map_littleshop:      'assets/sprites/map_littleshop.png',
   map_skichalet:       'assets/sprites/map_skichalet.png',
+  map_lighthouse:      'assets/sprites/map_lighthouse.png',
   // Street Vehicles & Live Island Circuit Assets
   prop_scooter:        'assets/sprites/prop_scooter.png',
   prop_car:            'assets/sprites/prop_car.png',
@@ -135,6 +138,7 @@ const SPRITE_FILES = {
   furn_audrey2:        'assets/sprites/furn_audrey2.png',
   furn_venus_trio:     'assets/sprites/furn_venus_trio.png',
   furn_ski_lift:       'assets/sprites/furn_ski_lift.png',
+  furn_fresnel:        'assets/sprites/furn_fresnel.png',
   // Full Studio 3/4 Furniture & Vehicle Library
   furn_bed:            'assets/sprites/furn_bed.png',
   furn_exam_bed:       'assets/sprites/furn_exam_bed.png',

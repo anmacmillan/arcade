@@ -10,7 +10,7 @@ import {
   FLOOR_1_TOP, FLOOR_1_Y, FLOOR_0_TOP, FLOOR_0_Y, FLOOR_B_TOP, FLOOR_B_Y,
   VILLA_LEFT, VILLA_RIGHT, GARDEN_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   STATIONS as VILLA_STATIONS, ROOMS as VILLA_ROOMS
-} from './world.js?v=15';
+} from './world.js?v=16';
 
 export const VENUE_TYPES = [
   { id: 'villa',         name: 'Family Villa',      emoji: '🏡', defaultRoof: 'coral',    desc: 'Storybook Villa, Garden & Mokka Café' },
@@ -119,6 +119,49 @@ export function getVenueConfig(venueType = 'villa') {
         ['strawberry', 1520, FLOOR_0_Y - 62, 0], ['latte', 1710, FLOOR_0_Y - 48, 0],
         ['teddy', 760, FLOOR_0_Y - 46, 0], ['flower', 850, FLOOR_1_Y - 38, 1],
         ['medicine', 330, FLOOR_0_Y - 60, 0],
+      ],
+    };
+  }
+
+  if (venueType === 'lighthouse') {
+    // HISTORIC EDDYSTONE / BELL ROCK LIGHTHOUSE (Curved Masonry Tower, First-Order Brass Fresnel Lens & Sea Jetty!)
+    const LR = 1620;
+    return {
+      id: 'lighthouse',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '🗼  EDDYSTONE HISTORIC LIGHTHOUSE  ⚓',
+      wingSign: '',
+      rooms: [
+        { id: 'lh_lant',  name: 'Lantern Room',   building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#eef6fa', stripe: '#dcecf5', floorColor: '#cfa678', artStyle: 'lighthouse_lantern' },
+        { id: 'stairs1',  name: 'Spiral Stair',   building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f2efe8', stripe: '#e5dfd4', floorColor: '#c9a072' },
+        { id: 'lh_watch', name: 'Watchroom',      building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f4f0e8', stripe: '#e8e0d2', floorColor: '#d1a778', artStyle: 'lighthouse' },
+        { id: 'lh_bunk',  name: "Keeper's Bunk",  building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f4f0e8', stripe: '#e8e0d2', floorColor: '#d1a778', artStyle: 'lighthouse' },
+        { id: 'lh_gal',   name: 'Keeper Galley',  building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#f2eee6', stripe: '#e6dfd2', floorColor: '#cfa374', artStyle: 'lighthouse' },
+        { id: 'lh_chart', name: 'Sea Chart Room', building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#f4f0e8', stripe: '#e8e0d2', floorColor: '#d1a778', artStyle: 'lighthouse' },
+        { id: 'lh_jetty', name: 'Rocky Sea Jetty',building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#56b4cc' },
+      ],
+      stations: [
+        { id: 'fresnelLens', name: 'Fresnel Beacon', emoji: '🗼', room: 'lh_lant',  floor: 1, x: 260,  y: FLOOR_1_Y, w: 128, h: 186, capacity: 1, tappable: true, action: 'explore', verb: 'winding the clockwork First-Order Fresnel Lens!', effects: { fun: 38, social: 14 }, duration: 6.5, stars: 7 },
+        { id: 'telescope',   name: 'Sea Spyglass',   emoji: '🔭', room: 'lh_lant',  floor: 1, x: 432,  y: FLOOR_1_Y, w: 84,  h: 126, capacity: 1, tappable: true, action: 'stargaze', verb: 'spotting tall ships & whales on the horizon', effects: { fun: 32 }, duration: 6, stars: 5 },
+        { id: 'chalkboard',  name: 'Ship Watch Log', emoji: '⚓', room: 'lh_watch', floor: 1, x: 760,  y: FLOOR_1_Y, w: 138, h: 134, capacity: 1, tappable: true, action: 'study', verb: 'recording tides & fog signals in the Watch Log', effects: { fun: 26 }, duration: 6, stars: 5 },
+        { id: 'radio',       name: 'Shipping Radio', emoji: '📻', room: 'lh_watch', floor: 1, x: 924,  y: FLOOR_1_Y, w: 72,  h: 96,  capacity: 2, tappable: true, stateKey: 'radioOn', action: 'music', verb: 'listening to the BBC Shipping Forecast!', effects: { fun: 28, energy: 10 }, duration: 6 },
+        { id: 'bookshelf',   name: 'Nautical Charts',emoji: '🗺️', room: 'lh_watch', floor: 1, x: 1056, y: FLOOR_1_Y, w: 78,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'studying historic Atlantic sea charts', effects: { fun: 24 }, duration: 6, stars: 4 },
+        { id: 'bed',         name: 'Curved Bunk',    emoji: '🛏️', room: 'lh_bunk',  floor: 1, x: 1266, y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'napping to the sound of ocean waves', effects: { energy: 36 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'wardrobe',    name: 'Oilskin Locker', emoji: '🧥', room: 'lh_bunk',  floor: 1, x: 1492, y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on yellow sou’wester raincoats', effects: { fun: 22 }, duration: 5.5, stars: 3 },
+        // Downstairs Keeper's Galley + Maritime Study + Rocky Sea Jetty!
+        { id: 'fireplace',   name: 'Cast-Iron Stove',emoji: '🔥', room: 'lh_gal',   floor: 0, x: 174,  y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'warming up after a breezy night watch', effects: { energy: 26 }, duration: 6 },
+        { id: 'stove',       name: 'Galley Range',   emoji: '🍲', room: 'lh_gal',   floor: 0, x: 356,  y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'simmering warm coastal fish chowder & bread', effects: { hunger: 34, fun: 20 }, duration: 6, stars: 4 },
+        { id: 'table',       name: 'Galley Table',   emoji: '🫖', room: 'lh_gal',   floor: 0, x: 774,  y: FLOOR_0_Y, w: 126, h: 100, capacity: 2, action: 'eat', verb: 'sharing hot mugs of keeper’s tea & biscuits', effects: { hunger: 32, social: 20 }, duration: 6 },
+        { id: 'fridge',      name: 'Provisions Box', emoji: '🍎', room: 'lh_gal',   floor: 0, x: 1018, y: FLOOR_0_Y, w: 92,  h: 158, capacity: 1, tappable: true, stateKey: 'fridgeOpen', action: 'snack', verb: 'checking ship provisions & honey jars', effects: { hunger: 28 }, duration: 5 },
+        { id: 'sofa',        name: 'Porthole Settee',emoji: '🛋️', room: 'lh_chart', floor: 0, x: 1272, y: FLOOR_0_Y, w: 164, h: 108, capacity: 2, action: 'lounge', verb: 'watching dolphins through the brass porthole', effects: { energy: 20, social: 18 }, duration: 6.5, petFriendly: true },
+        { id: 'easel',       name: 'Seascape Easel', emoji: '🎨', room: 'lh_chart', floor: 0, x: 1492, y: FLOOR_0_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'painting stormy sea watercolours', effects: { fun: 30 }, duration: 6.5, stars: 5 },
+        { id: 'punt',        name: 'Harbour Skiff',  emoji: '⛵', room: 'lh_jetty', floor: 0, x: 1796, y: FLOOR_0_Y, w: 220, h: 126, capacity: 2, tappable: true, action: 'punt', verb: 'rowing the supply boat around the lighthouse rocks!', effects: { fun: 38, social: 18 }, duration: 7, petFriendly: true, seatOffset: { x: 0, y: -22 }, stars: 6 },
+      ],
+      defaultProps: [
+        ['latte', 762, FLOOR_0_Y - 52, 0], ['croissant', 804, FLOOR_0_Y - 52, 0],
+        ['book', 1056, FLOOR_1_Y - 96, 1], ['camera', 432, FLOOR_1_Y - 12, 1],
+        ['duck', 1790, FLOOR_0_Y - 12, 0], ['lantern', 260, FLOOR_1_Y - 12, 1],
       ],
     };
   }
@@ -896,6 +939,17 @@ export function getVenueCameraViews(venueCfg) {
       pick(byId('living'),  '🛋️'),
       pick(byId('garden'),  '🌷'),
       pick(byId('cafe'),    '☕'),
+    ];
+  }
+  if (venueCfg.id === 'lighthouse') {
+    return [
+      { id: 'town', label: 'Lighthouse', emoji: '🗼', fullWorld: true },
+      pick(byId('lh_lant'),  '🗼'),
+      pick(byId('lh_watch'), '⚓'),
+      pick(byId('lh_bunk'),  '🛏️'),
+      pick(byId('lh_gal'),   '🔥'),
+      pick(byId('lh_chart'), '🗺️'),
+      pick(byId('lh_jetty'), '⛵'),
     ];
   }
   if (venueCfg.id === 'littleshop') {

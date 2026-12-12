@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=15';
-import { getVenueConfig } from './venues.js?v=15';
-import { sound } from './audio.js?v=15';
+} from './world.js?v=16';
+import { getVenueConfig } from './venues.js?v=16';
+import { sound } from './audio.js?v=16';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -220,7 +220,7 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
       flowerBloom: 0.55,
       // Venue-specific interactive toggles & animations!
       chalkLesson: 0,
-      chalkText: venueType === 'trinity' ? 'F = m · a  🍎' : '2 + 2 = 4 ✨',
+      chalkText: venueType === 'trinity' ? 'F = m · a  🍎' : (venueType === 'lighthouse' ? 'Tide: High · All Clear ⚓' : '2 + 2 = 4 ✨'),
       chalkDrawing: [],
       lockersOpen: false,
       chemFizz: 0,
@@ -1010,6 +1010,16 @@ export function toggleStationByTap(state, st) {
       sound.sparkle(); state.stars += 5;
       for (let i = 0; i < 16; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 140, st.y - 80 - Math.random() * 120, 'bubble', '#ffffff');
       postTicker(state, '⛷️', 'WHOOSH! Fresh Tyrolean powder snow on the St. Anton ski run — drop any friend here to ski! (+5 ⭐)');
+      return true;
+    case 'fresnelLens':
+      wf.lighthouseBeam = wf.lighthouseBeam === false ? true : false;
+      sound.switchClick(wf.lighthouseBeam);
+      if (wf.lighthouseBeam) {
+        sound.cozyChord();
+        for (let i = 0; i < 14; i++) spawnParticle(state, st.x, st.y - 120, 'sparkle', '#ffe88a');
+      }
+      state.stars += 4;
+      postTicker(state, '🗼', wf.lighthouseBeam ? 'First-Order Fresnel Beacon sweeping golden light across Mokka Sea! (+4 ⭐)' : 'Lighthouse Fresnel lantern rested.');
       return true;
     case 'candyCounter': {
       sound.pop();

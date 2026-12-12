@@ -3,7 +3,7 @@
 // chugging Island Steam Train circuit + breaching Whales, leaping Dolphins,
 // drifting Hot-Air Balloon + persistent user-placed Island Sandbox Decorations!
 
-import { getRoomImage, getSpriteImage } from './assets.js?v=15';
+import { getRoomImage, getSpriteImage } from './assets.js?v=16';
 
 const INK = '#6b4e42';
 
@@ -110,47 +110,8 @@ export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, current
     ctx.restore();
   }
 
-  // 3. Scenic Island Railway Circuit + Chugging Pastel Steam Train!
-  ctx.save();
-  // Wooden railway ties
-  ctx.strokeStyle = 'rgba(122, 86, 62, 0.55)';
-  ctx.lineWidth = Math.max(4, 6.5 * scale);
-  ctx.setLineDash([4 * scale, 6 * scale]);
-  ctx.beginPath();
-  for (let i = 0; i <= 140; i++) {
-    const p = sampleClosedLoop(TRAIN_LOOP, i / 140);
-    const tx = mapX + p.x * mapW, ty = mapY + p.y * mapH;
-    if (i === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
-  }
-  ctx.closePath(); ctx.stroke();
-  ctx.setLineDash([]);
-  // Crisp twin rails glow
-  ctx.strokeStyle = 'rgba(255, 246, 232, 0.72)';
-  ctx.lineWidth = Math.max(1.5, 2.2 * scale);
-  ctx.stroke();
-
-  // Chugging Steam Train + puffing steam clouds!
-  const trainT = (nowSec * 0.042) % 1;
-  const tp = sampleClosedLoop(TRAIN_LOOP, trainT);
-  const tpNext = sampleClosedLoop(TRAIN_LOOP, trainT + 0.01);
-  const trainX = mapX + tp.x * mapW, trainY = mapY + tp.y * mapH;
-  const trainDir = tpNext.x >= tp.x ? 1 : -1;
-  // Puffing white steam circles trailing behind funnel
-  for (let s = 1; s <= 4; s++) {
-    const sp = sampleClosedLoop(TRAIN_LOOP, trainT - s * 0.012);
-    ctx.fillStyle = `rgba(255, 255, 255, ${0.65 - s * 0.14})`;
-    ctx.beginPath();
-    ctx.arc(mapX + sp.x * mapW, mapY + sp.y * mapH - (14 + s * 6) * scale, (4 + s * 2.4) * scale, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  const trainImg = getSpriteImage('prop_train');
-  if (trainImg) {
-    const th = 42 * scale, tw = th * (trainImg.naturalWidth / Math.max(1, trainImg.naturalHeight));
-    ctx.save(); ctx.translate(trainX, trainY - 6 * scale + Math.sin(nowSec * 16) * 1.2); ctx.scale(trainDir, 1);
-    ctx.drawImage(trainImg, -tw / 2, -th / 2, tw, th);
-    ctx.restore();
-  }
-  ctx.restore();
+  // 3. Scenic Island Railway Circuit + Arc-Length Tangent-Following Steam Locomotive (Moving Wheels & Rising Steam!)
+  drawScenicIslandRailway(ctx, mapX, mapY, mapW, mapH, scale, nowSec);
 
   // 4. User-Placed Persistent Island Sandbox Decorations!
   for (const item of (islandDecor || [])) {
@@ -219,6 +180,7 @@ function getBuildingSpriteKey(b) {
   if (vt === 'sweetshop')     return 'map_sweetshop';
   if (vt === 'littleshop')    return 'map_littleshop';
   if (vt === 'skichalet')     return 'map_skichalet';
+  if (vt === 'lighthouse')    return 'map_lighthouse';
   if (vt === 'palladian' || b.slug === 'manon-house') return 'map_palladian';
   if (vt === 'hundertwasser') return 'map_hundertwasser';
   if (vt === 'bauhaus')       return 'map_bauhaus';
@@ -353,6 +315,243 @@ function drawEmptyPlot(ctx, x, y, scale, plot, isHover, nowSec) {
   ctx.font = `700 ${Math.max(10.5, Math.round(11.5 * scale))}px Fredoka, sans-serif`;
   ctx.fillText(`＋ ${plot.zone}`, 0, -r * 1.15 - ph * 0.5 - 8 * scale);
 
+  ctx.restore();
+}
+
+function buildArcLengthTrack(mapX, mapY, mapW, mapH, samples = 260) {
+  const pts = [];
+  let total = 0;
+  for (let i = 0; i <= samples; i++) {
+    const p = sampleClosedLoop(TRAIN_LOOP, i / samples);
+    const x = mapX + p.x * mapW, y = mapY + p.y * mapH;
+    if (i > 0) total += Math.hypot(x - pts[i - 1].x, y - pts[i - 1].y);
+    pts.push({ x, y, s: total });
+  }
+  return { pts, total };
+}
+
+function sampleTrackAtDist(track, dist) {
+  const { pts, total } = track;
+  const d = ((dist % total) + total) % total;
+  let lo = 0, hi = pts.length - 1;
+  while (lo + 1 < hi) {
+    const mid = (lo + hi) >> 1;
+    if (pts[mid].s <= d) lo = mid; else hi = mid;
+  }
+  const a = pts[lo], b = pts[hi];
+  const seg = Math.max(0.0001, b.s - a.s);
+  const f = (d - a.s) / seg;
+  const x = a.x + (b.x - a.x) * f;
+  const y = a.y + (b.y - a.y) * f;
+  const dx = b.x - a.x, dy = b.y - a.y;
+  const len = Math.max(0.0001, Math.hypot(dx, dy));
+  return { x, y, tx: dx / len, ty: dy / len, nx: -dy / len, ny: dx / len };
+}
+
+function drawScenicIslandRailway(ctx, mapX, mapY, mapW, mapH, scale, nowSec) {
+  const track = buildArcLengthTrack(mapX, mapY, mapW, mapH, 260);
+  const halfGauge = 3.2 * scale;
+  const tieStep = 9 * scale;
+  const tieCount = Math.floor(track.total / tieStep);
+
+  ctx.save();
+  // 1. Soft gravel ballast bed beneath the rails
+  ctx.strokeStyle = 'rgba(138, 118, 98, 0.34)';
+  ctx.lineWidth = 11.5 * scale;
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  track.pts.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+  ctx.closePath(); ctx.stroke();
+
+  // 2. Perpendicular wooden railway sleeper ties!
+  ctx.strokeStyle = '#7d563c';
+  ctx.lineWidth = Math.max(1.6, 2.5 * scale);
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 0; i < tieCount; i++) {
+    const pt = sampleTrackAtDist(track, i * tieStep);
+    const hl = 5.6 * scale;
+    ctx.moveTo(pt.x - pt.nx * hl, pt.y - pt.ny * hl);
+    ctx.lineTo(pt.x + pt.nx * hl, pt.y + pt.ny * hl);
+  }
+  ctx.stroke();
+
+  // 3. Parallel twin gleaming steel rails!
+  for (const side of [-1, 1]) {
+    ctx.strokeStyle = '#5c5566';
+    ctx.lineWidth = Math.max(1.4, 2.2 * scale);
+    ctx.beginPath();
+    for (let i = 0; i < track.pts.length; i++) {
+      const pt = sampleTrackAtDist(track, (i / (track.pts.length - 1)) * track.total);
+      const rx = pt.x + pt.nx * side * halfGauge;
+      const ry = pt.y + pt.ny * side * halfGauge;
+      if (i === 0) ctx.moveTo(rx, ry); else ctx.lineTo(rx, ry);
+    }
+    ctx.closePath(); ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(255, 250, 238, 0.72)';
+    ctx.lineWidth = Math.max(0.8, 1.0 * scale);
+    ctx.stroke();
+  }
+
+  // 4. Constant-speed Steam Locomotive + 2 Articulated Passenger Carriages following exact track tangents!
+  const speedPx = 64 * scale;
+  const leadDist = nowSec * speedPx;
+  const wheelAngle = (leadDist / Math.max(1, 5.2 * scale));
+
+  // Helper to place a train car cleanly between its front & rear bogies on the exact curved rail!
+  const getCarTransform = (centerDist, halfWheelbase) => {
+    const pf = sampleTrackAtDist(track, centerDist + halfWheelbase);
+    const pr = sampleTrackAtDist(track, centerDist - halfWheelbase);
+    const cx = (pf.x + pr.x) * 0.5;
+    const cy = (pf.y + pr.y) * 0.5;
+    const dx = pf.x - pr.x, dy = pf.y - pr.y;
+    const facingLeft = dx < 0;
+    const ang = facingLeft ? Math.atan2(-dy, -dx) : Math.atan2(dy, dx);
+    return { cx, cy, ang, facingLeft, pf, pr };
+  };
+
+  // Draw couplings + 2 charming pastel passenger carriages first, then locomotive on top!
+  const cars = [
+    { offset: 70 * scale, body: '#7ce2c3', roof: '#4ea88e', trim: '#ffd166' },
+    { offset: 37 * scale, body: '#ff9ec4', roof: '#d46894', trim: '#fff4c2' },
+  ];
+
+  // Draw couplers linking carriages to locomotive
+  const locoT = getCarTransform(leadDist, 14 * scale);
+  const c1T   = getCarTransform(leadDist - cars[1].offset, 12 * scale);
+  const c2T   = getCarTransform(leadDist - cars[0].offset, 12 * scale);
+  ctx.strokeStyle = '#3b3244'; ctx.lineWidth = Math.max(1.8, 2.4 * scale);
+  ctx.beginPath();
+  ctx.moveTo(locoT.pr.x, locoT.pr.y - 3 * scale); ctx.lineTo(c1T.pf.x, c1T.pf.y - 3 * scale);
+  ctx.moveTo(c1T.pr.x, c1T.pr.y - 3 * scale);     ctx.lineTo(c2T.pf.x, c2T.pf.y - 3 * scale);
+  ctx.stroke();
+
+  const drawSpokedWheel = (wx, wy, r, ang, col = '#d64545') => {
+    ctx.save(); ctx.translate(wx, wy); ctx.rotate(ang);
+    ctx.fillStyle = col; ctx.strokeStyle = '#3a2b36'; ctx.lineWidth = Math.max(1, 1.4 * scale);
+    ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = Math.max(0.8, 1.1 * scale);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI;
+      ctx.beginPath(); ctx.moveTo(-Math.cos(a) * r * 0.82, -Math.sin(a) * r * 0.82); ctx.lineTo(Math.cos(a) * r * 0.82, Math.sin(a) * r * 0.82); ctx.stroke();
+    }
+    ctx.fillStyle = '#fff5d6'; ctx.beginPath(); ctx.arc(0, 0, r * 0.28, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  };
+
+  // Passenger Carriages
+  [
+    { tr: c2T, style: cars[0] },
+    { tr: c1T, style: cars[1] },
+  ].forEach(({ tr, style }) => {
+    const chug = Math.sin(nowSec * 18 + tr.cx * 0.05) * 0.6 * scale;
+    ctx.save();
+    ctx.translate(tr.cx, tr.cy + chug);
+    ctx.rotate(tr.ang);
+    if (tr.facingLeft) ctx.scale(-1, 1);
+
+    // Shadow on rails
+    ctx.fillStyle = 'rgba(42, 30, 38, 0.22)';
+    ctx.beginPath(); ctx.ellipse(0, 2 * scale, 15 * scale, 3.5 * scale, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Carriage body & curved pastel roof
+    ctx.fillStyle = style.body; ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * scale;
+    roundRect(ctx, -14 * scale, -18 * scale, 28 * scale, 14 * scale, 3.5 * scale); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = style.roof;
+    roundRect(ctx, -15.5 * scale, -21 * scale, 31 * scale, 4.5 * scale, 2.5 * scale); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = style.trim;
+    ctx.fillRect(-13 * scale, -7.5 * scale, 26 * scale, 2.4 * scale);
+
+    // Warm sunlit passenger windows!
+    ctx.fillStyle = '#fff8d6';
+    [-8.5, -2.5, 3.5, 9.5].forEach(wx => {
+      roundRect(ctx, (wx - 2.2) * scale, -15.5 * scale, 4.4 * scale, 5.5 * scale, 1.4 * scale); ctx.fill(); ctx.stroke();
+    });
+
+    // Animated spinning carriage wheels!
+    drawSpokedWheel(-8.5 * scale, -2.2 * scale, 3.6 * scale, wheelAngle, '#5a4d5c');
+    drawSpokedWheel(8.5 * scale, -2.2 * scale, 3.6 * scale, wheelAngle, '#5a4d5c');
+    ctx.restore();
+  });
+
+  // 5. HERO STEAM LOCOMOTIVE (Spinning Spoked Wheels + Reciprocating Brass Connecting Rod + Rising Steam Plume!)
+  const locoChug = Math.sin(nowSec * 22) * 0.7 * scale;
+  // Compute world position of the locomotive's chimney smokestack for buoyant rising steam!
+  const chimLocalX = 11 * scale * (locoT.facingLeft ? -1 : 1);
+  const chimLocalY = -26 * scale;
+  const cosA = Math.cos(locoT.ang), sinA = Math.sin(locoT.ang);
+  const chimWorldX = locoT.cx + chimLocalX * cosA - chimLocalY * sinA;
+  const chimWorldY = locoT.cy + chimLocalX * sinA + chimLocalY * cosA;
+
+  // Multi-stage curling rising white steam puffs drifting from chimney!
+  for (let s = 0; s < 7; s++) {
+    const age = ((nowSec * 1.45 + s / 7) % 1);
+    const trailPt = sampleTrackAtDist(track, leadDist - age * 46 * scale);
+    const px = chimWorldX * (1 - age * 0.7) + trailPt.x * (age * 0.7) + Math.sin(nowSec * 3.5 + s * 1.7) * 5 * scale * age;
+    const py = chimWorldY - age * 34 * scale;
+    const pr = (3.4 + age * 9.5) * scale;
+    ctx.fillStyle = `rgba(255, 255, 255, ${(1 - age) * 0.76})`;
+    ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.save();
+  ctx.translate(locoT.cx, locoT.cy + locoChug);
+  ctx.rotate(locoT.ang);
+  if (locoT.facingLeft) ctx.scale(-1, 1);
+
+  // Rail shadow
+  ctx.fillStyle = 'rgba(42, 30, 38, 0.28)';
+  ctx.beginPath(); ctx.ellipse(0, 2.5 * scale, 19 * scale, 4 * scale, 0, 0, Math.PI * 2); ctx.fill();
+
+  // Chassis underframe + cowcatcher
+  ctx.fillStyle = '#383042'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4 * scale;
+  roundRect(ctx, -16 * scale, -8 * scale, 33 * scale, 5 * scale, 2 * scale); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath(); ctx.moveTo(16 * scale, -8 * scale); ctx.lineTo(22 * scale, -2.5 * scale); ctx.lineTo(16 * scale, -2.5 * scale); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  // Cherry-red steam boiler + brass bands + steam dome + flared brass chimney!
+  ctx.fillStyle = '#e04f5f';
+  roundRect(ctx, -4 * scale, -19.5 * scale, 20 * scale, 12.5 * scale, 4 * scale); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffd166';
+  ctx.fillRect(2 * scale, -19.5 * scale, 2.4 * scale, 12.5 * scale);
+  ctx.fillRect(9 * scale, -19.5 * scale, 2.4 * scale, 12.5 * scale);
+  ctx.beginPath(); ctx.arc(4 * scale, -20.5 * scale, 3.8 * scale, Math.PI, 0); ctx.fill(); ctx.stroke();
+  // Smokestack funnel
+  ctx.fillStyle = '#3b3346';
+  ctx.beginPath();
+  ctx.moveTo(9.5 * scale, -19.5 * scale); ctx.lineTo(8 * scale, -27 * scale);
+  ctx.lineTo(14.5 * scale, -27 * scale); ctx.lineTo(13 * scale, -19.5 * scale);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffd166'; roundRect(ctx, 7.5 * scale, -28.5 * scale, 7.5 * scale, 2.4 * scale, 1 * scale); ctx.fill();
+
+  // Warm glowing brass headlamp!
+  ctx.fillStyle = '#fff5a6'; ctx.beginPath(); ctx.arc(16.8 * scale, -14.5 * scale, 2.8 * scale, 0, Math.PI * 2); ctx.fill();
+
+  // Engineer Cab + overhanging roof + bright cab window
+  ctx.fillStyle = '#2e7d68';
+  roundRect(ctx, -16 * scale, -24.5 * scale, 14 * scale, 17.5 * scale, 3 * scale); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffd166';
+  roundRect(ctx, -17.5 * scale, -26.8 * scale, 17 * scale, 3.6 * scale, 2 * scale); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#fff7d6';
+  roundRect(ctx, -13 * scale, -21.5 * scale, 7.5 * scale, 6.8 * scale, 1.8 * scale); ctx.fill(); ctx.stroke();
+
+  // Animated Spinning Red & Gold Spoked Driving Wheels + Front Bogie Wheel!
+  const wrBig = 5.4 * scale, wrSm = 3.8 * scale;
+  drawSpokedWheel(-10 * scale, -2.5 * scale, wrBig, wheelAngle, '#c83e4d');
+  drawSpokedWheel(1 * scale,   -2.5 * scale, wrBig, wheelAngle, '#c83e4d');
+  drawSpokedWheel(11.5 * scale,-1.2 * scale, wrSm,  wheelAngle * 1.4, '#c83e4d');
+
+  // Reciprocating Brass Side Coupling Rod oscillating cleanly between the two driving wheels!!
+  const rodDx = Math.cos(wheelAngle) * wrBig * 0.56;
+  const rodDy = Math.sin(wheelAngle) * wrBig * 0.56;
+  ctx.strokeStyle = '#ffe588'; ctx.lineWidth = Math.max(1.8, 2.4 * scale); ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-10 * scale + rodDx, -2.5 * scale + rodDy);
+  ctx.lineTo(1 * scale + rodDx,   -2.5 * scale + rodDy);
+  ctx.stroke();
+
+  ctx.restore();
   ctx.restore();
 }
 

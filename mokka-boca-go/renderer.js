@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette, getFloorY
-} from './world.js?v=15';
-import { getVenueConfig } from './venues.js?v=15';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=15';
+} from './world.js?v=16';
+import { getVenueConfig } from './venues.js?v=16';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=16';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -636,11 +636,26 @@ function drawLoftBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
   const isSweetshop = venue.id === 'sweetshop';
   const isLittleShop = venue.id === 'littleshop';
   const isSkiChalet  = venue.id === 'skichalet';
+  const isLighthouse = venue.id === 'lighthouse';
 
-  // Courtyard Garden Backdrop (Austrian Ski Slopes for St. Anton, River Cam for Trinity, Tuileries for Louvre!)
+  // Courtyard Garden Backdrop (Ocean Rocks for Lighthouse, Ski Slopes for St. Anton, River Cam for Trinity!)
   ctx.save();
-  if (isSkiChalet) {
-    // SWEEPING AUSTRIAN ALPINE SNOWY SKI PISTE (ST. ANTON AM ARLBERG / KITZBÜHEL!)
+  if (isLighthouse) {
+    // Wave-splashed rocky coastal headland & turquoise Atlantic sea swell!
+    const sea = ctx.createLinearGradient(LR, FLOOR_0_Y - 20, CAFE_RIGHT, FLOOR_0_Y + 38);
+    sea.addColorStop(0, '#4bb3cc'); sea.addColorStop(1, '#2b86a8');
+    ctx.fillStyle = sea; roundRect(ctx, LR + 4, FLOOR_0_Y - 18, CAFE_RIGHT - LR, 48, 16); ctx.fill();
+    // Foaming white surf waves
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)'; ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) {
+      const wx = LR + 26 + i * 74 + Math.sin(nowSec * 2.2 + i) * 12;
+      ctx.beginPath(); ctx.arc(wx, FLOOR_0_Y + (i % 2) * 10, 18, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    }
+    // Coastal granite boulders
+    ctx.fillStyle = '#8b8e96'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(LR + 34, FLOOR_0_Y + 6, 36, 20, 0, Math.PI, 0); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(CAFE_RIGHT - 28, FLOOR_0_Y + 8, 32, 18, 0, Math.PI, 0); ctx.fill(); ctx.stroke();
+  } else if (isSkiChalet) {
     const mtn = ctx.createLinearGradient(LR, FLOOR_1_TOP - 80, CAFE_RIGHT + 60, FLOOR_0_Y + 24);
     mtn.addColorStop(0, '#ffffff'); mtn.addColorStop(0.65, '#e8f5ff'); mtn.addColorStop(1, '#cfe8fa');
     ctx.fillStyle = mtn; ctx.strokeStyle = 'rgba(110, 145, 178, 0.45)'; ctx.lineWidth = 2;
@@ -1114,6 +1129,51 @@ function drawLoftBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
     ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.2; ctx.stroke();
     ctx.fillStyle = '#fff9ee'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('⛷️ ST. ANTON · AUSTRIAN SKI CHALET 🏔️', midX, ROOF_EAVE_Y - 18);
+  } else if (isLighthouse) {
+    // HISTORIC EDDYSTONE / BELL ROCK LIGHTHOUSE: Red-and-White Striped Granite Gallery + Rotating Glass Lantern Dome + Sweeping Golden Beacon!
+    const segW = (LR - VILLA_LEFT + 52) / 10;
+    for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = i % 2 === 0 ? '#d64545' : '#fff8ee';
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      ctx.fillRect(VILLA_LEFT - 26 + i * segW, ROOF_EAVE_Y - 40, segW + 1, 44);
+    }
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    ctx.strokeRect(VILLA_LEFT - 26, ROOF_EAVE_Y - 40, LR - VILLA_LEFT + 52, 44);
+    // Cast-iron coastal gallery railing
+    ctx.fillStyle = '#2d3340'; ctx.fillRect(VILLA_LEFT - 30, ROOF_EAVE_Y - 56, LR - VILLA_LEFT + 60, 6);
+    for (let gx = VILLA_LEFT - 20; gx <= LR + 20; gx += 26) ctx.fillRect(gx, ROOF_EAVE_Y - 54, 4, 16);
+
+    // Sweeping Twin Golden Lighthouse Beams across the sky when lit!
+    if (state.worldFlags.lighthouseBeam !== false) {
+      const ang = Math.sin(nowSec * 0.9) * 0.35;
+      ctx.save();
+      ctx.translate(midX, ROOF_PEAK_Y - 20);
+      for (const dir of [-1, 1]) {
+        ctx.save();
+        ctx.rotate(dir * ang);
+        const bg = ctx.createLinearGradient(0, 0, dir * 560, 0);
+        bg.addColorStop(0, 'rgba(255, 240, 145, 0.55)');
+        bg.addColorStop(1, 'rgba(255, 240, 145, 0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(dir * 560, -82); ctx.lineTo(dir * 560, 82); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+    // Central Diamond-Glass Lantern Cupola + Red Copper Dome + Weathervane!
+    ctx.fillStyle = '#d64545'; roundRect(ctx, midX - 88, ROOF_PEAK_Y + 6, 176, 46, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = state.worldFlags.lighthouseBeam !== false ? '#fff5b8' : '#c8e4f0';
+    roundRect(ctx, midX - 74, ROOF_PEAK_Y - 54, 148, 62, 6); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#384052'; ctx.lineWidth = 2;
+    for (let lx = midX - 50; lx <= midX + 50; lx += 25) { ctx.beginPath(); ctx.moveTo(lx, ROOF_PEAK_Y - 54); ctx.lineTo(lx, ROOF_PEAK_Y + 8); ctx.stroke(); }
+    ctx.fillStyle = '#c83e4d';
+    ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y - 52, 78, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y - 134, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Plaque
+    ctx.fillStyle = '#1f334a'; roundRect(ctx, midX - 176, ROOF_EAVE_Y - 32, 352, 30, 10); ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = '#fff9ee'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🗼 EDDYSTONE HISTORIC LIGHTHOUSE ⚓', midX, ROOF_EAVE_Y - 17);
   } else {
     // HOLIDAY GLASS LOFT: Chic Stepped Asymmetric Scandinavian Mansard Roof + Glass Atrium Skylight!
     const rGrad = ctx.createLinearGradient(0, ROOF_PEAK_Y + 10, 0, ROOF_EAVE_Y + 6);
@@ -2304,6 +2364,27 @@ function drawStation3D(ctx, st, state, nowSec) {
       const slImg = getSpriteImage('furn_ski_lift');
       drawSoftShadow(ctx, x + 28, y + 6, 120, 16);
       if (slImg) drawSpriteAtFeet(ctx, slImg, x + 32, y + 14, 224);
+      break;
+    }
+    case 'fresnelLens': {
+      const frImg = getSpriteImage('furn_fresnel');
+      drawSoftShadow(ctx, x, y + 5, 58, 11);
+      if (wf.lighthouseBeam !== false) {
+        // Rotating luminous First-Order Fresnel Beacon sweeping across the Lantern Room!
+        const sw = Math.sin(nowSec * 1.4) * 0.25;
+        ctx.save();
+        ctx.translate(x, y - 118);
+        for (const dir of [-1, 1]) {
+          ctx.save(); ctx.rotate(dir * sw);
+          const bg = ctx.createLinearGradient(0, 0, dir * 240, 0);
+          bg.addColorStop(0, 'rgba(255, 242, 150, 0.56)'); bg.addColorStop(1, 'rgba(255, 242, 150, 0)');
+          ctx.fillStyle = bg;
+          ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(dir * 240, -44); ctx.lineTo(dir * 240, 44); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+      if (frImg) drawSpriteAtFeet(ctx, frImg, x, y + 10, 184);
       break;
     }
 

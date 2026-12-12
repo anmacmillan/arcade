@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=15';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=15';
+} from './world.js?v=16';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=16';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -13,20 +13,20 @@ import {
   stepSimulation, commandToStation, commandChat, clearCurrentAction, freezeAllCharacters,
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=15';
+} from './sim.js?v=16';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=15';
-import { loadRoomAssets } from './assets.js?v=15';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=15';
+} from './renderer.js?v=16';
+import { loadRoomAssets } from './assets.js?v=16';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=16';
 import {
   CLIENT_ID, PLAYER_PRESETS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=15';
-import { sound } from './audio.js?v=15';
+} from './cloud.js?v=16';
+import { sound } from './audio.js?v=16';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -199,6 +199,7 @@ function formatSlugTitle(slug) {
     'sweet-shop': 'Sweet Shop',
     'little-shop': 'Little Shop',
     'st-anton-chalet': 'St. Anton Ski',
+    'mokka-lighthouse': 'Historic Lighthouse',
     'dracula-castle': "Dracula's Castle",
     'mokka-church': 'Village Church',
     'panopticon-prison': 'Panopticon',
