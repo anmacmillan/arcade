@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette, getFloorY
-} from './world.js?v=16';
-import { getVenueConfig } from './venues.js?v=16';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=16';
+} from './world.js?v=18';
+import { getVenueConfig } from './venues.js?v=18';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=18';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -99,6 +99,9 @@ export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo =
     drawWingStructure(ctx, state, venue, sky, nowSec, activeRoomId);
   }
 
+  // Animated Swinging Interior Doors on every room divider wall!
+  drawInteriorDoors(ctx, state, venue);
+
   // Interactive Stations
   for (const st of venue.stations) {
     drawStation3D(ctx, st, state, nowSec);
@@ -106,12 +109,18 @@ export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo =
 
   if (dragInfo) drawDropHints(ctx, state, venue, dragInfo, nowSec);
 
-  // True 2.5D Painter's Depth Sort: interleave Characters, Pets & Portable Props by Y-depth!
+  // True 2.5D Painter's Depth Sort: interleave Characters, Pets & Visible Props by Y-depth!
   const polterActive = (state.venueType === 'haunted' || state.venueType === 'dracula') && (state.worldFlags.poltergeistTimer || 0) > 0;
   const charsOrdered = [...state.characters].sort((a, b) => a.y - b.y);
+  const visibleProps = state.props.filter(p => {
+    if (p.isDragged) return true;
+    if (p.storedIn === 'fridge' && !state.worldFlags.fridgeOpen) return false;
+    if (p.storedIn === 'wardrobe' && !state.worldFlags.wardrobeOpen) return false;
+    return true;
+  });
   const depthQueue = [
     ...state.characters.map(c => ({ kind: 'char', item: c, sortY: c.y, dragged: dragInfo?.type === 'char' && dragInfo.id === c.id })),
-    ...state.props.map(p => ({ kind: 'prop', item: p, sortY: p.heldBy ? p.y + 4 : p.y, dragged: !!p.isDragged })),
+    ...visibleProps.map(p => ({ kind: 'prop', item: p, sortY: p.heldBy ? p.y + 4 : (p.storedIn ? getFloorY(p.floor ?? 0) - 2 : p.y), dragged: !!p.isDragged })),
   ].sort((a, b) => {
     if (a.dragged !== b.dragged) return a.dragged ? 1 : -1;
     return a.sortY - b.sortY;
@@ -789,8 +798,12 @@ function drawLoftBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
     ctx.fillStyle = '#2e6bd6'; ctx.fillRect(VILLA_LEFT + 228, FLOOR_1_Y + 10, 120, 8);
   }
 
-  drawStaircase(ctx, VILLA_STAIR_BOT_X, FLOOR_0_Y, VILLA_STAIR_TOP_X, FLOOR_1_Y);
+  drawStaircase(ctx, VILLA_STAIR_BOT_X, FLOOR_0_Y, VILLA_STAIR_TOP_X, FLOOR_1_Y, venue.id);
 
+  // Rich Cutaway Dollhouse Cross-Section Wall Framing & Cornice Bevel!
+  ctx.strokeStyle = 'rgba(74, 52, 42, 0.35)'; ctx.lineWidth = 8;
+  roundRect(ctx, VILLA_LEFT - 14, FLOOR_1_TOP - 6, LR - VILLA_LEFT + 28, FLOOR_0_Y - FLOOR_1_TOP + 26, isBauhaus ? 4 : 16);
+  ctx.stroke();
   ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
   roundRect(ctx, VILLA_LEFT - 14, FLOOR_1_TOP - 6, LR - VILLA_LEFT + 28, FLOOR_0_Y - FLOOR_1_TOP + 26, isBauhaus ? 4 : 16);
   ctx.stroke();
@@ -1253,11 +1266,14 @@ function drawMainBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
   ctx.fillRect(531, FLOOR_1_TOP, 8, bottomY - FLOOR_1_TOP - 8);
   ctx.fillRect(637, FLOOR_1_TOP, 8, bottomY - FLOOR_1_TOP - 8);
 
-  drawStaircase(ctx, VILLA_STAIR_BOT_X, FLOOR_0_Y, VILLA_STAIR_TOP_X, FLOOR_1_Y);
+  drawStaircase(ctx, VILLA_STAIR_BOT_X, FLOOR_0_Y, VILLA_STAIR_TOP_X, FLOOR_1_Y, venue.id);
   if (venue.hasBasement) {
-    drawStaircase(ctx, VILLA_STAIR_BOT_X, FLOOR_B_Y, VILLA_STAIR_TOP_X, FLOOR_0_Y);
+    drawStaircase(ctx, VILLA_STAIR_BOT_X, FLOOR_B_Y, VILLA_STAIR_TOP_X, FLOOR_0_Y, venue.id);
   }
 
+  ctx.strokeStyle = 'rgba(74, 52, 42, 0.32)'; ctx.lineWidth = 8;
+  roundRect(ctx, VILLA_LEFT - 14, FLOOR_1_TOP - 6, VILLA_RIGHT - VILLA_LEFT + 28, bottomY - FLOOR_1_TOP + 6, 16);
+  ctx.stroke();
   ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
   roundRect(ctx, VILLA_LEFT - 14, FLOOR_1_TOP - 6, VILLA_RIGHT - VILLA_LEFT + 28, bottomY - FLOOR_1_TOP + 6, 16);
   ctx.stroke();
@@ -1409,7 +1425,7 @@ function drawWingStructure(ctx, state, venue, sky, nowSec, activeRoomId = 'town'
   roundRect(ctx, CAFE_LEFT - 12, FLOOR_0_TOP - 10, CAFE_RIGHT - CAFE_LEFT + 24, FLOOR_0_Y - FLOOR_0_TOP + 30, 14);
   ctx.stroke();
 
-  drawStaircase(ctx, CAFE_STAIR_BOT_X, FLOOR_0_Y, CAFE_STAIR_TOP_X, FLOOR_1_Y);
+  drawStaircase(ctx, CAFE_STAIR_BOT_X, FLOOR_0_Y, CAFE_STAIR_TOP_X, FLOOR_1_Y, venue.id);
 
   // Terrace Deck + Striped Awning + Pergola + Venue Wing Sign!
   ctx.fillStyle = isHaunted ? '#624f7d' : '#d9ab80'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
@@ -1438,16 +1454,141 @@ function drawWingStructure(ctx, state, venue, sky, nowSec, activeRoomId = 'town'
   ctx.restore();
 }
 
-function drawStaircase(ctx, botX, botY, topX, topY) {
+function drawStaircase(ctx, botX, botY, topX, topY, venueId = 'villa') {
   ctx.save();
-  ctx.strokeStyle = '#ba8858'; ctx.lineWidth = 8; ctx.lineCap = 'round';
-  ctx.beginPath(); ctx.moveTo(botX - 20, botY - 4); ctx.lineTo(topX - 18, topY + 6);
-  ctx.moveTo(botX + 20, botY - 4); ctx.lineTo(topX + 18, topY + 6); ctx.stroke();
+  const isOrnateIron = ['botanique', 'palace', 'louvre', 'trianon', 'palladian', 'trinity'].includes(venueId);
+  const isStoneSpiral = ['lighthouse', 'dracula', 'haunted', 'church', 'panopticon'].includes(venueId);
+  const isModern = ['bauhaus', 'hundertwasser', 'loft'].includes(venueId);
+
+  if (isStoneSpiral) {
+    // Authentic Curved Stone & Cast-Iron Spiral Tower Staircase!
+    const midX = (botX + topX) * 0.5;
+    ctx.strokeStyle = '#3a3444'; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(midX, botY); ctx.lineTo(midX, topY - 4); ctx.stroke();
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12;
+      const sy = botY - (botY - topY) * t;
+      const swing = Math.sin(t * Math.PI * 2.2) * 24;
+      ctx.fillStyle = venueId === 'dracula' || venueId === 'haunted' ? '#6d5f80' : '#cfc6b8';
+      ctx.strokeStyle = 'rgba(62, 48, 56, 0.6)'; ctx.lineWidth = 1.3;
+      roundRect(ctx, midX + swing - 20, sy - 5, 40, 9, 4); ctx.fill(); ctx.stroke();
+    }
+    // Sweeping spiral iron handrail
+    ctx.strokeStyle = '#3b3545'; ctx.lineWidth = 2.8;
+    ctx.beginPath();
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24;
+      const sx = midX + Math.sin(t * Math.PI * 2.2) * 28;
+      const sy = botY - 26 - (botY - topY) * t;
+      if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+    }
+    ctx.stroke();
+    ctx.restore();
+    return;
+  }
+
+  // Proper Architectural Banister Staircase (NO raw wooden ladder!)
+  const railCol = isOrnateIron ? (venueId === 'botanique' ? '#4a7a60' : '#b88c3a') : (isModern ? '#546070' : '#9c6e46');
+  const stepCol = isOrnateIron ? '#f2eadc' : (isModern ? '#e8d2b2' : '#e6be90');
+  const carpetCol = venueId === 'palace' || venueId === 'louvre' ? '#c83e54' : (venueId === 'trinity' ? '#2e4a7d' : (venueId === 'botanique' ? '#589974' : null));
+
+  // Solid side carriage stringers
+  ctx.strokeStyle = railCol; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(botX - 28, botY); ctx.lineTo(topX - 28, topY + 6);
+  ctx.moveTo(botX + 28, botY); ctx.lineTo(topX + 28, topY + 6);
+  ctx.stroke();
+
+  // Architectural treads with risers & optional grand carpet runner!
   for (let i = 0; i <= 11; i++) {
     const t = i / 11;
     const sx = botX + (topX - botX) * t, sy = botY - (botY - topY) * t;
-    ctx.fillStyle = '#f0c492'; roundRect(ctx, sx - 25, sy - 6, 50, 10, 4); ctx.fill();
-    ctx.strokeStyle = 'rgba(122, 89, 72, 0.55)'; ctx.lineWidth = 1.3; ctx.stroke();
+    ctx.fillStyle = 'rgba(72, 52, 42, 0.22)';
+    ctx.fillRect(sx - 28, sy + 2, 56, 8);
+    ctx.fillStyle = stepCol;
+    roundRect(ctx, sx - 30, sy - 6, 60, 10, 3); ctx.fill();
+    ctx.strokeStyle = 'rgba(95, 70, 56, 0.45)'; ctx.lineWidth = 1.2; ctx.stroke();
+    if (carpetCol) {
+      ctx.fillStyle = carpetCol;
+      ctx.fillRect(sx - 15, sy - 5, 30, 8);
+    }
+  }
+
+  // Vertical balusters + raised architectural handrail!
+  ctx.strokeStyle = railCol; ctx.lineWidth = 1.8;
+  for (let i = 0; i <= 11; i += 2) {
+    const t = i / 11;
+    const sx = botX + (topX - botX) * t, sy = botY - (botY - topY) * t;
+    ctx.beginPath();
+    ctx.moveTo(sx - 27, sy - 4); ctx.lineTo(sx - 27, sy - 30);
+    ctx.moveTo(sx + 27, sy - 4); ctx.lineTo(sx + 27, sy - 30);
+    ctx.stroke();
+  }
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(botX - 27, botY - 30); ctx.lineTo(topX - 27, topY - 24);
+  ctx.moveTo(botX + 27, botY - 30); ctx.lineTo(topX + 27, topY - 24);
+  ctx.stroke();
+  // Brass/wooden newel post finials at top & bottom!
+  ctx.fillStyle = isOrnateIron ? '#ffd166' : railCol;
+  [[botX - 27, botY - 32], [botX + 27, botY - 32], [topX - 27, topY - 26], [topX + 27, topY - 26]].forEach(([nx, ny]) => {
+    ctx.beginPath(); ctx.arc(nx, ny, 4.5, 0, Math.PI * 2); ctx.fill();
+  });
+  ctx.restore();
+}
+
+function drawInteriorDoors(ctx, state, venue) {
+  if (venue.layout === 'openPark') return;
+  const seen = new Set();
+  const isGlass = ['botanique', 'bauhaus', 'loft'].includes(venue.id);
+  const isDark  = ['dracula', 'haunted', 'panopticon'].includes(venue.id);
+  const frameCol = isGlass ? '#58826b' : (isDark ? '#4a385e' : '#b88558');
+  const leafCol  = isGlass ? 'rgba(204, 240, 232, 0.78)' : (isDark ? '#664e7d' : '#f2d8b4');
+
+  ctx.save();
+  for (const r of venue.rooms) {
+    if (r.building === 'outdoor' || r.id === 'stairs0' || r.id === 'stairs1' || r.id === 'stairs_b') continue;
+    for (const bx of [r.x1, r.x2]) {
+      if (bx <= VILLA_LEFT + 6 || bx >= CAFE_RIGHT - 6) continue;
+      const adj = venue.rooms.some(o => o.id !== r.id && o.floor === r.floor && (Math.abs(o.x1 - bx) < 8 || Math.abs(o.x2 - bx) < 8));
+      if (!adj) continue;
+      const key = `${r.floor}_${Math.round(bx / 12) * 12}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+
+      const fy = getFloorY(r.floor);
+      const open = state.doorState?.[key]?.open || 0;
+      const doorH = 122;
+      const doorW = 14;
+
+      // Arched/panelled architectural doorway cutout opening
+      ctx.fillStyle = open > 0.08 ? 'rgba(38, 28, 32, 0.24)' : 'rgba(54, 38, 30, 0.14)';
+      roundRect(ctx, bx - 7, fy - doorH, doorW, doorH + 4, 4); ctx.fill();
+
+      // Door casing frame
+      ctx.strokeStyle = frameCol; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(bx - 7, fy + 4); ctx.lineTo(bx - 7, fy - doorH);
+      ctx.lineTo(bx + 7, fy - doorH); ctx.lineTo(bx + 7, fy + 4);
+      ctx.stroke();
+
+      // Hinged door leaf swinging open in 2.5D perspective as characters pass through!
+      const swingW = 4 + open * 36;
+      const skewY  = open * 12;
+      ctx.fillStyle = leafCol; ctx.strokeStyle = frameCol; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(bx - 5, fy - doorH + 2);
+      ctx.lineTo(bx - 5 + swingW, fy - doorH + 2 + skewY);
+      ctx.lineTo(bx - 5 + swingW, fy + 2 + skewY * 0.4);
+      ctx.lineTo(bx - 5, fy + 2);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Brass doorknob!
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath();
+      ctx.arc(bx - 5 + swingW * 0.78, fy - doorH * 0.46 + skewY * 0.65, 2.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
   ctx.restore();
 }
@@ -1537,19 +1678,25 @@ function drawStation3D(ctx, st, state, nowSec) {
     }
     case 'wardrobe': {
       const wardImg = getSpriteImage('furn_wardrobe');
-      if (wardImg && !wf.wardrobeOpen) {
+      if (wardImg) {
         drawSoftShadow(ctx, x, y + 4, 42, 9);
         drawSpriteAtFeet(ctx, wardImg, x, y + 6, 146);
+        if (wf.wardrobeOpen) {
+          // Aesthetic-preserving open cupboard recess + shelves + swinging hinged door!
+          ctx.fillStyle = '#5c424e'; ctx.strokeStyle = '#d49eb3'; ctx.lineWidth = 2;
+          roundRect(ctx, x - 28, y - 118, 56, 98, 6); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#d4a373';
+          ctx.fillRect(x - 26, y - 86, 52, 4); ctx.fillRect(x - 26, y - 52, 52, 4);
+          // Swinging pastel wardrobe door panel on right hinge
+          ctx.fillStyle = '#f9cedf'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x + 28, y - 118); ctx.lineTo(x + 56, y - 112);
+          ctx.lineTo(x + 56, y - 14);  ctx.lineTo(x + 28, y - 20);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(x + 50, y - 64, 3, 0, Math.PI * 2); ctx.fill();
+        }
       } else {
         drawBox3D(ctx, x - 38, y - 2, 76, 128, 18, '#ffe6f0', '#f9cedf', '#e0afc2', 11);
-        if (wf.wardrobeOpen) {
-          ctx.fillStyle = '#6c4f5d'; roundRect(ctx, x - 30, y - 120, 60, 108, 7); ctx.fill();
-          ['#ff85b3', '#7ce2c3', '#ffd166', '#89c8ff'].forEach((col, i) => { ctx.fillStyle = col; roundRect(ctx, x - 23 + i * 12, y - 102, 10, 34, 4); ctx.fill(); });
-          ctx.font = '17px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👑 🎀', x, y - 32);
-        } else {
-          ctx.fillStyle = '#dff6ff'; ctx.beginPath(); ctx.ellipse(x, y - 72, 21, 39, 0, 0, Math.PI * 2); ctx.fill();
-          ctx.strokeStyle = '#ebc05b'; ctx.lineWidth = 3.2; ctx.stroke();
-        }
       }
       break;
     }
@@ -1667,21 +1814,28 @@ function drawStation3D(ctx, st, state, nowSec) {
       break;
     }
     case 'fridge': {
-      const fridgeImg = !wf.fridgeOpen ? getSpriteImage('furn_fridge') : null;
+      const fridgeImg = getSpriteImage('furn_fridge');
       if (fridgeImg) {
         drawSoftShadow(ctx, x + 2, y + 4, 48, 10);
         drawSpriteAtFeet(ctx, fridgeImg, x, y + 6, 158);
+        if (wf.fridgeOpen) {
+          // Aesthetic-preserving illuminated chilled interior shelves + swinging mint door!
+          const fg = ctx.createLinearGradient(x, y - 134, x, y - 16);
+          fg.addColorStop(0, '#fffce6'); fg.addColorStop(1, '#dcf6f0');
+          ctx.fillStyle = fg; ctx.strokeStyle = '#6bc7ae'; ctx.lineWidth = 2;
+          roundRect(ctx, x - 30, y - 132, 60, 114, 8); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = 'rgba(130, 212, 200, 0.65)';
+          ctx.fillRect(x - 28, y - 96, 56, 4); ctx.fillRect(x - 28, y - 60, 56, 4);
+          // Hinged open mint fridge door
+          ctx.fillStyle = '#90e3cc'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(x + 30, y - 132); ctx.lineTo(x + 62, y - 124);
+          ctx.lineTo(x + 62, y - 10);  ctx.lineTo(x + 30, y - 18);
+          ctx.closePath(); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#fff'; roundRect(ctx, x + 53, y - 82, 4.5, 24, 2); ctx.fill();
+        }
       } else {
         drawBox3D(ctx, x - 40, y - 2, 80, 148, 20, '#b3f0df', '#90e3cc', '#6bc7ae', 16);
-        if (wf.fridgeOpen) {
-          ctx.fillStyle = '#fff9d6'; roundRect(ctx, x - 32, y - 140, 64, 128, 9); ctx.fill();
-          ctx.font = '19px sans-serif'; ctx.textAlign = 'center';
-          ctx.fillText('🍓🧁', x, y - 109); ctx.fillText('🧋🥐', x, y - 69); ctx.fillText('🥛🧀', x, y - 28);
-          drawBox3D(ctx, x + 40, y - 6, 16, 138, 8, '#a0ebd6', '#7bd6bc', '#5cb89e', 5);
-        } else {
-          ctx.fillStyle = '#fff'; roundRect(ctx, x + 21, y - 128, 6, 22, 3); ctx.fill(); ctx.stroke();
-          roundRect(ctx, x + 21, y - 78, 6, 32, 3); ctx.fill(); ctx.stroke();
-        }
       }
       break;
     }
@@ -1702,6 +1856,40 @@ function drawStation3D(ctx, st, state, nowSec) {
       drawBox3D(ctx, x - 16, y - 64, 32, 22, 10, '#ffe494', '#ffd166', '#e0b044', 7);
       if (wf.toasterPop > 0) { ctx.fillStyle = '#e59a42'; roundRect(ctx, x - 10, y - 98, 20, 14, 4); ctx.fill(); ctx.stroke(); }
       break;
+    case 'microwave': {
+      // Interactive Retro Pastel Countertop Microwave (Open -> Drop Food -> Glow & Spin -> DING! Steaming Hot!)
+      drawBox3D(ctx, x - 30, y - 2, 60, 56, 18, '#fff4e3', '#efd9bd', '#d4b898', 7);
+      drawBox3D(ctx, x - 28, y - 58, 56, 38, 16, '#c8f2e8', '#9ee6d4', '#76c7b4', 8);
+      const cooking = (wf.microwaveCooking || 0) > 0;
+      // Interior oven window
+      ctx.fillStyle = cooking ? '#ffe588' : (wf.microwaveOpen ? '#4a3d4e' : '#3a4254');
+      roundRect(ctx, x - 23, y - 90, 34, 26, 5); ctx.fill(); ctx.stroke();
+      if (cooking && wf.microwaveItem && PROP_BY_KIND[wf.microwaveItem]) {
+        // Spinning dish inside glowing warm microwave!
+        ctx.save();
+        ctx.translate(x - 6, y - 76);
+        ctx.scale(Math.cos(nowSec * 6), 1);
+        ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(PROP_BY_KIND[wf.microwaveItem].emoji, 0, 0);
+        ctx.restore();
+        // Progress bar along top of window
+        const pct = Math.max(0, Math.min(1, 1 - wf.microwaveCooking / 3.2));
+        ctx.fillStyle = '#ff7eb6'; ctx.fillRect(x - 21, y - 94, 30 * pct, 3.5);
+      } else if (wf.microwaveOpen) {
+        // Swinging open microwave door on left hinge!
+        ctx.fillStyle = 'rgba(204, 240, 232, 0.85)'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(x - 23, y - 90); ctx.lineTo(x - 42, y - 84);
+        ctx.lineTo(x - 42, y - 58); ctx.lineTo(x - 23, y - 64);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+      // Control keypad & digital LED readout
+      ctx.fillStyle = '#2d3b38'; roundRect(ctx, x + 14, y - 90, 11, 8, 2); ctx.fill();
+      ctx.fillStyle = cooking ? '#5ef5a8' : '#94d4c4'; ctx.font = '700 6px monospace'; ctx.textAlign = 'center';
+      ctx.fillText(cooking ? Math.ceil(wf.microwaveCooking) + 's' : 'OK', x + 19.5, y - 84);
+      ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(x + 19.5, y - 72, 3.5, 0, Math.PI * 2); ctx.fill();
+      break;
+    }
     case 'table':
     case 'bistro':
     case 'schoolDesk': {
@@ -2202,18 +2390,52 @@ function drawStation3D(ctx, st, state, nowSec) {
       break;
     }
     case 'pool': {
-      const plImg = getSpriteImage('furn_pool');
-      drawSoftShadow(ctx, x, y + 8, 114, 16);
-      if (plImg) {
-        drawSpriteAtFeet(ctx, plImg, x, y + 20, 146);
-        // Shimmering sunlit water sparkles!
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-        for (let i = 0; i < 4; i++) {
-          ctx.globalAlpha = 0.35 + 0.55 * Math.sin(nowSec * 3.8 + i * 1.6);
-          ctx.beginPath(); ctx.arc(x - 52 + i * 34, y - 34 + Math.cos(nowSec * 2 + i) * 6, 3.2, 0, Math.PI * 2); ctx.fill();
-        }
-        ctx.globalAlpha = 1;
+      // PROPER GROUND-EMBEDDED FLUSH 1-POINT PERSPECTIVE INGROUND SWIMMING POOL DECK!
+      ctx.save();
+      // Travertine limestone patio deck sitting 100% flush with courtyard floor!
+      ctx.fillStyle = '#efe3cf'; ctx.strokeStyle = 'rgba(122, 89, 72, 0.5)'; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(x - 102, y - 42); ctx.lineTo(x + 102, y - 42);
+      ctx.lineTo(x + 124, y + 16); ctx.lineTo(x - 124, y + 16);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Recessed turquoise inground pool basin matching 1-point perspective!
+      const wg = ctx.createLinearGradient(x, y - 34, x, y + 8);
+      wg.addColorStop(0, '#4dd2eb'); wg.addColorStop(0.55, '#6ce6f5'); wg.addColorStop(1, '#36b5d4');
+      ctx.fillStyle = wg; ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(x - 86, y - 34); ctx.lineTo(x + 86, y - 34);
+      ctx.lineTo(x + 104, y + 8); ctx.lineTo(x - 104, y + 8);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+
+      // Inner pool tiled edge shadow at rear wall
+      ctx.fillStyle = 'rgba(20, 104, 134, 0.28)';
+      ctx.beginPath();
+      ctx.moveTo(x - 85, y - 33); ctx.lineTo(x + 85, y - 33);
+      ctx.lineTo(x + 88, y - 24); ctx.lineTo(x - 88, y - 24);
+      ctx.closePath(); ctx.fill();
+
+      // Shimmering animated water caustics & ripples!
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)'; ctx.lineWidth = 1.8;
+      for (let i = 0; i < 4; i++) {
+        const rx = x - 58 + i * 38 + Math.sin(nowSec * 2 + i) * 6;
+        const ry = y - 16 + (i % 2) * 11;
+        ctx.beginPath(); ctx.ellipse(rx, ry, 16, 4.5, 0, 0, Math.PI * 2); ctx.stroke();
       }
+      // Chrome pool entry ladder on right coping
+      ctx.strokeStyle = '#d4e2ea'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x + 76, y - 48); ctx.lineTo(x + 76, y - 24);
+      ctx.moveTo(x + 88, y - 48); ctx.lineTo(x + 88, y - 24);
+      ctx.moveTo(x + 76, y - 40); ctx.lineTo(x + 88, y - 40);
+      ctx.stroke();
+      // Cute bobbing pastel pink flamingo float ring!
+      const fb = Math.sin(nowSec * 2.6) * 2.5;
+      ctx.fillStyle = '#ff85b3'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(x + 38, y - 12 + fb, 18, 8.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#6ce6f5';
+      ctx.beginPath(); ctx.ellipse(x + 38, y - 12 + fb, 7, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
       break;
     }
     case 'palladianTable': {
@@ -2521,19 +2743,21 @@ function drawStation3D(ctx, st, state, nowSec) {
 }
 
 function drawStationOverlays(ctx, state, venue, nowSec) {
-  // Only draw vector duvet / bathtub rim when someone is tucked in, or if sprite hasn't loaded
-  const bed = venue.stations.find(s => s.id === 'bed');
-  if (bed) {
-    const hasBedSprite = !!getSpriteImage('furn_bed');
-    const sleeper = state.characters.find(c => c.state === 'acting' && c.targetStationId === 'bed');
+  // Draw snug tucked-in duvet OVER every sleeping character on ANY bed/examBed in the venue!
+  for (const bed of venue.stations) {
+    if (bed.id !== 'bed' && bed.id !== 'examBed') continue;
+    const hasBedSprite = !!getSpriteImage(bed.id === 'examBed' ? 'furn_exam_bed' : 'furn_bed');
+    const sleeper = state.characters.find(c => c.state === 'acting' && c.targetStationId === bed.id && Math.abs(c.x - bed.x) < 90 && c.floor === bed.floor);
     if (!hasBedSprite || sleeper) {
       ctx.save();
-      const dg = ctx.createLinearGradient(bed.x - 36, bed.y - 52, bed.x + 80, bed.y - 14);
-      dg.addColorStop(0, hasBedSprite ? 'rgba(232, 212, 255, 0.88)' : '#d8c8ff');
-      dg.addColorStop(1, hasBedSprite ? 'rgba(202, 178, 248, 0.92)' : '#bca5fa');
-      ctx.fillStyle = dg; ctx.strokeStyle = 'rgba(122, 89, 72, 0.55)'; ctx.lineWidth = 1.5;
-      roundRect(ctx, bed.x - 24, bed.y - 48, 86, 32, 14); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#ffd1e3'; roundRect(ctx, bed.x - 24, bed.y - 48, 20, 32, 10); ctx.fill(); ctx.stroke();
+      const breathe = sleeper ? Math.sin(nowSec * 2.1) * 1.6 : 0;
+      const dg = ctx.createLinearGradient(bed.x - 16, bed.y - 54, bed.x + 68, bed.y - 16);
+      dg.addColorStop(0, '#e8d8ff'); dg.addColorStop(1, '#c7b0fa');
+      ctx.fillStyle = dg; ctx.strokeStyle = 'rgba(122, 89, 72, 0.58)'; ctx.lineWidth = 1.6;
+      roundRect(ctx, bed.x - 14, bed.y - 52 + breathe, 78, 36 - breathe, 14); ctx.fill(); ctx.stroke();
+      // Turned-down soft rose sheet cuff under sleeper's chin
+      ctx.fillStyle = '#ffd6e6';
+      roundRect(ctx, bed.x - 16, bed.y - 52 + breathe, 18, 36 - breathe, 9); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
   }
@@ -2577,20 +2801,29 @@ function drawStreetForeground(ctx, state, sky, nowSec) {
   }
   const amb = state.ambient;
   if (amb && Array.isArray(amb.vehicles)) {
-    // Draw multi-lane street traffic (Buses, Cars, Dutch Bikes & Bunny Scooters) sorted back-to-front by lane!
+    // Smooth, properly scaled multi-lane street traffic (Bus 148px, Car 92px, Bike 70px, Scooter 68px — NO jerky bounce!)
     const laneSorted = [...amb.vehicles].sort((a, b) => (a.lane || 0) - (b.lane || 0));
     for (const v of laneSorted) {
       if (v.cooldown > 0) continue;
       const key = v.kind === 'bus' ? 'prop_bus' : (v.kind === 'bike' ? 'prop_bike' : (v.kind === 'car' ? 'prop_car' : 'prop_scooter'));
       const vehImg = getSpriteImage(key);
       if (!vehImg) continue;
-      const laneY = STREET_Y + (v.lane === 0 ? 12 : 46);
-      const bob = Math.sin(nowSec * (v.kind === 'bike' ? 9 : 14) + v.x * 0.02) * (v.kind === 'bus' ? 1.2 : 2.0);
-      const targetH = v.kind === 'bus' ? 116 : (v.kind === 'bike' ? 76 : (v.kind === 'car' ? 84 : 86));
-      const shadowRx = v.kind === 'bus' ? 78 : (v.kind === 'car' ? 62 : 42);
+      const laneY = STREET_Y + (v.lane === 0 ? 18 : 54);
+      const suspension = Math.sin(nowSec * 4.5 + v.x * 0.015) * 0.45;
+      const targetH = v.kind === 'bus' ? 148 : (v.kind === 'car' ? 92 : (v.kind === 'bike' ? 70 : 68));
+      const shadowRx = v.kind === 'bus' ? 94 : (v.kind === 'car' ? 68 : 38);
       ctx.save();
-      drawSoftShadow(ctx, v.x, laneY + 4, shadowRx, 9);
-      drawSpriteAtFeet(ctx, vehImg, v.x, laneY + 8 + bob, targetH, v.dir || 1);
+      drawSoftShadow(ctx, v.x, laneY + 3, shadowRx, 8);
+      if (sky.star > 0.25 && (v.kind === 'bus' || v.kind === 'car' || v.kind === 'scooter')) {
+        // Warm dusk/night headlight cone!
+        const dir = v.dir || 1;
+        const hx = v.x + dir * (shadowRx * 0.72), hy = laneY - targetH * 0.3;
+        const hg = ctx.createLinearGradient(hx, hy, hx + dir * 130, hy);
+        hg.addColorStop(0, 'rgba(255, 242, 165, 0.48)'); hg.addColorStop(1, 'rgba(255, 242, 165, 0)');
+        ctx.fillStyle = hg;
+        ctx.beginPath(); ctx.moveTo(hx, hy - 8); ctx.lineTo(hx + dir * 130, hy - 26); ctx.lineTo(hx + dir * 130, hy + 20); ctx.lineTo(hx, hy + 8); ctx.closePath(); ctx.fill();
+      }
+      drawSpriteAtFeet(ctx, vehImg, v.x, laneY + 5 + suspension, targetH, v.dir || 1);
       ctx.restore();
     }
   }
@@ -2637,7 +2870,7 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
   const st = c.targetStationId ? venue.stations.find(s => s.id === c.targetStationId) : null;
   let drawX = c.x, drawY = c.y, rot = 0, scaleX = 1, scaleY = 1;
 
-  const isSleeping = c.state === 'acting' && st?.id === 'bed';
+  const isSleeping = c.state === 'acting' && (st?.id === 'bed' || st?.id === 'examBed');
   const isHammock  = c.state === 'acting' && st?.id === 'hammock';
   const isPunting  = c.state === 'acting' && st?.id === 'punt';
   const isSkiing   = c.state === 'acting' && st?.id === 'skiSlope';
@@ -2652,7 +2885,13 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
   const isEating   = (c.eatingTimer || 0) > 0 || (c.state === 'acting' && (st?.action === 'eat' || st?.action === 'snack' || st?.action === 'pastry' || st?.action === 'cafeChat'));
 
   if (c.state === 'dangling') { rot = c.dangleAngle; scaleY = 1.07; scaleX = 0.94; }
-  else if (isSleeping) { drawX = st.x - 10; drawY = st.y - 36; rot = Math.PI * 0.48; }
+  else if (isSleeping) {
+    // Proper horizontal alignment along the bed mattress with head resting squarely on the pillow + gentle breathing!
+    const breathe = Math.sin(nowSec * 2.1) * 1.4;
+    drawX = st.x + 28;
+    drawY = st.y - 36 + breathe;
+    rot = -Math.PI * 0.48;
+  }
   else if (isHammock)  {
     const sway = Math.sin(nowSec * 2.0) * 0.12;
     drawX = st.x + Math.sin(nowSec * 2.0) * 6;
@@ -3372,6 +3611,21 @@ function drawProp(ctx, p, nowSec, polterActive = false) {
     return;
   }
 
+  if ((p.steaming || 0) > 0 && !p.storedIn) {
+    // Rising warm animated steam wisps over freshly microwaved food!
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    for (let i = -1; i <= 1; i++) {
+      const wave = Math.sin(nowSec * 5 + i * 2) * 3;
+      const rise = ((nowSec * 16 + (i + 1) * 7) % 18);
+      ctx.globalAlpha = 1 - rise / 18;
+      ctx.beginPath();
+      ctx.moveTo(i * 7, -14 - rise * 0.4);
+      ctx.quadraticCurveTo(i * 7 + wave, -24 - rise * 0.7, i * 7 - wave, -32 - rise);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
   ctx.shadowColor = 'rgba(62, 40, 32, 0.25)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2;
   ctx.font = '25px "Apple Color Emoji", "Segoe UI Emoji", Fredoka, sans-serif';
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';

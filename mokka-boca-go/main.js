@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=16';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=16';
+} from './world.js?v=18';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=18';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -13,20 +13,20 @@ import {
   stepSimulation, commandToStation, commandChat, clearCurrentAction, freezeAllCharacters,
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=16';
+} from './sim.js?v=18';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=16';
-import { loadRoomAssets } from './assets.js?v=16';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=16';
+} from './renderer.js?v=18';
+import { loadRoomAssets } from './assets.js?v=18';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=18';
 import {
-  CLIENT_ID, PLAYER_PRESETS, ISLAND_PLOT_SLOTS,
+  CLIENT_ID, PLAYER_PRESETS, ARCHIPELAGO_ISLANDS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=16';
-import { sound } from './audio.js?v=16';
+} from './cloud.js?v=18';
+import { sound } from './audio.js?v=18';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -98,6 +98,8 @@ const btnCloseStudio = document.getElementById('btnCloseStudio');
 const islandOverlay = document.getElementById('islandOverlay');
 const islandCanvas = document.getElementById('islandCanvas');
 const islandCtx = islandCanvas.getContext('2d');
+const islandSubtitle = document.getElementById('islandSubtitle');
+const archipelagoTabs = document.getElementById('archipelagoTabs');
 const islandOnlineBar = document.getElementById('islandOnlineBar');
 const islandDecorTray = document.getElementById('islandDecorTray');
 const btnIslandDecor = document.getElementById('btnIslandDecor');
@@ -178,6 +180,7 @@ let onlinePlayers = [];
 let islandPlots = ISLAND_PLOT_SLOTS.map(s => ({ ...s, built: s.defaultBuilt ? { ...s.defaultBuilt, chars: 6, stars: 25 } : null }));
 let islandHitZones = [];
 let islandHoverSlot = null;
+let activeArchipelagoIsland = 'town';
 let islandDecor = [];
 let islandDecorMode = false;
 let islandDecorKind = 'whale';
@@ -373,18 +376,44 @@ function resizeCanvases() {
 window.addEventListener('resize', resizeCanvases);
 resizeCanvases();
 
-// --- Mouse Wheel / Trackpad Zoom (Pinch-out past Fit glides straight out to Mokka Island!) ---
+// --- Mouse Wheel / Trackpad Zoom & Horizontal Street Swipe (Pinch-out -> Archipelago; Scroll L/R -> Neighbour!) ---
+let lastEdgeGlideMs = 0;
+let zoomOutAccum = 0;
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
+  const now = performance.now();
+
+  // Horizontal two-finger trackpad scroll glides smoothly to the neighbouring property!
+  if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.15 && Math.abs(e.deltaX) > 22) {
+    if (camTarget.zoom <= 1.18 && now - lastEdgeGlideMs > 750 && islandOverlay.classList.contains('hidden')) {
+      lastEdgeGlideMs = now;
+      glideToNeighbourHouse(e.deltaX > 0 ? 1 : -1);
+    } else if (camTarget.zoom > 1.18) {
+      camTarget.cx += e.deltaX / Math.max(0.4, viewport.scale);
+      clampCamera(camTarget);
+    }
+    return;
+  }
+
   const rect = canvas.getBoundingClientRect();
   const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
   const before = screenToWorld(sx, sy, viewport);
-  const rawNext = camTarget.zoom * Math.exp(-e.deltaY * 0.0022);
-  if (rawNext < 0.78 && e.deltaY > 0 && islandOverlay.classList.contains('hidden')) {
-    camTarget.zoom = 1.0;
-    openIslandMap();
-    return;
+  const factor = e.ctrlKey ? 0.0085 : 0.0026;
+  const rawNext = camTarget.zoom * Math.exp(-e.deltaY * factor);
+
+  // Effortless Pinch-Out / Zoom-Out past Fit smoothly opens the Mokka Archipelago!
+  if (e.deltaY > 0 && camTarget.zoom <= 1.06 && islandOverlay.classList.contains('hidden')) {
+    zoomOutAccum += Math.abs(e.deltaY);
+    if (rawNext < 0.88 || zoomOutAccum > 52) {
+      zoomOutAccum = 0;
+      camTarget.zoom = 1.0;
+      openIslandMap();
+      return;
+    }
+  } else {
+    zoomOutAccum = 0;
   }
+
   camTarget.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, rawNext));
   const nextVp = computeCameraTransform(viewW, viewH, { ...camTarget, cx: camera.cx, cy: camera.cy }, !!getVenueConfig(state.venueType).hasBasement);
   const after = screenToWorld(sx, sy, nextVp);
@@ -417,9 +446,11 @@ canvas.addEventListener('pointerdown', (e) => {
   const pt = screenToWorld(sx, sy, viewport);
   lastPointerWorld = pt;
 
-  // 1. Props & Placed Home Designer Decor
+  // 1. Props & Placed Home Designer Decor (skip items hidden inside a closed cupboard/fridge!)
   for (let i = state.props.length - 1; i >= 0; i--) {
     const p = state.props[i];
+    if (p.storedIn === 'fridge' && !state.worldFlags.fridgeOpen) continue;
+    if (p.storedIn === 'wardrobe' && !state.worldFlags.wardrobeOpen) continue;
     if (Math.hypot(pt.x - p.x, pt.y - (p.y - 12)) < 32) {
       drag = { pointerId: e.pointerId, type: 'prop', id: p.id, startX: pt.x, startY: pt.y, startSx: sx, startSy: sy, moved: false, offsetX: p.x - pt.x, offsetY: p.y - pt.y };
       return;
@@ -452,7 +483,7 @@ canvas.addEventListener('pointermove', (e) => {
     const dist = Math.hypot(pts[1].sx - pts[0].sx, pts[1].sy - pts[0].sy);
     const midX = (pts[0].sx + pts[1].sx) / 2, midY = (pts[0].sy + pts[1].sy) / 2;
     const rawZoom = pinchStart.zoom * (dist / pinchStart.dist);
-    if (rawZoom < 0.76 && islandOverlay.classList.contains('hidden')) {
+    if (rawZoom < 0.86 && islandOverlay.classList.contains('hidden')) {
       pinchStart = null;
       camTarget.zoom = 1.0;
       openIslandMap();
@@ -475,6 +506,7 @@ canvas.addEventListener('pointermove', (e) => {
       const p = state.props.find(x => x.id === drag.id);
       if (p) {
         if (p.heldBy) { const h = state.characters.find(c => c.id === p.heldBy); if (h && h.heldPropId === p.id) h.heldPropId = null; p.heldBy = null; }
+        p.storedIn = null;
         p.isDragged = true; p.vy = 0; sound.pickup();
       }
     }
@@ -482,7 +514,15 @@ canvas.addEventListener('pointermove', (e) => {
   if (!drag.moved) return;
 
   if (drag.type === 'pan') {
-    camTarget.cx = drag.camStartCx - (sx - drag.startSx) / viewport.scale;
+    const dxPx = sx - drag.startSx;
+    // Swipe/drag horizontally past the street edge when zoomed out -> smoothly glide to neighbouring property!
+    if (camTarget.zoom <= 1.12 && Math.abs(dxPx) > 130 && performance.now() - lastEdgeGlideMs > 750) {
+      lastEdgeGlideMs = performance.now();
+      drag = null; canvas.classList.remove('dragging');
+      glideToNeighbourHouse(dxPx < 0 ? 1 : -1);
+      return;
+    }
+    camTarget.cx = drag.camStartCx - dxPx / viewport.scale;
     camTarget.cy = drag.camStartCy - (sy - drag.startSy) / viewport.scale;
     clampCamera(camTarget); activeRoomView = ''; updateCamButtons();
   } else if (drag.type === 'char') {
@@ -626,14 +666,43 @@ btnIslandDecor.addEventListener('click', () => {
   if (islandDecorMode) renderIslandDecorTray();
 });
 
+function renderArchipelagoTabs() {
+  if (!archipelagoTabs) return;
+  archipelagoTabs.innerHTML = '';
+  for (const isl of ARCHIPELAGO_ISLANDS) {
+    const b = document.createElement('button');
+    b.className = 'arch-tab' + (activeArchipelagoIsland === isl.id ? ' active' : '');
+    b.dataset.island = isl.id;
+    const plotsOnIsl = islandPlots.filter(p => (p.island || 'town') === isl.id);
+    const slugs = new Set(plotsOnIsl.map(p => p.built?.slug).filter(Boolean));
+    const hasOnline = onlinePlayers.some(op => slugs.has(op.worldSlug));
+    b.innerHTML = `<span>${isl.emoji}</span><span>${isl.name.replace(' Isle', '').replace(' & Cove', '')}</span>${hasOnline ? '<span class="arch-live"></span>' : ''}`;
+    b.addEventListener('click', () => {
+      activeArchipelagoIsland = isl.id;
+      islandHoverSlot = null;
+      sound.pop();
+      if (islandSubtitle) islandSubtitle.textContent = isl.subtitle;
+      renderArchipelagoTabs();
+    });
+    archipelagoTabs.appendChild(b);
+  }
+  const curIsl = ARCHIPELAGO_ISLANDS.find(i => i.id === activeArchipelagoIsland);
+  if (islandSubtitle && curIsl) islandSubtitle.textContent = curIsl.subtitle;
+}
+
 async function openIslandMap() {
   sound.ensure(); sound.pop();
+  // Auto-focus whichever island in the Mokka Archipelago holds the player's current building!
+  const curSlot = islandPlots.find(p => p.built?.slug === state.worldSlug) || ISLAND_PLOT_SLOTS.find(p => p.defaultBuilt?.slug === state.worldSlug);
+  if (curSlot?.island) activeArchipelagoIsland = curSlot.island;
   islandOverlay.classList.remove('hidden');
+  renderArchipelagoTabs();
   renderIslandOnlineBar();
   try {
     const [isl, dec] = await Promise.all([loadIslandState(), loadIslandDecor()]);
     islandPlots = isl.plots; onlinePlayers = isl.onlinePlayers;
     if (Array.isArray(dec)) islandDecor = dec;
+    renderArchipelagoTabs();
     renderIslandOnlineBar();
   } catch { /* cached ok */ }
 }
@@ -679,7 +748,7 @@ islandCanvas.addEventListener('pointerdown', (e) => {
     const { mapX, mapY, mapW, mapH } = islandHitZones.mapBounds;
     const nx = Math.max(0.02, Math.min(0.98, (lx - mapX) / mapW));
     const ny = Math.max(0.06, Math.min(0.95, (ly - mapY) / mapH));
-    islandDecor.push({ kind: islandDecorKind, x: Number(nx.toFixed(4)), y: Number(ny.toFixed(4)), by: playerProfile.name });
+    islandDecor.push({ kind: islandDecorKind, island: activeArchipelagoIsland, x: Number(nx.toFixed(4)), y: Number(ny.toFixed(4)), by: playerProfile.name });
     sound.sparkle();
     saveIslandDecor(islandDecor);
     return;
@@ -1191,7 +1260,7 @@ function tick(now) {
   viewport = renderWorld(ctx, state, viewW, viewH, nowSec, camera, drag && drag.moved ? drag : null, remotePeersInHouse, activeRoomView);
 
   if (!islandOverlay.classList.contains('hidden')) {
-    islandHitZones = renderIslandMap(islandCtx, viewW, viewH, nowSec, islandPlots, onlinePlayers, state.worldSlug, islandHoverSlot, islandDecor);
+    islandHitZones = renderIslandMap(islandCtx, viewW, viewH, nowSec, islandPlots, onlinePlayers, state.worldSlug, islandHoverSlot, islandDecor, activeArchipelagoIsland);
   }
 
   uiRefreshAccum += dt;

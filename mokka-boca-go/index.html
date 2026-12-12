@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=16">
+<link rel="stylesheet" href="style.css?v=18">
 </head>
 <body>
 <div id="app">
@@ -135,19 +135,20 @@
     </div>
   </aside>
 
-  <!-- Interactive Mokka Island Map Overlay -->
-  <div class="island-overlay hidden" id="islandOverlay" role="dialog" aria-modal="true" aria-label="Mokka Island Map">
+  <!-- Interactive Mokka Archipelago World Explorer Overlay -->
+  <div class="island-overlay hidden" id="islandOverlay" role="dialog" aria-modal="true" aria-label="Mokka Archipelago Map">
     <header class="island-top">
       <div class="pill island-title">
         <span>🏝️</span>
-        <strong>Mokka Island</strong>
-        <small id="islandSubtitle">Tap any house to visit, or a plot to build!</small>
+        <strong>Mokka Archipelago</strong>
+        <small id="islandSubtitle">3 to-scale islands — sail between Town, Grand Capitals &amp; Alps!</small>
       </div>
+      <div class="archipelago-tabs" id="archipelagoTabs" role="tablist" aria-label="Select Island"></div>
       <div class="island-top-right">
-        <button class="pill accent-mint" id="btnIslandDecor" title="Place whales, dolphins, forests, balloons & more anywhere on Mokka Island!">🎨 Decorate Island</button>
-        <button class="pill accent-pink" id="btnWave" title="Wave to everyone playing on the island!">👋 Wave</button>
+        <button class="pill accent-mint" id="btnIslandDecor" title="Place whales, dolphins, forests, balloons & more anywhere on this island!">🎨 Decorate</button>
+        <button class="pill accent-pink" id="btnWave" title="Wave to everyone playing across the archipelago!">👋 Wave</button>
         <button class="pill" id="btnIslandSave" title="Save current house now">☁️ Save</button>
-        <button class="pill close-island" id="btnCloseIsland">✕ Back to House</button>
+        <button class="pill close-island" id="btnCloseIsland">✕ Back</button>
       </div>
     </header>
     <canvas id="islandCanvas"></canvas>
@@ -306,6 +307,6 @@
     </div>
   </div>
 
-<script type="module" src="main.js?v=16"></script>
+<script type="module" src="main.js?v=18"></script>
 </body>
 </html>

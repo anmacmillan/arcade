@@ -10,7 +10,7 @@ import {
   FLOOR_1_TOP, FLOOR_1_Y, FLOOR_0_TOP, FLOOR_0_Y, FLOOR_B_TOP, FLOOR_B_Y,
   VILLA_LEFT, VILLA_RIGHT, GARDEN_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   STATIONS as VILLA_STATIONS, ROOMS as VILLA_ROOMS
-} from './world.js?v=16';
+} from './world.js?v=18';
 
 export const VENUE_TYPES = [
   { id: 'villa',         name: 'Family Villa',      emoji: '🏡', defaultRoof: 'coral',    desc: 'Storybook Villa, Garden & Mokka Café' },
@@ -104,7 +104,7 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'xray',      name: 'X-Ray Lightbox', emoji: '🩻', room: 'r_up_l', floor: 1, x: 206, y: FLOOR_1_Y, w: 130, h: 132, capacity: 1, tappable: true, action: 'checkup', verb: 'checking a glowing X-ray', effects: { fun: 24, hygiene: 12 }, duration: 6, stars: 6 },
         { id: 'examBed',   name: 'Check-Up Bed', emoji: '🩺', room: 'r_up_l', floor: 1, x: 392, y: FLOOR_1_Y, w: 148, h: 86, capacity: 1, action: 'heal', verb: 'getting a friendly check-up', effects: { energy: 24, hygiene: 18 }, duration: 6.5, stars: 4 },
         { id: 'heartMon',  name: 'Heart Monitor', emoji: '💓', room: 'r_up_r', floor: 1, x: 726, y: FLOOR_1_Y, w: 72, h: 112, capacity: 0, tappable: true },
-        { id: 'bed',       name: 'Cosy Ward Bed', emoji: '🛏️', room: 'r_up_r', floor: 1, x: 862, y: FLOOR_1_Y, w: 176, h: 86, capacity: 2, action: 'sleep', verb: 'resting under the soft blanket', effects: { energy: 34, hygiene: 8 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'bed',       name: 'Cosy Ward Bed', emoji: '🛏️', room: 'r_up_r', floor: 1, x: 862, y: FLOOR_1_Y, w: 176, h: 86, capacity: 1, action: 'sleep', verb: 'resting under the soft blanket', effects: { energy: 34, hygiene: 8 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
         { id: 'bath',      name: 'Spa Wash Tub', emoji: '🫧', room: 'r_up_r', floor: 1, x: 1018, y: FLOOR_1_Y, w: 120, h: 78, capacity: 1, tappable: true, action: 'bath', verb: 'freshening up in warm bubbles', effects: { hygiene: 38, fun: 12 }, duration: 6.5 },
         { id: 'fridge',    name: 'Snack Fridge', emoji: '🍓', room: 'r_dn_l', floor: 0, x: 144, y: FLOOR_0_Y, w: 92, h: 162, capacity: 1, tappable: true, action: 'snack', verb: 'grabbing healthy snacks', effects: { hunger: 32 }, duration: 5 },
         { id: 'reception', name: 'Front Desk', emoji: '📋', room: 'r_dn_l', floor: 0, x: 334, y: FLOOR_0_Y, w: 154, h: 98, capacity: 1, tappable: true, action: 'help', verb: 'welcoming patients at reception', effects: { social: 26, fun: 16 }, duration: 6, stars: 5 },
@@ -147,11 +147,12 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'chalkboard',  name: 'Ship Watch Log', emoji: '⚓', room: 'lh_watch', floor: 1, x: 760,  y: FLOOR_1_Y, w: 138, h: 134, capacity: 1, tappable: true, action: 'study', verb: 'recording tides & fog signals in the Watch Log', effects: { fun: 26 }, duration: 6, stars: 5 },
         { id: 'radio',       name: 'Shipping Radio', emoji: '📻', room: 'lh_watch', floor: 1, x: 924,  y: FLOOR_1_Y, w: 72,  h: 96,  capacity: 2, tappable: true, stateKey: 'radioOn', action: 'music', verb: 'listening to the BBC Shipping Forecast!', effects: { fun: 28, energy: 10 }, duration: 6 },
         { id: 'bookshelf',   name: 'Nautical Charts',emoji: '🗺️', room: 'lh_watch', floor: 1, x: 1056, y: FLOOR_1_Y, w: 78,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'studying historic Atlantic sea charts', effects: { fun: 24 }, duration: 6, stars: 4 },
-        { id: 'bed',         name: 'Curved Bunk',    emoji: '🛏️', room: 'lh_bunk',  floor: 1, x: 1266, y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'napping to the sound of ocean waves', effects: { energy: 36 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'bed',         name: 'Curved Bunk',    emoji: '🛏️', room: 'lh_bunk',  floor: 1, x: 1266, y: FLOOR_1_Y, w: 158, h: 118, capacity: 1, action: 'sleep', verb: 'napping to the sound of ocean waves', effects: { energy: 36 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
         { id: 'wardrobe',    name: 'Oilskin Locker', emoji: '🧥', room: 'lh_bunk',  floor: 1, x: 1492, y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on yellow sou’wester raincoats', effects: { fun: 22 }, duration: 5.5, stars: 3 },
         // Downstairs Keeper's Galley + Maritime Study + Rocky Sea Jetty!
         { id: 'fireplace',   name: 'Cast-Iron Stove',emoji: '🔥', room: 'lh_gal',   floor: 0, x: 174,  y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'warming up after a breezy night watch', effects: { energy: 26 }, duration: 6 },
-        { id: 'stove',       name: 'Galley Range',   emoji: '🍲', room: 'lh_gal',   floor: 0, x: 356,  y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'simmering warm coastal fish chowder & bread', effects: { hunger: 34, fun: 20 }, duration: 6, stars: 4 },
+        { id: 'stove',       name: 'Galley Range',   emoji: '🍲', room: 'lh_gal',   floor: 0, x: 330,  y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'simmering warm coastal fish chowder & bread', effects: { hunger: 34, fun: 20 }, duration: 6, stars: 4 },
+        { id: 'microwave',   name: 'Galley Microwave',emoji:'♨️', room: 'lh_gal',   floor: 0, x: 446,  y: FLOOR_0_Y, w: 66,  h: 102, capacity: 0, tappable: true, stateKey: 'microwaveOpen' },
         { id: 'table',       name: 'Galley Table',   emoji: '🫖', room: 'lh_gal',   floor: 0, x: 774,  y: FLOOR_0_Y, w: 126, h: 100, capacity: 2, action: 'eat', verb: 'sharing hot mugs of keeper’s tea & biscuits', effects: { hunger: 32, social: 20 }, duration: 6 },
         { id: 'fridge',      name: 'Provisions Box', emoji: '🍎', room: 'lh_gal',   floor: 0, x: 1018, y: FLOOR_0_Y, w: 92,  h: 158, capacity: 1, tappable: true, stateKey: 'fridgeOpen', action: 'snack', verb: 'checking ship provisions & honey jars', effects: { hunger: 28 }, duration: 5 },
         { id: 'sofa',        name: 'Porthole Settee',emoji: '🛋️', room: 'lh_chart', floor: 0, x: 1272, y: FLOOR_0_Y, w: 164, h: 108, capacity: 2, action: 'lounge', verb: 'watching dolphins through the brass porthole', effects: { energy: 20, social: 18 }, duration: 6.5, petFriendly: true },
@@ -189,7 +190,7 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'orchidCase', name: 'Pitcher Plants',  emoji: '🌺', room: 'ls_green', floor: 1, x: 424,  y: FLOOR_1_Y, w: 114, h: 148, capacity: 1, tappable: true, action: 'garden', verb: 'misting exotic tropical pitcher plants', effects: { fun: 26 }, duration: 5.5, stars: 4 },
         { id: 'chemLab',    name: 'Plant Food Lab',  emoji: '🧪', room: 'ls_lab',   floor: 1, x: 786,  y: FLOOR_1_Y, w: 134, h: 118, capacity: 1, tappable: true, action: 'experiment', verb: 'mixing sparkling super-plant tonic!', effects: { fun: 32 }, duration: 6, stars: 5 },
         { id: 'radio',      name: '1960s Doo-Wop',   emoji: '🎵', room: 'ls_lab',   floor: 1, x: 1018, y: FLOOR_1_Y, w: 72,  h: 96,  capacity: 2, tappable: true, stateKey: 'radioOn', action: 'dance', verb: 'singing doo-wop harmony with Audrey II!', effects: { fun: 34, social: 16 }, duration: 6 },
-        { id: 'bed',        name: "Seymour's Bed",   emoji: '🛏️', room: 'ls_back',  floor: 1, x: 1266, y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'dreaming of giant singing plants', effects: { energy: 32 }, duration: 7.5, seatOffset: { x: 0, y: -22 } },
+        { id: 'bed',        name: "Seymour's Bed",   emoji: '🛏️', room: 'ls_back',  floor: 1, x: 1266, y: FLOOR_1_Y, w: 158, h: 118, capacity: 1, action: 'sleep', verb: 'dreaming of giant singing plants', effects: { energy: 32 }, duration: 7.5, seatOffset: { x: 0, y: -22 } },
         { id: 'tv',         name: 'Retro Shop TV',   emoji: '📺', room: 'ls_back',  floor: 1, x: 1486, y: FLOOR_1_Y, w: 108, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching garden shows on TV', effects: { fun: 28 }, duration: 6 },
         // Downstairs Giant Feedable Audrey II + Snapping Flytraps + Potting Kitchen + Alley Hammock!
         { id: 'audreyII',   name: 'Audrey II Plant', emoji: '🪴', room: 'ls_shop',  floor: 0, x: 320,  y: FLOOR_0_Y, w: 196, h: 210, capacity: 2, tappable: true, action: 'explore', verb: 'singing "Feed Me!" with giant Audrey II!', effects: { fun: 42, social: 18 }, duration: 6.5, stars: 7 },
@@ -227,7 +228,7 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'sk_slope', name: 'Arlberg Slopes',  building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#eef8ff' },
       ],
       stations: [
-        { id: 'bed',            name: 'Feather Duvet',  emoji: '🛏️', room: 'sk_bed',   floor: 1, x: 224,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'snuggled under an Austrian feather duvet', effects: { energy: 36 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'bed',            name: 'Feather Duvet',  emoji: '🛏️', room: 'sk_bed',   floor: 1, x: 224,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 1, action: 'sleep', verb: 'snuggled under an Austrian feather duvet', effects: { energy: 36 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
         { id: 'wardrobe',       name: 'Ski Gear Closet',emoji: '🧣', room: 'sk_bed',   floor: 1, x: 424,  y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'putting on cosy ski beanies & goggles!', effects: { fun: 24 }, duration: 5.5, stars: 4 },
         { id: 'sofa',           name: 'Alpine Sofa',    emoji: '🛋️', room: 'sk_view',  floor: 1, x: 786,  y: FLOOR_1_Y, w: 164, h: 108, capacity: 2, action: 'lounge', verb: 'watching snowfall over the Tyrolean peaks', effects: { energy: 22, social: 16 }, duration: 6.5, petFriendly: true },
         { id: 'tv',             name: 'Chalet TV',      emoji: '📺', room: 'sk_view',  floor: 1, x: 1018, y: FLOOR_1_Y, w: 108, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching alpine ski championships!', effects: { fun: 30 }, duration: 6 },
@@ -356,7 +357,7 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'pt_gard', name: 'Hameau Garden',   building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
       ],
       stations: [
-        { id: 'bed',            name: 'Silk Canopy Bed', emoji: '🛏️', room: 'pt_bed',  floor: 1, x: 224,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'dreaming in Marie Antoinette’s boudoir', effects: { energy: 34 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'bed',            name: 'Silk Canopy Bed', emoji: '🛏️', room: 'pt_bed',  floor: 1, x: 224,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 1, action: 'sleep', verb: 'dreaming in Marie Antoinette’s boudoir', effects: { energy: 34 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
         { id: 'wardrobe',       name: 'Pastel Gowns',    emoji: '👗', room: 'pt_bed',  floor: 1, x: 424,  y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on silk ribbons & garden hats', effects: { fun: 26 }, duration: 5.5, stars: 4 },
         { id: 'harpsichord',    name: 'Versailles Harp', emoji: '🎼', room: 'pt_mus',  floor: 1, x: 780,  y: FLOOR_1_Y, w: 128, h: 138, capacity: 1, tappable: true, action: 'music', verb: 'playing Mozart minuets in the salon', effects: { fun: 36, social: 16 }, duration: 6.5, stars: 6 },
         { id: 'easel',          name: 'Botanical Easel', emoji: '🎨', room: 'pt_mus',  floor: 1, x: 1016, y: FLOOR_1_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'painting Versailles garden roses', effects: { fun: 28 }, duration: 6.5, stars: 5 },
@@ -450,7 +451,7 @@ export function getVenueConfig(venueType = 'villa') {
       ],
       stations: [
         { id: 'lamp',           name: 'Palace Lamp',    emoji: '💡', room: 'rp_bed',    floor: 1, x: 114,  y: FLOOR_1_Y, w: 46,  h: 112, capacity: 0, tappable: true, stateKey: 'lampOn' },
-        { id: 'bed',            name: 'Royal Four-Post',emoji: '🛏️', room: 'rp_bed',    floor: 1, x: 236,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'dreaming of royal corgis', effects: { energy: 34 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'bed',            name: 'Royal Four-Post',emoji: '🛏️', room: 'rp_bed',    floor: 1, x: 236,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 1, action: 'sleep', verb: 'dreaming of royal corgis', effects: { energy: 34 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
         { id: 'wardrobe',       name: 'Crown Robes',    emoji: '👑', room: 'rp_bed',    floor: 1, x: 424,  y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on velvet royal robes & tiaras', effects: { fun: 26 }, duration: 5.5, stars: 4 },
         { id: 'harpsichord',    name: 'Royal Spinet',   emoji: '🎼', room: 'rp_music',  floor: 1, x: 760,  y: FLOOR_1_Y, w: 128, h: 138, capacity: 1, tappable: true, action: 'music', verb: 'playing Handel for the palace ball', effects: { fun: 34, social: 16 }, duration: 6.5, stars: 6 },
         { id: 'bookshelf',      name: 'Royal Archives', emoji: '📚', room: 'rp_music',  floor: 1, x: 936,  y: FLOOR_1_Y, w: 80,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'reading royal decrees & fairy tales', effects: { fun: 22 }, duration: 6, stars: 4 },
@@ -464,8 +465,9 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'palladianTable', name: 'State Banquet',  emoji: '🧁', room: 'rp_throne', floor: 0, x: 786,  y: FLOOR_0_Y, w: 164, h: 116, capacity: 2, action: 'eat', verb: 'hosting afternoon tea & scones', effects: { hunger: 36, social: 24 }, duration: 6.5, stars: 5 },
         { id: 'sofa',           name: 'Drawing Settee', emoji: '🛋️', room: 'rp_throne', floor: 0, x: 1018, y: FLOOR_0_Y, w: 160, h: 108, capacity: 2, action: 'lounge', verb: 'chatting with visiting ambassadors', effects: { energy: 18, social: 20 }, duration: 6.5, petFriendly: true },
         { id: 'fridge',         name: 'Royal Pantry',   emoji: '🍓', room: 'rp_banq',   floor: 0, x: 1226, y: FLOOR_0_Y, w: 92,  h: 158, capacity: 1, tappable: true, stateKey: 'fridgeOpen', action: 'snack', verb: 'grabbing strawberries & cream', effects: { hunger: 32 }, duration: 5 },
-        { id: 'stove',          name: 'Banquet Stove',  emoji: '🥞', room: 'rp_banq',   floor: 0, x: 1366, y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'baking royal Victoria sponge cake', effects: { hunger: 30, fun: 20 }, duration: 6.5, stars: 4 },
-        { id: 'bakery',         name: 'Tea Pastry Case',emoji: '🍰', room: 'rp_banq',   floor: 0, x: 1522, y: FLOOR_0_Y, w: 114, h: 118, capacity: 1, tappable: true, action: 'pastry', verb: 'selecting royal macarons & scones', effects: { hunger: 30, fun: 18 }, duration: 5.5, stars: 4 },
+        { id: 'stove',          name: 'Banquet Stove',  emoji: '🥞', room: 'rp_banq',   floor: 0, x: 1344, y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'baking royal Victoria sponge cake', effects: { hunger: 30, fun: 20 }, duration: 6.5, stars: 4 },
+        { id: 'microwave',      name: 'Royal Microwave',emoji: '♨️', room: 'rp_banq',   floor: 0, x: 1436, y: FLOOR_0_Y, w: 66,  h: 102, capacity: 0, tappable: true, stateKey: 'microwaveOpen' },
+        { id: 'bakery',         name: 'Tea Pastry Case',emoji: '🍰', room: 'rp_banq',   floor: 0, x: 1538, y: FLOOR_0_Y, w: 114, h: 118, capacity: 1, tappable: true, action: 'pastry', verb: 'selecting royal macarons & scones', effects: { hunger: 30, fun: 18 }, duration: 5.5, stars: 4 },
         { id: 'pool',           name: 'Palace Pool',    emoji: '🏊', room: 'rp_gard',   floor: 0, x: 1790, y: FLOOR_0_Y, w: 230, h: 118, capacity: 2, tappable: true, action: 'swim', verb: 'swimming in the Buckingham garden pool!', effects: { fun: 40, hygiene: 22 }, duration: 7, petFriendly: true, seatOffset: { x: 0, y: -20 }, stars: 6 },
       ],
       defaultProps: [
@@ -578,9 +580,9 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'pn_yard', name: 'Exercise Yard',  building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
       ],
       stations: [
-        { id: 'bed',        name: 'Cosy Bunk A',     emoji: '🛏️', room: 'pn_c1',   floor: 1, x: 224,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'plotting a silly marmalade breakout', effects: { energy: 30 }, duration: 7.5, seatOffset: { x: 0, y: -22 } },
+        { id: 'bed',        name: 'Cosy Bunk A',     emoji: '🛏️', room: 'pn_c1',   floor: 1, x: 224,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 1, action: 'sleep', verb: 'plotting a silly marmalade breakout', effects: { energy: 30 }, duration: 7.5, seatOffset: { x: 0, y: -22 } },
         { id: 'toilet',     name: 'Cell Loo',        emoji: '🚽', room: 'pn_c1',   floor: 1, x: 432,  y: FLOOR_1_Y, w: 62,  h: 86,  capacity: 1, tappable: true, action: 'loo', verb: 'using the shiny tin loo', effects: { hygiene: 14 }, duration: 3.5 },
-        { id: 'bed',        name: 'Cosy Bunk B',     emoji: '🛏️', room: 'pn_c2',   floor: 1, x: 774,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'napping under striped blankets', effects: { energy: 30 }, duration: 7.5, seatOffset: { x: 0, y: -22 } },
+        { id: 'bed',        name: 'Cosy Bunk B',     emoji: '🛏️', room: 'pn_c2',   floor: 1, x: 774,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 1, action: 'sleep', verb: 'napping under striped blankets', effects: { energy: 30 }, duration: 7.5, seatOffset: { x: 0, y: -22 } },
         { id: 'tv',         name: 'Rec-Room TV',     emoji: '📺', room: 'pn_c2',   floor: 1, x: 998,  y: FLOOR_1_Y, w: 108, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching comedy heist cartoons', effects: { fun: 30 }, duration: 6 },
         { id: 'secretDoor', name: 'Secret Escape!',  emoji: '🗝️', room: 'pn_lib',  floor: 1, x: 1272, y: FLOOR_1_Y, w: 112, h: 152, capacity: 1, tappable: true, action: 'secret', verb: 'finding the secret escape tunnel!', effects: { fun: 38 }, duration: 6, stars: 7 },
         { id: 'computer',   name: 'Warden Console',  emoji: '🖥️', room: 'pn_lib',  floor: 1, x: 1480, y: FLOOR_1_Y, w: 112, h: 118, capacity: 1, tappable: true, stateKey: 'pcOn', action: 'gaming', verb: 'checking silly CCTV cameras', effects: { fun: 32 }, duration: 6, stars: 5 },
@@ -637,7 +639,7 @@ export function getVenueConfig(venueType = 'villa') {
       ],
       stations: [
         { id: 'lamp',           name: 'Gilded Lamp',      emoji: '💡', room: 'p_bed',   floor: 1, x: 114,  y: FLOOR_1_Y, w: 46,  h: 112, capacity: 0, tappable: true, stateKey: 'lampOn' },
-        { id: 'bed',            name: 'Silk Canopy Bed',  emoji: '🛏️', room: 'p_bed',   floor: 1, x: 236,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'napping in the Venetian suite', effects: { energy: 32 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'bed',            name: 'Silk Canopy Bed',  emoji: '🛏️', room: 'p_bed',   floor: 1, x: 236,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 1, action: 'sleep', verb: 'napping in the Venetian suite', effects: { energy: 32 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
         { id: 'wardrobe',       name: 'Ballroom Closet',  emoji: '👗', room: 'p_bed',   floor: 1, x: 424,  y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on Renaissance masquerade looks', effects: { fun: 20 }, duration: 5.5, stars: 3 },
         { id: 'harpsichord',    name: 'Harpsichord',      emoji: '🎼', room: 'p_lib',   floor: 1, x: 760,  y: FLOOR_1_Y, w: 128, h: 138, capacity: 1, tappable: true, action: 'music', verb: 'playing Vivaldi on the painted harpsichord', effects: { fun: 34, social: 14 }, duration: 6.5, stars: 6 },
         { id: 'bookshelf',      name: 'Palladio Library', emoji: '📚', room: 'p_lib',   floor: 1, x: 936,  y: FLOOR_1_Y, w: 80,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'sketching classical villa plans', effects: { fun: 22 }, duration: 6, stars: 4 },
@@ -651,8 +653,9 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'sofa',           name: 'Salon Settee',     emoji: '🛋️', room: 'p_salon', floor: 0, x: 758,  y: FLOOR_0_Y, w: 166, h: 108, capacity: 2, action: 'lounge', verb: 'lounging in the frescoed grand salon', effects: { energy: 18, social: 18 }, duration: 7, petFriendly: true },
         { id: 'tv',             name: 'Cinema Cabinet',   emoji: '📺', room: 'p_salon', floor: 0, x: 966,  y: FLOOR_0_Y, w: 108, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching Italian cartoons', effects: { fun: 28, social: 10 }, duration: 6.5 },
         { id: 'fridge',         name: 'Gelato Fridge',    emoji: '🍦', room: 'p_kitch', floor: 0, x: 1226, y: FLOOR_0_Y, w: 92,  h: 158, capacity: 1, tappable: true, stateKey: 'fridgeOpen', action: 'snack', verb: 'grabbing fresh berries & gelato', effects: { hunger: 32 }, duration: 5 },
-        { id: 'stove',          name: 'Pasta Stove',      emoji: '🍕', room: 'p_kitch', floor: 0, x: 1366, y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'baking wood-fired pizza & pastries', effects: { hunger: 30, fun: 20 }, duration: 6.5, stars: 4 },
-        { id: 'espresso',       name: 'Espresso Bar',     emoji: '☕', room: 'p_kitch', floor: 0, x: 1522, y: FLOOR_0_Y, w: 120, h: 120, capacity: 1, tappable: true, action: 'barista', verb: 'pulling silky Veneto cappuccinos', effects: { energy: 24, fun: 18 }, duration: 5.5, stars: 5 },
+        { id: 'stove',          name: 'Pasta Stove',      emoji: '🍕', room: 'p_kitch', floor: 0, x: 1344, y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'baking wood-fired pizza & pastries', effects: { hunger: 30, fun: 20 }, duration: 6.5, stars: 4 },
+        { id: 'microwave',      name: 'Villa Microwave',  emoji: '♨️', room: 'p_kitch', floor: 0, x: 1432, y: FLOOR_0_Y, w: 66,  h: 102, capacity: 0, tappable: true, stateKey: 'microwaveOpen' },
+        { id: 'espresso',       name: 'Espresso Bar',     emoji: '☕', room: 'p_kitch', floor: 0, x: 1536, y: FLOOR_0_Y, w: 120, h: 120, capacity: 1, tappable: true, action: 'barista', verb: 'pulling silky Veneto cappuccinos', effects: { energy: 24, fun: 18 }, duration: 5.5, stars: 5 },
         { id: 'pool',           name: 'Cypress Swim Pool',emoji: '🏊', room: 'p_pool',  floor: 0, x: 1790, y: FLOOR_0_Y, w: 230, h: 118, capacity: 2, tappable: true, action: 'swim', verb: 'splashing in the sunlit Italian pool!', effects: { fun: 40, hygiene: 22, energy: 8 }, duration: 7, petFriendly: true, seatOffset: { x: 0, y: -20 }, stars: 6 },
       ],
       defaultProps: [
@@ -684,7 +687,7 @@ export function getVenueConfig(venueType = 'villa') {
       ],
       stations: [
         { id: 'lamp',       name: 'Spiral Lamp',     emoji: '💡', room: 'hw_bed',  floor: 1, x: 114,  y: FLOOR_1_Y, w: 46,  h: 112, capacity: 0, tappable: true, stateKey: 'lampOn' },
-        { id: 'bed',        name: 'Patchwork Bed',   emoji: '🛏️', room: 'hw_bed',  floor: 1, x: 236,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'dreaming of golden onion domes', effects: { energy: 32 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'bed',        name: 'Patchwork Bed',   emoji: '🛏️', room: 'hw_bed',  floor: 1, x: 236,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 1, action: 'sleep', verb: 'dreaming of golden onion domes', effects: { energy: 32 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
         { id: 'wardrobe',   name: 'Rainbow Closet',  emoji: '👗', room: 'hw_bed',  floor: 1, x: 424,  y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'mixing bold Viennese colours', effects: { fun: 22 }, duration: 5.5, stars: 3 },
         { id: 'easel',      name: 'Spiral Canvas',   emoji: '🎨', room: 'hw_art',  floor: 1, x: 744,  y: FLOOR_1_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'painting joyful Hundertwasser spirals', effects: { fun: 34 }, duration: 6.5, stars: 6 },
         { id: 'computer',   name: 'Design Desk',     emoji: '🖥️', room: 'hw_art',  floor: 1, x: 924,  y: FLOOR_1_Y, w: 112, h: 118, capacity: 1, tappable: true, stateKey: 'pcOn', action: 'gaming', verb: 'designing crazy eco-towers on the PC', effects: { fun: 34 }, duration: 6.5, stars: 5 },
@@ -731,7 +734,7 @@ export function getVenueConfig(venueType = 'villa') {
       ],
       stations: [
         { id: 'lamp',        name: 'Chrome Lamp',     emoji: '💡', room: 'bh_bed',  floor: 1, x: 114,  y: FLOOR_1_Y, w: 46,  h: 112, capacity: 0, tappable: true, stateKey: 'lampOn' },
-        { id: 'bed',         name: 'Modernist Bed',   emoji: '🛏️', room: 'bh_bed',  floor: 1, x: 236,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'resting by the ribbon windows', effects: { energy: 32 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'bed',         name: 'Modernist Bed',   emoji: '🛏️', room: 'bh_bed',  floor: 1, x: 236,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 1, action: 'sleep', verb: 'resting by the ribbon windows', effects: { energy: 32 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
         { id: 'wardrobe',    name: 'Studio Closet',   emoji: '👗', room: 'bh_bed',  floor: 1, x: 424,  y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'styling crisp modernist outfits', effects: { fun: 20 }, duration: 5.5, stars: 3 },
         { id: 'computer',    name: 'Design PC',       emoji: '🖥️', room: 'bh_des',  floor: 1, x: 752,  y: FLOOR_1_Y, w: 112, h: 118, capacity: 1, tappable: true, stateKey: 'pcOn', action: 'gaming', verb: 'building geometric worlds on the PC', effects: { fun: 36 }, duration: 6.5, stars: 5 },
         { id: 'easel',       name: 'Mondrian Easel',  emoji: '🎨', room: 'bh_des',  floor: 1, x: 920,  y: FLOOR_1_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'painting red, yellow & blue Bauhaus art', effects: { fun: 32 }, duration: 6.5, stars: 5 },
@@ -779,7 +782,7 @@ export function getVenueConfig(venueType = 'villa') {
       stations: [
         // Upstairs Cloud Suite
         { id: 'lamp',      name: 'Brass Lamp',     emoji: '💡', room: 'l_bed', floor: 1, x: 114, y: FLOOR_1_Y, w: 46, h: 112, capacity: 0, tappable: true, stateKey: 'lampOn' },
-        { id: 'bed',       name: 'Cloud Bed',      emoji: '🛏️', room: 'l_bed', floor: 1, x: 230, y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'dreaming cosy loft dreams', effects: { energy: 30 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'bed',       name: 'Cloud Bed',      emoji: '🛏️', room: 'l_bed', floor: 1, x: 230, y: FLOOR_1_Y, w: 158, h: 118, capacity: 1, action: 'sleep', verb: 'dreaming cosy loft dreams', effects: { energy: 30 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
         { id: 'wardrobe',  name: 'Style Closet',   emoji: '👗', room: 'l_bed', floor: 1, x: 386, y: FLOOR_1_Y, w: 78, h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'picking party outfits', effects: { fun: 18 }, duration: 5.5, stars: 3 },
         { id: 'bookshelf', name: 'Story Shelf',    emoji: '📚', room: 'l_bed', floor: 1, x: 486, y: FLOOR_1_Y, w: 74, h: 136, capacity: 1, tappable: true, action: 'read', verb: 'curled up with a story', effects: { fun: 20 }, duration: 6, stars: 3 },
         // Upstairs Music & Game Loft
@@ -870,7 +873,7 @@ export function getVenueConfig(venueType = 'villa') {
       wingSign: '🔮  POTION TOWER  🎃',
       rooms: hauntedRooms,
       stations: [
-        { id: 'bed',          name: 'Velvet Canopy',   emoji: '🛏️', room: 'r_up_l', floor: 1, x: 224, y: FLOOR_1_Y, w: 162, h: 118, capacity: 2, action: 'sleep', verb: 'dreaming of friendly ghosts', effects: { energy: 30 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'bed',          name: 'Velvet Canopy',   emoji: '🛏️', room: 'r_up_l', floor: 1, x: 224, y: FLOOR_1_Y, w: 162, h: 118, capacity: 1, action: 'sleep', verb: 'dreaming of friendly ghosts', effects: { energy: 30 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
         { id: 'lamp',         name: 'Candelabra',      emoji: '🕯️', room: 'r_up_l', floor: 1, x: 112, y: FLOOR_1_Y, w: 50, h: 112, capacity: 0, tappable: true, stateKey: 'lampOn' },
         { id: 'wardrobe',     name: 'Costume Trunk',   emoji: '🧙', room: 'r_up_l', floor: 1, x: 432, y: FLOOR_1_Y, w: 84, h: 144, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on spooky cute hats', effects: { fun: 26 }, duration: 5.5, stars: 4 },
         { id: 'cauldron',     name: 'Magic Cauldron',  emoji: '🧪', room: 'r_up_r', floor: 1, x: 786, y: FLOOR_1_Y, w: 146, h: 126, capacity: 1, tappable: true, action: 'brew', verb: 'brewing sparkly bubble potions', effects: { fun: 36, hygiene: -3 }, duration: 6.5, stars: 7 },
@@ -1136,4 +1139,89 @@ export function getVenueCameraViews(venueCfg) {
     views.push(pick(byId('r_bs_r'), '💎'));
   }
   return views;
+}
+
+// Curated humorous, attractive, room-connected interactive curiosities so EVERY room
+// in EVERY building has AT LEAST 10 unique stations + tappable/draggable things to do!
+const ROOM_CURIOSITY_POOLS = {
+  bedroom:            ['alarmClock', 'snowGlobe', 'diary', 'plushOcto', 'musicBox', 'slippers', 'pillow', 'crown', 'teddy', 'book', 'camera', 'fairyJar'],
+  bath:               ['bathBomb', 'duck', 'hairdryer', 'perfume', 'sponge', 'toothbrush', 'handMirror', 'shampoo', 'candle', 'flower', 'potion', 'musicBox'],
+  kitchen:            ['kettle', 'mixingBowl', 'pepperMill', 'eggTimer', 'jamJar', 'teacup', 'croissant', 'pancake', 'apple', 'strawberry', 'waffle', 'cheeseWheel'],
+  living:             ['chessSet', 'cuckooClock', 'dice', 'newspaper', 'vinylDisc', 'catnip', 'globeMini', 'ukulele', 'gamepad', 'yarn', 'lavaLamp', 'flower'],
+  cafe:               ['kettle', 'waffle', 'croissant', 'cupcake', 'latte', 'boba', 'jamJar', 'teacup', 'macaron', 'pretzel', 'newspaper', 'eggTimer'],
+  trinity:            ['prism', 'enigmaRotor', 'quill', 'mortarboard', 'scroll', 'abacus', 'owl', 'magnifier', 'apple', 'chessSet', 'globeMini', 'book'],
+  louvre:             ['beret', 'marbleBust', 'jewelBox', 'crown', 'handFan', 'camera', 'magnifier', 'musicBox', 'roseBloom', 'poodleToy', 'croissant', 'macaron'],
+  trianon:            ['handFan', 'poodleToy', 'roseBloom', 'macaron', 'crown', 'musicBox', 'perfume', 'handMirror', 'teacup', 'cupcake', 'jewelBox', 'butterfly'],
+  palace:             ['corgiPlush', 'trumpet', 'waxSeal', 'jewelBox', 'crown', 'teacup', 'cupcake', 'musicBox', 'chessSet', 'handFan', 'roseBloom', 'newspaper'],
+  botanique:          ['wateringCan', 'butterfly', 'seedPacket', 'gardenGnome', 'honeyBee', 'shears', 'magnifier', 'roseBloom', 'apple', 'waffle', 'teacup', 'flower'],
+  church:             ['handBell', 'peaceDove', 'candle', 'flower', 'musicBox', 'book', 'teacup', 'cupcake', 'jamJar', 'scroll', 'trumpet', 'roseBloom'],
+  panopticon:         ['marmalade', 'digSpoon', 'whistle', 'escapeMap', 'goldKey', 'toast', 'dice', 'newspaper', 'chessSet', 'teacup', 'magnifier', 'alarmClock'],
+  dracula:            ['garlic', 'batToy', 'broomstick', 'book', 'crystalGem', 'spider', 'bone', 'mushroom', 'potion', 'candle', 'lantern', 'goldKey'],
+  attic:              ['garlic', 'batToy', 'broomstick', 'book', 'spider', 'crystalGem', 'lantern', 'candle', 'snowGlobe', 'owl', 'potion', 'mushroom'],
+  potion:             ['potion', 'elixir', 'mushroom', 'garlic', 'batToy', 'crystalGem', 'spider', 'candle', 'magnifier', 'scroll', 'book', 'lantern'],
+  ballroom:           ['garlic', 'batToy', 'broomstick', 'crystalGem', 'musicBox', 'candle', 'crown', 'lantern', 'spider', 'book', 'elixir', 'dice'],
+  spookylib:          ['book', 'scroll', 'quill', 'owl', 'garlic', 'batToy', 'magnifier', 'candle', 'goldKey', 'crystalGem', 'spider', 'lantern'],
+  crystal:            ['crystalGem', 'snowGlobe', 'potion', 'elixir', 'candle', 'batToy', 'owl', 'book', 'goldKey', 'mushroom', 'wand', 'lantern'],
+  basement:           ['bone', 'goldKey', 'crystalGem', 'spider', 'mushroom', 'batToy', 'garlic', 'candle', 'lantern', 'digSpoon', 'escapeMap', 'broomstick'],
+  sweetshop:          ['gummyBears', 'lollipop', 'bonbon', 'truffle', 'marshmallow', 'macaron', 'liquorice', 'sourWorms', 'cotton', 'icecream', 'teacup', 'apple'],
+  littleshop:         ['wateringCan', 'seedPacket', 'shears', 'microphone', 'sunglasses', 'pizza', 'cupcake', 'honeyBee', 'butterfly', 'gardenGnome', 'potion', 'mushroom'],
+  skichalet:          ['cowbell', 'skiGoggles', 'snowball', 'sled', 'fonduePot', 'cheeseWheel', 'pretzel', 'cuckooClock', 'teacup', 'marshmallow', 'snowGlobe', 'latte'],
+  lighthouse:         ['foghorn', 'compass', 'lifebuoy', 'conch', 'crab', 'msgBottle', 'lantern', 'teacup', 'book', 'camera', 'magnifier', 'cuckooClock'],
+  lighthouse_lantern: ['foghorn', 'compass', 'magnifier', 'lantern', 'conch', 'msgBottle', 'owl', 'snowGlobe', 'camera', 'lifebuoy', 'crab', 'teacup'],
+  classroom:          ['backpack', 'ruler', 'abacus', 'globeMini', 'prism', 'magnifier', 'quill', 'owl', 'apple', 'bentoBox', 'book', 'trophy'],
+  science:            ['prism', 'magnifier', 'enigmaRotor', 'potion', 'thermometer', 'abacus', 'globeMini', 'scroll', 'owl', 'apple', 'camera', 'book'],
+  cafeteria:          ['bentoBox', 'pizza', 'sushi', 'apple', 'strawberry', 'cupcake', 'boba', 'pretzel', 'waffle', 'latte', 'jamJar', 'teacup'],
+  clinic:             ['medicine', 'bandage', 'thermometer', 'icePack', 'apple', 'teacup', 'teddy', 'flower', 'magnifier', 'alarmClock', 'diary', 'snowGlobe'],
+  ward:               ['teddy', 'bandage', 'thermometer', 'icePack', 'plushOcto', 'musicBox', 'flower', 'apple', 'teacup', 'book', 'snowGlobe', 'pillow'],
+  park:               ['ticket', 'popcorn', 'confettiPop', 'unicornPlush', 'balloonToy', 'cotton', 'icecream', 'sunglasses', 'camera', 'lollipop', 'pretzel', 'gummyBears'],
+  palladian:          ['marbleBust', 'handFan', 'roseBloom', 'musicBox', 'chessSet', 'crown', 'corgiPlush', 'waffle', 'latte', 'book', 'jewelBox', 'quill'],
+  hundertwasser:      ['prism', 'snowGlobe', 'butterfly', 'wateringCan', 'cuckooClock', 'ukulele', 'musicBox', 'flower', 'teacup', 'waffle', 'camera', 'vinylDisc'],
+  bauhaus:            ['chessSet', 'enigmaRotor', 'prism', 'globeMini', 'vinylDisc', 'camera', 'latte', 'sushi', 'teacup', 'sunglasses', 'dice', 'newspaper'],
+  outdoor:            ['butterfly', 'honeyBee', 'wateringCan', 'gardenGnome', 'flower', 'ball', 'skateboard', 'balloonToy', 'pretzel', 'duck', 'conch', 'crab'],
+};
+
+function getRoomCuriosityPool(venueId, room) {
+  const key = room.artStyle || room.id;
+  if (room.building === 'outdoor') {
+    if (venueId === 'skichalet') return ROOM_CURIOSITY_POOLS.skichalet;
+    if (venueId === 'lighthouse') return ROOM_CURIOSITY_POOLS.lighthouse;
+    if (venueId === 'park') return ROOM_CURIOSITY_POOLS.park;
+    if (venueId === 'trinity') return ['duck', 'prism', 'owl', 'apple', 'butterfly', 'book', 'teacup', 'ball', 'camera', 'flower', 'ukulele', 'crown'];
+    if (venueId === 'littleshop') return ROOM_CURIOSITY_POOLS.littleshop;
+    return ['butterfly', 'honeyBee', 'wateringCan', 'gardenGnome', 'flower', 'ball', 'skateboard', 'balloonToy', 'duck', 'confettiPop', 'sunglasses', 'camera'];
+  }
+  return ROOM_CURIOSITY_POOLS[key]
+    || ROOM_CURIOSITY_POOLS[venueId]
+    || ROOM_CURIOSITY_POOLS.living;
+}
+
+export function buildEnrichedPropsForVenue(venueType, baseProps) {
+  const venue = getVenueConfig(venueType);
+  const result = baseProps.map(p => [...p]); // [kind, x, y, floor]
+
+  for (const room of venue.rooms) {
+    if (room.id === 'stairs0' || room.id === 'stairs1' || room.id === 'stairs_b') continue;
+    const roomStations = venue.stations.filter(s => s.floor === room.floor && s.x >= room.x1 && s.x <= room.x2);
+    const roomProps = result.filter(p => p[3] === room.floor && p[1] >= room.x1 && p[1] <= room.x2);
+    const usedKinds = new Set(roomProps.map(p => p[0]));
+    const currentCount = roomStations.length + roomProps.length;
+    const needed = Math.max(0, 10 - currentCount);
+    if (needed === 0) continue;
+
+    const pool = getRoomCuriosityPool(venue.id, room).filter(k => !usedKinds.has(k));
+    const floorY = room.floor === 1 ? FLOOR_1_Y : (room.floor === -1 ? FLOOR_B_Y : FLOOR_0_Y);
+    const padX = 34;
+    const span = Math.max(40, (room.x2 - room.x1) - padX * 2);
+    const depthOffsets = [-8, -36, -18, -46, -10, -32, -22, -48, -14, -40];
+
+    for (let i = 0; i < needed && i < pool.length; i++) {
+      const kind = pool[i];
+      const frac = (i + 0.5) / needed;
+      const px = Math.round(room.x1 + padX + span * frac);
+      const py = floorY + depthOffsets[i % depthOffsets.length];
+      result.push([kind, px, py, room.floor]);
+      usedKinds.add(kind);
+    }
+  }
+  return result;
 }

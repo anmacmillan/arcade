@@ -6,11 +6,13 @@
 export const ROOM_IMAGES = {};
 export const SPRITE_IMAGES = {};
 
-const ASSET_VER = '?v=16';
+const ASSET_VER = '?v=18';
 
 const ROOM_FILES = {
-  // World Explorer Island Map
-  island_map:        'assets/island_world_map.jpg',
+  // World Explorer 3-Island Mokka Archipelago Maps!
+  island_map:          'assets/island_world_map.jpg',
+  island_capitals_map: 'assets/island_capitals_map.jpg',
+  island_alpine_map:   'assets/island_alpine_map.jpg',
   // Villa & Mokka Café
   bedroom:           'assets/room_bedroom.jpg',
   bath:              'assets/room_bath.jpg',

@@ -16,142 +16,155 @@ export const PLAYER_PRESETS = [
   { name: 'Daddy',  emoji: '☕', color: '#54bd9f' },
 ];
 
-// 17 Grand Landmarks & Houses across Mokka Island (aligned to island_world_map.jpg)!
+// 3-Island To-Scale Mokka Archipelago!
+export const ARCHIPELAGO_ISLANDS = [
+  { id: 'town',     name: 'Mokka Town & Cove',   emoji: '🏝️', mapKey: 'island_map',          hasTrain: true,  subtitle: 'Cosy homes, shops, theme park & scenic steam railway!' },
+  { id: 'capitals', name: 'Grand Capitals Isle', emoji: '🏛️', mapKey: 'island_capitals_map', hasTrain: false, subtitle: 'Buckingham Palace, Le Louvre, Petit Trianon, Botanique & Trinity College!' },
+  { id: 'alpine',   name: 'Alps & Gothic Coast', emoji: '🏔️', mapKey: 'island_alpine_map',   hasTrain: false, subtitle: 'St. Anton Ski Chalet, Castle Dracula, Church, Panopticon & Lighthouse!' },
+];
+
+// 21 Spacious, To-Scale Landmarks & Build Plots across the 3-Island Mokka Archipelago!
 export const ISLAND_PLOT_SLOTS = [
+  // === ISLAND 1: MOKKA TOWN & COVE (8 spacious plots + Scenic Steam Railway!) ===
   {
-    slotId: 'plot_dracula', x: 0.235, y: 0.225, zone: 'Transylvania Peak',
-    defaultBuilt: {
-      slug: 'dracula-castle', title: "Dracula's Castle", owner: 'Town',
-      roofTheme: 'lavender', style: 'dracula', venueType: 'dracula',
-    },
-  },
-  {
-    slotId: 'plot_skichalet', x: 0.115, y: 0.285, zone: 'Arlberg Alpine Peak',
-    defaultBuilt: {
-      slug: 'st-anton-chalet', title: 'St. Anton Ski', owner: 'Town',
-      roofTheme: 'coral', style: 'skichalet', venueType: 'skichalet',
-    },
-  },
-  {
-    slotId: 'plot_trinity', x: 0.415, y: 0.265, zone: 'Cambridge River',
-    defaultBuilt: {
-      slug: 'trinity-college', title: 'Trinity College', owner: 'Town',
-      roofTheme: 'gold', style: 'trinity', venueType: 'trinity',
-    },
-  },
-  {
-    slotId: 'plot_hospital', x: 0.565, y: 0.275, zone: 'Sunny Ridge',
-    defaultBuilt: {
-      slug: 'sunny-hospital', title: 'Sunny Hospital', owner: 'Town',
-      roofTheme: 'sky', style: 'hospital', venueType: 'hospital',
-    },
-  },
-  {
-    slotId: 'plot_church', x: 0.125, y: 0.415, zone: 'Riverbank Spire',
-    defaultBuilt: {
-      slug: 'mokka-church', title: 'Village Church', owner: 'Town',
-      roofTheme: 'coral', style: 'church', venueType: 'church',
-    },
-  },
-  {
-    slotId: 'plot_margot', x: 0.275, y: 0.415, zone: 'Hillside Lane',
+    slotId: 'plot_margot', island: 'town', x: 0.315, y: 0.365, scale: 0.96, zone: 'Hillside Lane',
     defaultBuilt: {
       slug: 'margot-house', title: "Margot's House", owner: 'Margot',
       roofTheme: 'coral', style: 'villa', venueType: 'villa',
     },
   },
   {
-    slotId: 'plot_manon', x: 0.425, y: 0.445, zone: 'Town Square',
+    slotId: 'plot_manon', island: 'town', x: 0.515, y: 0.415, scale: 1.12, zone: 'Town Square',
     defaultBuilt: {
       slug: 'manon-house', title: "Manon's Palladio", owner: 'Manon',
       roofTheme: 'coral', style: 'palladian', venueType: 'palladian',
     },
   },
   {
-    slotId: 'plot_louvre', x: 0.585, y: 0.435, zone: 'Cour Napoléon',
+    slotId: 'plot_littleshop', island: 'town', x: 0.715, y: 0.445, scale: 0.96, zone: 'Skid Row Corner',
     defaultBuilt: {
-      slug: 'le-louvre', title: 'Le Louvre', owner: 'Town',
-      roofTheme: 'gold', style: 'louvre', venueType: 'louvre',
+      slug: 'little-shop', title: 'Little Shop', owner: 'Town',
+      roofTheme: 'mint', style: 'littleshop', venueType: 'littleshop',
     },
   },
   {
-    slotId: 'plot_palace', x: 0.745, y: 0.435, zone: 'Buckingham Terrace',
-    defaultBuilt: {
-      slug: 'royal-palace', title: 'Royal Palace', owner: 'Town',
-      roofTheme: 'gold', style: 'palace', venueType: 'palace',
-    },
-  },
-  {
-    slotId: 'plot_lighthouse', x: 0.908, y: 0.435, zone: 'Eddystone Headland',
-    defaultBuilt: {
-      slug: 'mokka-lighthouse', title: 'Lighthouse', owner: 'Town',
-      roofTheme: 'coral', style: 'lighthouse', venueType: 'lighthouse',
-    },
-  },
-  {
-    slotId: 'plot_panopticon', x: 0.848, y: 0.568, zone: 'Coastline Rock',
-    defaultBuilt: {
-      slug: 'panopticon-prison', title: 'Panopticon', owner: 'Town',
-      roofTheme: 'coral', style: 'panopticon', venueType: 'panopticon',
-    },
-  },
-  {
-    slotId: 'plot_park', x: 0.235, y: 0.595, zone: 'Riverfront Park',
+    slotId: 'plot_park', island: 'town', x: 0.255, y: 0.575, scale: 1.24, zone: 'Riverfront Park',
     defaultBuilt: {
       slug: 'mokka-park', title: 'Theme Park', owner: 'Town',
       roofTheme: 'berry', style: 'park', venueType: 'park',
     },
   },
   {
-    slotId: 'plot_sweetshop', x: 0.375, y: 0.585, zone: 'Candy Lane',
+    slotId: 'plot_sweetshop', island: 'town', x: 0.455, y: 0.585, scale: 0.95, zone: 'Candy Lane',
     defaultBuilt: {
       slug: 'sweet-shop', title: 'Sweet Shop', owner: 'Town',
       roofTheme: 'berry', style: 'sweetshop', venueType: 'sweetshop',
     },
   },
   {
-    slotId: 'plot_trianon', x: 0.535, y: 0.595, zone: 'Versailles Grove',
-    defaultBuilt: {
-      slug: 'petit-trianon', title: 'Petit Trianon', owner: 'Town',
-      roofTheme: 'mint', style: 'trianon', venueType: 'trianon',
-    },
-  },
-  {
-    slotId: 'plot_school', x: 0.685, y: 0.585, zone: 'Academy Lane',
-    defaultBuilt: {
-      slug: 'mokka-academy', title: 'Mokka Academy', owner: 'Town',
-      roofTheme: 'gold', style: 'school', venueType: 'school',
-    },
-  },
-  {
-    slotId: 'plot_beach', x: 0.445, y: 0.735, zone: 'Sunny Beach',
+    slotId: 'plot_beach', island: 'town', x: 0.485, y: 0.765, scale: 1.05, zone: 'Sunny Beach',
     defaultBuilt: {
       slug: 'bauhaus-villa', title: 'Bauhaus Villa', owner: 'Town',
       roofTheme: 'sky', style: 'bauhaus', venueType: 'bauhaus',
     },
   },
   {
-    slotId: 'plot_botanique', x: 0.765, y: 0.705, zone: 'Botanical Terrace',
+    slotId: 'plot_meadow', island: 'town', x: 0.715, y: 0.725, scale: 1.12, zone: 'Clover Plaza',
+    defaultBuilt: {
+      slug: 'hundertwasser-house', title: 'Hundertwasser', owner: 'Town',
+      roofTheme: 'gold', style: 'hundertwasser', venueType: 'hundertwasser',
+    },
+  },
+  { slotId: 'plot_cove', island: 'town', x: 0.185, y: 0.785, scale: 1.0, zone: 'Cove Overlook', defaultBuilt: null },
+
+  // === ISLAND 2: GRAND CAPITALS & GARDENS ISLE (7 To-Scale European Landmarks!) ===
+  {
+    slotId: 'plot_palace', island: 'capitals', x: 0.275, y: 0.315, scale: 1.44, zone: 'Buckingham Terrace',
+    defaultBuilt: {
+      slug: 'royal-palace', title: 'Royal Palace', owner: 'Town',
+      roofTheme: 'gold', style: 'palace', venueType: 'palace',
+    },
+  },
+  {
+    slotId: 'plot_trinity', island: 'capitals', x: 0.505, y: 0.225, scale: 1.32, zone: 'Cambridge River',
+    defaultBuilt: {
+      slug: 'trinity-college', title: 'Trinity College', owner: 'Town',
+      roofTheme: 'gold', style: 'trinity', venueType: 'trinity',
+    },
+  },
+  {
+    slotId: 'plot_trianon', island: 'capitals', x: 0.725, y: 0.285, scale: 1.08, zone: 'Versailles Grove',
+    defaultBuilt: {
+      slug: 'petit-trianon', title: 'Petit Trianon', owner: 'Town',
+      roofTheme: 'mint', style: 'trianon', venueType: 'trianon',
+    },
+  },
+  {
+    slotId: 'plot_botanique', island: 'capitals', x: 0.805, y: 0.485, scale: 1.24, zone: 'Botanical Terrace',
     defaultBuilt: {
       slug: 'jardin-botanique', title: 'Le Botanique', owner: 'Town',
       roofTheme: 'mint', style: 'botanique', venueType: 'botanique',
     },
   },
   {
-    slotId: 'plot_meadow', x: 0.615, y: 0.825, zone: 'Clover Plaza',
+    slotId: 'plot_louvre', island: 'capitals', x: 0.245, y: 0.685, scale: 1.42, zone: 'Cour Napoléon',
     defaultBuilt: {
-      slug: 'hundertwasser-house', title: 'Hundertwasser', owner: 'Town',
-      roofTheme: 'gold', style: 'hundertwasser', venueType: 'hundertwasser',
+      slug: 'le-louvre', title: 'Le Louvre', owner: 'Town',
+      roofTheme: 'gold', style: 'louvre', venueType: 'louvre',
     },
   },
   {
-    slotId: 'plot_littleshop', x: 0.325, y: 0.725, zone: 'Skid Row Corner',
+    slotId: 'plot_hospital', island: 'capitals', x: 0.535, y: 0.765, scale: 1.12, zone: 'Canal Quay',
     defaultBuilt: {
-      slug: 'little-shop', title: 'Little Shop', owner: 'Town',
-      roofTheme: 'mint', style: 'littleshop', venueType: 'littleshop',
+      slug: 'sunny-hospital', title: 'Sunny Hospital', owner: 'Town',
+      roofTheme: 'sky', style: 'hospital', venueType: 'hospital',
     },
   },
-  { slotId: 'plot_cove', x: 0.185, y: 0.785, zone: 'Cove Overlook', defaultBuilt: null },
+  {
+    slotId: 'plot_school', island: 'capitals', x: 0.785, y: 0.695, scale: 1.12, zone: 'Academy Terrace',
+    defaultBuilt: {
+      slug: 'mokka-academy', title: 'Mokka Academy', owner: 'Town',
+      roofTheme: 'gold', style: 'school', venueType: 'school',
+    },
+  },
+
+  // === ISLAND 3: ALPS & GOTHIC COAST ISLE (5 Dramatic Landmarks + Alpine Build Plot!) ===
+  {
+    slotId: 'plot_skichalet', island: 'alpine', x: 0.225, y: 0.625, scale: 1.22, zone: 'Arlberg Ski Peak',
+    defaultBuilt: {
+      slug: 'st-anton-chalet', title: 'St. Anton Ski', owner: 'Town',
+      roofTheme: 'coral', style: 'skichalet', venueType: 'skichalet',
+    },
+  },
+  {
+    slotId: 'plot_dracula', island: 'alpine', x: 0.495, y: 0.295, scale: 1.38, zone: 'Transylvania Crag',
+    defaultBuilt: {
+      slug: 'dracula-castle', title: "Dracula's Castle", owner: 'Town',
+      roofTheme: 'lavender', style: 'dracula', venueType: 'dracula',
+    },
+  },
+  {
+    slotId: 'plot_church', island: 'alpine', x: 0.425, y: 0.505, scale: 0.98, zone: 'Alpine Valley',
+    defaultBuilt: {
+      slug: 'mokka-church', title: 'Village Church', owner: 'Town',
+      roofTheme: 'coral', style: 'church', venueType: 'church',
+    },
+  },
+  {
+    slotId: 'plot_panopticon', island: 'alpine', x: 0.735, y: 0.415, scale: 1.22, zone: 'Cliff Fortress',
+    defaultBuilt: {
+      slug: 'panopticon-prison', title: 'Panopticon', owner: 'Town',
+      roofTheme: 'coral', style: 'panopticon', venueType: 'panopticon',
+    },
+  },
+  {
+    slotId: 'plot_lighthouse', island: 'alpine', x: 0.805, y: 0.595, scale: 1.22, zone: 'Eddystone Headland',
+    defaultBuilt: {
+      slug: 'mokka-lighthouse', title: 'Lighthouse', owner: 'Town',
+      roofTheme: 'coral', style: 'lighthouse', venueType: 'lighthouse',
+    },
+  },
+  { slotId: 'plot_alpine_meadow', island: 'alpine', x: 0.505, y: 0.745, scale: 1.0, zone: 'Alpine Meadow', defaultBuilt: null },
 ];
 
 export function slugifyWorld(name) {

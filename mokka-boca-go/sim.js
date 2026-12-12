@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=16';
-import { getVenueConfig } from './venues.js?v=16';
-import { sound } from './audio.js?v=16';
+} from './world.js?v=18';
+import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=18';
+import { sound } from './audio.js?v=18';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -99,29 +99,33 @@ export function getRoomAtState(state, x, floor) {
 
 export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Margot's House", venueType = 'villa') {
   const vCfg = getVenueConfig(venueType);
-  const starterProps = vCfg.defaultProps
-    ? vCfg.defaultProps.map(([k, x, y, f]) => makeProp(k, x, y, f))
-    : [
-        // Real liftable, interactive items resting right on shelves, desks, tables & counters!
-        makeProp('book',       338, FLOOR_1_Y - 124, 1),  // Bedroom wall shelf
-        makeProp('camera',     382, FLOOR_1_Y - 124, 1),  // Bedroom wall shelf
-        makeProp('trophy',     494, FLOOR_1_Y - 96,  1),  // Bedroom Story Shelf
-        makeProp('gamepad',    336, FLOOR_1_Y - 48,  1),  // Bedroom Gaming PC desk
-        makeProp('teddy',      186, FLOOR_1_Y - 44,  1),  // Bed
-        makeProp('potion',     702, FLOOR_1_Y - 120, 1),  // Bath wall shelf
-        makeProp('duck',       990, FLOOR_1_Y - 40,  1),  // Bubble bath
-        makeProp('apple',      264, FLOOR_0_Y - 148, 0),  // Kitchen upper wall shelf
-        makeProp('strawberry', 318, FLOOR_0_Y - 148, 0),  // Kitchen upper wall shelf
-        makeProp('croissant',  428, FLOOR_0_Y - 52,  0),  // Kitchen table
-        makeProp('latte',      464, FLOOR_0_Y - 52,  0),  // Kitchen table
-        makeProp('flower',     976, FLOOR_0_Y - 120, 0),  // Living Room arched niche shelf
-        makeProp('ukulele',    686, FLOOR_0_Y - 12,  0),  // Living Room floor
-        makeProp('yarn',       995, FLOOR_0_Y - 10,  0),  // Living Room by cat tree
-        makeProp('lavaLamp',   846, FLOOR_0_Y - 46,  0),  // Living Room TV console
-        makeProp('cupcake',   1570, FLOOR_0_Y - 146, 0),  // Café bakery shelf
-        makeProp('boba',      1768, FLOOR_0_Y - 50,  0),  // Café bistro table
-        makeProp('plant',     1436, FLOOR_1_Y - 10,  1),  // Café rooftop terrace
-      ];
+  const rawStarter = vCfg.defaultProps || [
+    // Real liftable, interactive items resting right on shelves, desks, tables & counters!
+    ['book',       338, FLOOR_1_Y - 124, 1],
+    ['camera',     382, FLOOR_1_Y - 124, 1],
+    ['trophy',     494, FLOOR_1_Y - 96,  1],
+    ['gamepad',    336, FLOOR_1_Y - 48,  1],
+    ['teddy',      186, FLOOR_1_Y - 44,  1],
+    ['potion',     702, FLOOR_1_Y - 120, 1],
+    ['duck',       990, FLOOR_1_Y - 40,  1],
+    ['apple',      264, FLOOR_0_Y - 148, 0],
+    ['strawberry', 318, FLOOR_0_Y - 148, 0],
+    ['croissant',  428, FLOOR_0_Y - 52,  0],
+    ['latte',      464, FLOOR_0_Y - 52,  0],
+    ['flower',     976, FLOOR_0_Y - 120, 0],
+    ['ukulele',    686, FLOOR_0_Y - 12,  0],
+    ['yarn',       995, FLOOR_0_Y - 10,  0],
+    ['lavaLamp',   846, FLOOR_0_Y - 46,  0],
+    ['cupcake',   1570, FLOOR_0_Y - 146, 0],
+    ['boba',      1768, FLOOR_0_Y - 50,  0],
+    ['plant',     1436, FLOOR_1_Y - 10,  1],
+  ];
+  const enrichedTuples = buildEnrichedPropsForVenue(venueType, rawStarter);
+  const starterProps = enrichedTuples.map(([k, x, y, f]) => {
+    const p = makeProp(k, x, y, f);
+    if (y >= getFloorY(f) - 54) p.depthY = y;
+    return p;
+  });
 
   const chars = [
     makeCharacter({
@@ -209,6 +213,9 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
       sinkRunning: 0,
       toiletFlush: 0,
       fridgeOpen: false,
+      microwaveOpen: false,
+      microwaveCooking: 0,
+      microwaveItem: null,
       toasterPop: 0,
       tvOn: true,
       tvChannel: 0,
@@ -400,7 +407,7 @@ export function serializeWorld(state) {
       },
       friendships: { ...(c.friendships || {}) },
     })),
-    props: state.props.slice(0, 48).map(p => ({
+    props: state.props.slice(0, 110).map(p => ({
       kind: p.kind, x: Math.round(p.x), y: Math.round(p.y), floor: p.floor, isOn: p.isOn !== false,
     })),
   };
@@ -462,21 +469,18 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
   }
   if (Array.isArray(snapshot.props)) {
     const layout = getVenueConfig(venueType).layout || 'standard';
-    base.props = snapshot.props.map(sp => {
+    const rawHydrated = snapshot.props.map(sp => {
       const f = venueType === 'park' ? 0 : (sp.floor ?? 0);
-      return makeProp(sp.kind, clampXForFloor(sp.x, f, null, layout), Math.min(getFloorY(f) - 8, sp.y), f, sp.isOn);
+      return [sp.kind, clampXForFloor(sp.x, f, null, layout), Math.min(getFloorY(f) + 6, sp.y), f, sp.isOn];
     });
-    // Upgrade existing Villa saves so wall shelves & Gaming Desk start stocked with liftable items!
-    if (venueType === 'villa' && !base.props.some(p => p.kind === 'gamepad') && base.props.length < 36) {
-      base.props.push(
-        makeProp('book',    338, FLOOR_1_Y - 124, 1),
-        makeProp('camera',  382, FLOOR_1_Y - 124, 1),
-        makeProp('trophy',  494, FLOOR_1_Y - 96,  1),
-        makeProp('gamepad', 336, FLOOR_1_Y - 48,  1),
-        makeProp('apple',   264, FLOOR_0_Y - 148, 0),
-        makeProp('flower',  976, FLOOR_0_Y - 120, 0),
-      );
-    }
+    // Guarantee every room in even previously-saved houses is topped up to 10+ unique interactive curiosities!
+    const toppedUp = buildEnrichedPropsForVenue(venueType, rawHydrated.map(r => r.slice(0, 4)));
+    base.props = toppedUp.map((t, idx) => {
+      const isOn = idx < rawHydrated.length ? rawHydrated[idx][4] : true;
+      const p = makeProp(t[0], t[1], t[2], t[3], isOn);
+      if (t[2] >= getFloorY(t[3]) - 54) p.depthY = t[2];
+      return p;
+    });
   }
   return base;
 }
@@ -606,6 +610,26 @@ export function planRoute(char, destX, destFloor, layout = 'standard') {
   char.waypoints = wps;
 }
 
+export function getVenueDoorways(state) {
+  const venue = getVenueConfig(state.venueType || 'villa');
+  if (venue.layout === 'openPark') return [];
+  const doors = [];
+  const seen = new Set();
+  for (const r of venue.rooms) {
+    if (r.building === 'outdoor' || r.id === 'stairs0' || r.id === 'stairs1' || r.id === 'stairs_b') continue;
+    for (const bx of [r.x1, r.x2]) {
+      if (bx <= VILLA_LEFT + 6 || bx >= CAFE_RIGHT - 6) continue;
+      const adj = venue.rooms.some(o => o.id !== r.id && o.floor === r.floor && (Math.abs(o.x1 - bx) < 8 || Math.abs(o.x2 - bx) < 8));
+      if (!adj) continue;
+      const key = `${r.floor}_${Math.round(bx / 12) * 12}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      doors.push({ id: key, x: bx, floor: r.floor, y: getFloorY(r.floor) });
+    }
+  }
+  return doors;
+}
+
 export function commandToStation(state, char, stationId, immediate = false, isManual = false) {
   const st = findStation(state, stationId);
   if (!st) return false;
@@ -619,6 +643,17 @@ export function commandToStation(state, char, stationId, immediate = false, isMa
   showBubble(char, st.emoji, 'thought', 2.4);
 
   const others = state.characters.filter(o => o.id !== char.id && o.targetStationId === st.id);
+  // Single-bed mesh collider awareness: never allow two characters to pile into the same bed!
+  if ((st.id === 'bed' || st.id === 'examBed') && others.length >= 1) {
+    const occ = others[0];
+    clearCurrentAction(char);
+    char.x = clampXForFloor(st.x + (char.x < st.x ? -96 : 96), st.floor, getBuildingAt(st.x), getVenueConfig(state.venueType).layout || 'standard');
+    char.y = getFloorY(st.floor);
+    showBubble(char, '🛏️', 'speech', 2.8);
+    sound.pop();
+    postTicker(state, '🛏️', `${occ.name} is already tucked into that bed — try another bed or hammock!`);
+    return false;
+  }
   let targetX = st.x;
   if (st.capacity >= 2 && others.length >= 1) targetX = st.x + (others[0].x <= st.x ? 34 : -34);
 
@@ -673,6 +708,14 @@ export function freezeAllCharacters(state) {
 }
 
 function beginStationAction(state, char, st) {
+  if (st.id === 'bed' || st.id === 'examBed') {
+    const alreadySleeping = state.characters.find(o => o.id !== char.id && o.targetStationId === st.id && o.state === 'acting');
+    if (alreadySleeping) {
+      clearCurrentAction(char);
+      showBubble(char, '🛏️', 'thought', 2.4);
+      return;
+    }
+  }
   char.state = 'acting';
   char.actionTimer = st.duration || 6;
   char.activityText = st.verb ? capitalize(st.verb) : `Using ${st.name}`;
@@ -717,6 +760,45 @@ export function dropPropOnStation(state, prop) {
   if (!def) return false;
   const wf = state.worldFlags;
   const stations = getActiveStations(state);
+
+  // 0. Interactive Microwave Cooking (open, place food in, spin & glow, DING! -> steaming hot food!)
+  const micro = stations.find(s => s.id === 'microwave' && s.floor === prop.floor && Math.abs(s.x - prop.x) < 74);
+  if (micro && def.edible && !(wf.microwaveCooking > 0)) {
+    wf.microwaveOpen = false;
+    wf.microwaveItem = prop.kind;
+    wf.microwaveCooking = 3.2;
+    wf.microwaveStationX = micro.x;
+    wf.microwaveStationY = micro.y;
+    wf.microwaveStationFloor = micro.floor;
+    state.props = state.props.filter(p => p.id !== prop.id);
+    sound.door(false);
+    sound.switchClick(true);
+    postTicker(state, '♨️', `Popped ${def.name} into the microwave — cooking hot & spinning! ⏱️`);
+    return true;
+  }
+
+  // 0b. Store ANY object inside an OPEN Cupboard / Wardrobe / Fridge or onto a Bookshelf!
+  const storage = stations.find(s =>
+    (s.id === 'fridge' || s.id === 'wardrobe' || s.id === 'bookshelf')
+    && s.floor === prop.floor
+    && Math.abs(s.x - prop.x) < 64
+    && prop.y >= s.y - s.h - 14 && prop.y <= s.y + 8
+  );
+  if (storage && (storage.id === 'bookshelf' || (storage.id === 'fridge' && wf.fridgeOpen) || (storage.id === 'wardrobe' && wf.wardrobeOpen))) {
+    const inside = state.props.filter(p => p.id !== prop.id && p.storedIn === storage.id);
+    const slotIdx = inside.length % 6;
+    const col = slotIdx % 2;
+    const row = Math.floor(slotIdx / 2);
+    prop.storedIn = storage.id;
+    prop.x = storage.x + (col === 0 ? -16 : 16);
+    prop.y = storage.y - 34 - row * 34;
+    prop.vy = 0;
+    prop.depthY = null;
+    sound.pop();
+    spawnParticle(state, prop.x, prop.y, 'sparkle', '#ffd166');
+    postTicker(state, def.emoji, `Tucked ${def.name} neatly inside the ${storage.name}! Tap the door to close it.`);
+    return true;
+  }
 
   // 1. Drop ANY item into the Magic Cauldron -> SPLASH & WILD ALCHEMY SPELL!
   const cauldron = stations.find(s => s.id === 'cauldron' && s.floor === prop.floor && Math.abs(s.x - prop.x) < 92);
@@ -818,7 +900,13 @@ export function givePropToCharacter(state, prop, char) {
   }
   if (def.edible) {
     sound.eat();
-    char.eatingTimer = 3.2;
+    const isHot = (prop.steaming || 0) > 0;
+    char.eatingTimer = isHot ? 4.4 : 3.2;
+    if (isHot) {
+      char.needs.hunger = clampNeed(char.needs.hunger + 16);
+      char.needs.fun = clampNeed(char.needs.fun + 12);
+      for (let i = 0; i < 6; i++) spawnParticle(state, char.x + (Math.random() - 0.5) * 18, char.y - 60, 'bubble', 'rgba(255,255,255,0.85)');
+    }
     if (def.isSweet) {
       char.sugarCount = (char.sugarCount || 0) + 1;
       char.sugarDecay = 44;
@@ -844,10 +932,10 @@ export function givePropToCharacter(state, prop, char) {
         for (let i = 0; i < 8; i++) spawnParticle(state, char.x, char.y - 52, 'sparkle', '#7ce2c3');
         postTicker(state, '✨', `${char.name} had ${def.name.toLowerCase()} and their tummy feels all better!`);
       } else {
-        showBubble(char, '😋', 'speech', 2.6);
+        showBubble(char, '😋', 'speech', 2.8);
         for (let i = 0; i < 6; i++) spawnParticle(state, char.x + (Math.random() - 0.5) * 20, char.y - 48, 'sparkle', def.color);
-        state.stars += 2;
-        postTicker(state, def.emoji, `${char.name} enjoyed the ${def.name.toLowerCase()}! (+2 ⭐)`);
+        state.stars += isHot ? 5 : 2;
+        postTicker(state, def.emoji, isHot ? `${char.name} happily devoured the steaming hot ${def.name.toLowerCase()}! (+5 ⭐)` : `${char.name} enjoyed the ${def.name.toLowerCase()}! (+2 ⭐)`);
       }
     }
     state.props = state.props.filter(p => p.id !== prop.id);
@@ -866,15 +954,15 @@ export function givePropToCharacter(state, prop, char) {
   }
 }
 
-// Tap a placed decor item (lamp, lava lamp, disco ball, fairy jar, aquarium, pumpkin) to switch it ON/OFF!
+// Tap ANY prop or placed decor item (lights toggle ON/OFF; curiosities bounce with humorous quips & sparkles!)
 export function togglePropByTap(state, prop) {
   const def = PROP_BY_KIND[prop.kind];
-  if (!def || !def.toggleable) return false;
+  if (!def) return false;
   if (prop.kind === 'presents') {
     sound.sparkle();
-    const toys = ['teddy', 'wand', 'gamepad', 'camera', 'ukulele', 'duck', 'crystalGem', 'boba'];
+    const toys = ['teddy', 'wand', 'gamepad', 'camera', 'ukulele', 'duck', 'crystalGem', 'boba', 'plushOcto', 'snowGlobe', 'confettiPop'];
     const pick = toys[Math.floor(Math.random() * toys.length)];
-    if (state.props.length < 48) {
+    if (state.props.length < 110) {
       const np = makeProp(pick, prop.x + (Math.random() - 0.5) * 44, prop.y - 30, prop.floor);
       np.vy = -140; state.props.push(np);
     }
@@ -883,12 +971,31 @@ export function togglePropByTap(state, prop) {
     postTicker(state, PROP_BY_KIND[pick].emoji, `Unwrapped a gift box — found a ${PROP_BY_KIND[pick].name}! (+3 ⭐)`);
     return true;
   }
-  prop.isOn = !prop.isOn;
-  sound.switchClick(prop.isOn);
-  if (prop.isOn) {
-    for (let i = 0; i < 6; i++) spawnParticle(state, prop.x, prop.y - 18, 'sparkle', def.color);
+  if (def.toggleable) {
+    prop.isOn = !prop.isOn;
+    sound.switchClick(prop.isOn);
+    if (prop.isOn) {
+      for (let i = 0; i < 6; i++) spawnParticle(state, prop.x, prop.y - 18, 'sparkle', def.color);
+    }
+    postTicker(state, def.emoji, `${def.name} switched ${prop.isOn ? 'ON ✨' : 'OFF'}.`);
+    return true;
   }
-  postTicker(state, def.emoji, `${def.name} switched ${prop.isOn ? 'ON ✨' : 'OFF'}.`);
+  // Every room curiosity is joyfully interactive when tapped!
+  prop.vy = -115;
+  const sfx = def.tapSound || 'pop';
+  if (sfx === 'sparkle') sound.sparkle();
+  else if (sfx === 'splash') sound.splash();
+  else if (sfx === 'cozyChord') sound.cozyChord();
+  else if (sfx === 'bubble') sound.bubble();
+  else if (sfx === 'steam') sound.steam();
+  else if (sfx === 'eat') sound.eat();
+  else if (sfx === 'switch') sound.switchClick(true);
+  else sound.pop();
+  const pKind = sfx === 'bubble' ? 'bubble' : (sfx === 'cozyChord' ? 'note' : 'sparkle');
+  for (let i = 0; i < 7; i++) spawnParticle(state, prop.x + (Math.random() - 0.5) * 24, prop.y - 14, pKind, def.color || '#ffd166');
+  state.stars += 1;
+  const quip = def.tapQuip || `Played with the ${def.name} — drag it to any friend!`;
+  postTicker(state, def.emoji, `${quip} (+1 ⭐)`);
   return true;
 }
 
@@ -1043,12 +1150,16 @@ export function toggleStationByTap(state, st) {
     }
     case 'fridge':
       wf.fridgeOpen = !wf.fridgeOpen; sound.door(wf.fridgeOpen);
-      if (wf.fridgeOpen && state.props.length < 34) {
-        const picks = ['croissant', 'strawberry', 'cupcake', 'boba', 'pizza', 'sushi'];
-        const pick = picks[Math.floor(Math.random() * picks.length)];
-        state.props.push(makeProp(pick, st.x + 62 + (Math.random() - 0.5) * 24, FLOOR_0_Y - 12, 0));
-        postTicker(state, PROP_BY_KIND[pick].emoji, `Fridge opened! Grabbed ${PROP_BY_KIND[pick].name}.`);
-      } else postTicker(state, '🧊', 'Fridge closed.');
+      postTicker(state, '🧊', wf.fridgeOpen ? 'Fridge opened! Put food inside or drag chilled snacks right out!' : 'Fridge clicked shut.');
+      return true;
+    case 'microwave':
+      if ((wf.microwaveCooking || 0) > 0) {
+        postTicker(state, '♨️', 'Microwave is still cooking — wait for the DING!');
+        return true;
+      }
+      wf.microwaveOpen = !wf.microwaveOpen;
+      sound.door(wf.microwaveOpen);
+      postTicker(state, '♨️', wf.microwaveOpen ? 'Microwave door opened — drop any food inside to heat it steaming hot!' : 'Microwave door clicked shut.');
       return true;
     case 'stove':
       sound.sparkle();
@@ -1332,6 +1443,42 @@ export function stepSimulation(state, realDt) {
   if (wf.skeletonDance > 0) wf.skeletonDance = Math.max(0, wf.skeletonDance - realDt);
   if (wf.audreyChomp > 0) wf.audreyChomp = Math.max(0, wf.audreyChomp - realDt);
 
+  // Interactive Microwave Cooking Countdown -> DING! Pop out Steaming Hot Dish!
+  if ((wf.microwaveCooking || 0) > 0) {
+    wf.microwaveCooking = Math.max(0, wf.microwaveCooking - realDt);
+    if (wf.microwaveCooking <= 0 && wf.microwaveItem) {
+      const cookedKind = wf.microwaveItem;
+      wf.microwaveItem = null;
+      wf.microwaveOpen = true;
+      const mx = wf.microwaveStationX || 386;
+      const my = wf.microwaveStationY || FLOOR_0_Y;
+      const mf = wf.microwaveStationFloor ?? 0;
+      const hotProp = makeProp(cookedKind, mx + 6, my - 56, mf);
+      hotProp.steaming = 28;
+      hotProp.vy = -75;
+      state.props.push(hotProp);
+      sound.cozyChord();
+      sound.steam();
+      for (let i = 0; i < 10; i++) spawnParticle(state, mx, my - 66, 'bubble', 'rgba(255, 255, 255, 0.9)');
+      state.stars += 4;
+      const def = PROP_BY_KIND[cookedKind];
+      postTicker(state, '🛎️', `DING!! Steaming hot ${def ? def.name : 'dish'} is ready — drag it to a friend to eat! (+4 ⭐)`);
+    }
+  }
+
+  // Smooth Interior Doors: swing OPEN with door foley as characters walk through, SHUT cleanly behind them!
+  if (!state.doorState) state.doorState = {};
+  for (const dr of getVenueDoorways(state)) {
+    const ds = state.doorState[dr.id] || (state.doorState[dr.id] = { open: 0, wasOpen: false });
+    const near = state.characters.some(c =>
+      c.floor === dr.floor && c.state !== 'dangling' && Math.abs(c.x - dr.x) < 58
+    );
+    if (near && !ds.wasOpen) { ds.wasOpen = true; sound.door(true); }
+    else if (!near && ds.wasOpen) { ds.wasOpen = false; sound.door(false); }
+    const target = near ? 1 : 0;
+    ds.open += (target - ds.open) * Math.min(1, realDt * 9);
+  }
+
   // Autonomous playful Poltergeist mischief in Haunted Manor when Alive!
   if (state.venueType === 'haunted' && state.freeWill && state.speed > 0 && wf.poltergeistTimer <= 0) {
     wf.poltergeistCooldown = (wf.poltergeistCooldown ?? 24) - dt;
@@ -1391,6 +1538,16 @@ export function stepSimulation(state, realDt) {
   for (let idx = 0; idx < state.props.length; idx++) {
     const p = state.props[idx];
     p.bob += dt * 3;
+    if ((p.steaming || 0) > 0) {
+      p.steaming = Math.max(0, p.steaming - realDt);
+      if (Math.random() < realDt * 4.5 && !p.storedIn) {
+        spawnParticle(state, p.x + (Math.random() - 0.5) * 14, p.y - 16, 'bubble', 'rgba(255, 252, 244, 0.85)');
+      }
+    }
+    if (p.storedIn) {
+      p.vy = 0;
+      continue;
+    }
     if (p.heldBy) {
       const holder = state.characters.find(c => c.id === p.heldBy);
       if (holder) { p.floor = holder.floor; p.x = holder.x + holder.facing * 24; p.y = holder.y - 34; p.depthY = null; }

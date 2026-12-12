@@ -3,7 +3,7 @@
 // chugging Island Steam Train circuit + breaching Whales, leaping Dolphins,
 // drifting Hot-Air Balloon + persistent user-placed Island Sandbox Decorations!
 
-import { getRoomImage, getSpriteImage } from './assets.js?v=16';
+import { getRoomImage, getSpriteImage } from './assets.js?v=18';
 
 const INK = '#6b4e42';
 
@@ -46,10 +46,11 @@ function sampleClosedLoop(pts, t) {
   return { x, y };
 }
 
-export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, currentWorldSlug, hoverSlotId = null, islandDecor = []) {
+export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, currentWorldSlug, hoverSlotId = null, islandDecor = [], activeIslandId = 'town') {
   ctx.clearRect(0, 0, w, h);
 
-  const mapImg = getRoomImage('island_map');
+  const mapKey = activeIslandId === 'capitals' ? 'island_capitals_map' : (activeIslandId === 'alpine' ? 'island_alpine_map' : 'island_map');
+  const mapImg = getRoomImage(mapKey) || getRoomImage('island_map');
 
   let mapX = 0, mapY = 0, mapW = w, mapH = h;
   if (mapImg) {
@@ -110,11 +111,24 @@ export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, current
     ctx.restore();
   }
 
-  // 3. Scenic Island Railway Circuit + Arc-Length Tangent-Following Steam Locomotive (Moving Wheels & Rising Steam!)
-  drawScenicIslandRailway(ctx, mapX, mapY, mapW, mapH, scale, nowSec);
+  // 3. Island-specific live animation (Steam Railway on Town, Snowfall on Alpine Peaks!)
+  if (activeIslandId === 'town') {
+    drawScenicIslandRailway(ctx, mapX, mapY, mapW, mapH, scale, nowSec);
+  } else if (activeIslandId === 'alpine') {
+    // Gentle falling alpine snowflakes over the St. Anton ski slopes on the left!
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    for (let i = 0; i < 32; i++) {
+      const sx = mapX + (0.06 + ((i * 0.031 + Math.sin(nowSec + i) * 0.015) % 0.34)) * mapW;
+      const sy = mapY + (0.14 + ((i * 0.07 + nowSec * 0.045) % 0.62)) * mapH;
+      ctx.beginPath(); ctx.arc(sx, sy, (2 + (i % 3) * 0.8) * scale, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
 
-  // 4. User-Placed Persistent Island Sandbox Decorations!
+  // 4. User-Placed Persistent Island Sandbox Decorations (filtered to this island!)
   for (const item of (islandDecor || [])) {
+    if ((item.island || 'town') !== activeIslandId) continue;
     const def = ISLAND_DECOR_BY_KIND[item.kind];
     if (!def) continue;
     const ix = mapX + item.x * mapW;
@@ -133,8 +147,9 @@ export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, current
     }
   }
 
-  // 5. Pass 1: Draw all 8 Town Buildings & Build Badges sorted back-to-front by Y
-  const sorted = [...plots].sort((a, b) => a.y - b.y);
+  // 5. Pass 1: Draw all To-Scale Buildings & Build Badges on THIS Archipelago Island sorted back-to-front by Y!
+  const islandPlots = plots.filter(p => (p.island || 'town') === activeIslandId);
+  const sorted = [...islandPlots].sort((a, b) => a.y - b.y);
   const hitZones = [];
 
   for (const plot of sorted) {
@@ -145,7 +160,7 @@ export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, current
     if (plot.built) {
       const isCurrent = plot.built.slug === currentWorldSlug;
       drawBuiltPlotBuilding(ctx, px, py, scale, plot, isCurrent, isHover, nowSec);
-      hitZones.push({ slotId: plot.slotId, plot, x: px, y: py - 24 * scale, r: 78 * scale });
+      hitZones.push({ slotId: plot.slotId, plot, x: px, y: py - 24 * scale * (plot.scale || 1), r: 82 * scale * (plot.scale || 1) });
     } else {
       drawEmptyPlot(ctx, px, py, scale, plot, isHover, nowSec);
       hitZones.push({ slotId: plot.slotId, plot, x: px, y: py - 14 * scale, r: 62 * scale });
@@ -211,7 +226,8 @@ function drawBuiltPlotBuilding(ctx, x, y, scale, plot, isCurrent, isHover, nowSe
   ctx.beginPath(); ctx.ellipse(0, 10 * scale, 64 * scale, 26 * scale, 0, 0, Math.PI * 2); ctx.fill();
 
   const img = getSpriteImage(getBuildingSpriteKey(b));
-  const targetH = (b.venueType === 'park' || b.venueType === 'dracula' || b.venueType === 'palace' ? 124 : 114) * scale;
+  const relScale = plot.scale || 1.0;
+  const targetH = 122 * relScale * scale;
   if (img) {
     const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
     const drawW = targetH * aspect;
@@ -227,7 +243,8 @@ function drawBuiltPlotLabels(ctx, x, y, scale, plot, isCurrent, isHover, visitor
   const b = plot.built;
   const hoverLift = isHover ? -7 * scale : 0;
   const bob = isCurrent ? Math.sin(nowSec * 3.5) * 2.5 * scale : 0;
-  const targetH = (b.venueType === 'park' || b.venueType === 'dracula' || b.venueType === 'palace' ? 124 : 114) * scale;
+  const relScale = plot.scale || 1.0;
+  const targetH = 122 * relScale * scale;
 
   ctx.save();
   ctx.translate(x, y + hoverLift + bob);

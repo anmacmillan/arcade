@@ -1235,3 +1235,39 @@ button.pill:active, a.pill:active {
 }
 .candy-card:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(232, 93, 146, 0.18); }
 .candy-card span.candy-emo { font-size: 26px; line-height: 1.1; }
+
+/* 3-Island Mokka Archipelago Switcher Bar */
+.archipelago-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 6px;
+  border-radius: 999px;
+  background: rgba(255, 252, 245, 0.94);
+  border: 2px solid rgba(107, 78, 66, 0.22);
+  box-shadow: 0 8px 22px rgba(32, 24, 52, 0.16);
+  pointer-events: auto;
+}
+.arch-tab {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: none;
+  background: transparent;
+  font: 700 13px/1 "Fredoka", sans-serif;
+  color: #4f3d4c;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: background 0.15s, transform 0.12s, color 0.15s;
+}
+.arch-tab:hover { background: rgba(255, 224, 140, 0.45); }
+.arch-tab.active {
+  background: linear-gradient(135deg, #ffd166, #ffb84d);
+  color: #362418;
+  box-shadow: 0 3px 10px rgba(234, 179, 48, 0.35);
+}
+.arch-tab .arch-live {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #2bd48c; display: inline-block;
+}
