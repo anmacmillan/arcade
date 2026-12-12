@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette, getFloorY
-} from './world.js?v=25';
-import { getVenueConfig } from './venues.js?v=25';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=25';
+} from './world.js?v=26';
+import { getVenueConfig } from './venues.js?v=26';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=26';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -128,6 +128,12 @@ export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo =
   // Animated Swinging Interior Doors on every room divider wall!
   drawInteriorDoors(ctx, state, venue);
 
+  // Dedicated Wall Art, Graffiti, Neon Signs & Floor Rug Layer (renders cleanly ON walls/floors behind furniture & characters!)
+  for (const p of state.props) {
+    if (p.isDragged || (!PROP_BY_KIND[p.kind]?.wallArt && p.kind !== 'furnRug')) continue;
+    drawProp(ctx, p, nowSec, false);
+  }
+
   // Interactive Stations
   for (const st of venue.stations) {
     drawStation3D(ctx, st, state, nowSec);
@@ -141,6 +147,7 @@ export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo =
   const isNightTime = state.timeHours >= 20.5 || state.timeHours < 6.0;
   const visibleProps = state.props.filter(p => {
     if (p.isDragged) return true;
+    if (PROP_BY_KIND[p.kind]?.wallArt || p.kind === 'furnRug') return false; // Already rendered cleanly on the wall/floor layer behind characters!
     if (p.storedIn === 'fridge' && !state.worldFlags.fridgeOpen) return false;
     if (p.storedIn === 'wardrobe' && !state.worldFlags.wardrobeOpen) return false;
     if ((p.kind === 'honeyBee' || p.kind === 'butterfly') && (isNightTime || weather === 'snow')) return false;
@@ -4488,12 +4495,12 @@ function drawProp(ctx, p, nowSec, polterActive = false) {
   // True 2.5D Depth-of-Field perspective scale along room floor (0.86x at rear wall -> 1.06x at foreground edge!)
   const fy = getFloorY(p.floor ?? 0);
   const depthT = Math.max(0, Math.min(1, (p.y - (fy - 54)) / 64));
-  const depthScale = p.heldBy ? 1.0 : (0.86 + depthT * 0.20);
-  const hover = (p.isDragged ? 1.18 : 1.0) * depthScale;
+  const depthScale = (p.heldBy || def.wallArt) ? 1.0 : (0.86 + depthT * 0.20);
+  const hover = (p.isDragged ? 1.12 : 1.0) * depthScale;
   const lift = p.isDragged ? -8 : 0;
-  const isFloating = polterActive && !p.heldBy && !p.isDragged;
+  const isFloating = polterActive && !p.heldBy && !p.isDragged && !def.wallArt && !def.isFurniture;
 
-  if (!p.heldBy && !p.isDragged && !isFloating) drawSoftShadow(ctx, p.x, p.y + 8 * depthScale, (def.customArt ? 24 : 13) * depthScale, 5 * depthScale);
+  if (!p.heldBy && !p.isDragged && !isFloating && !def.wallArt) drawSoftShadow(ctx, p.x, p.y + (def.isFurniture ? 4 : 8 * depthScale), (def.isFurniture ? 46 : (def.customArt ? 24 : 13)) * depthScale, (def.isFurniture ? 9 : 5) * depthScale);
   ctx.translate(p.x, p.y + lift);
   if (isFloating) {
     // Eerie Poltergeist lavender glow & gentle levitation spin!
@@ -4506,7 +4513,313 @@ function drawProp(ctx, p, nowSec, polterActive = false) {
   ctx.strokeStyle = 'rgba(122, 89, 72, 0.56)'; ctx.lineWidth = 1.5;
 
   if (def.customArt) {
+    // --- Placeable Studio Gouache Furniture Sprites ---
+    const FURN_SPRITE_MAP = {
+      furnSofa:     ['furn_sofa', 102],
+      furnBauhaus:  ['furn_bauhaus_sofa', 102],
+      furnBed:      ['furn_bed', 112],
+      furnWardrobe: ['furn_wardrobe', 142],
+      furnBookcase: ['furn_bookshelf', 138],
+      furnPiano:    ['furn_piano', 116],
+      furnVanity:   ['furn_vanity', 124],
+      furnTv:       ['furn_tv', 98],
+      furnPc:       ['furn_pc', 112],
+      furnCatTree:  ['furn_cattree', 126],
+      furnEasel:    ['furn_easel', 122],
+      furnTable:    ['furn_table', 98],
+      furnThrone:   ['furn_throne', 132],
+      furnClaw:     ['furn_claw', 134],
+      furnArcade:   ['furn_arcade', 134],
+      furnChest:    ['furn_treasure_chest', 86],
+      furnCauldron: ['furn_cauldron', 94],
+    };
+    if (FURN_SPRITE_MAP[p.kind]) {
+      const [sKey, sH] = FURN_SPRITE_MAP[p.kind];
+      const fImg = getSpriteImage(sKey);
+      if (fImg) drawSpriteAtFeet(ctx, fImg, 0, 8, sH);
+      if (p.kind === 'furnCauldron' && p.isOn) {
+        ctx.fillStyle = 'rgba(199, 140, 255, 0.72)';
+        for (let b = 0; b < 4; b++) {
+          const bt = (nowSec * 1.4 + b * 0.25) % 1;
+          ctx.globalAlpha = 1 - bt;
+          ctx.beginPath(); ctx.arc(-12 + b * 8, -56 - bt * 26, 3.5 + bt * 3, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+      ctx.restore();
+      return;
+    }
     switch (p.kind) {
+      case 'furnRug': {
+        // Fluffy Pastel Scalloped Rainbow Floor Rug!
+        const cols = ['#ff85b3', '#ffd166', '#80ed99', '#7ce5ff', '#c78cff'];
+        cols.forEach((c, idx) => {
+          ctx.fillStyle = c;
+          ctx.beginPath(); ctx.ellipse(0, -2, 66 - idx * 10, 18 - idx * 2.6, 0, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
+        ctx.beginPath(); ctx.ellipse(0, -2, 62, 16, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+        break;
+      }
+      case 'graffitiTag': {
+        // Bold Customisable Street-Art Spray Graffiti Tag with Paint Mist Halo & Drips!
+        const txt = (p.customText || 'MOKKA ★').toUpperCase();
+        const col = p.customColor || '#ff5e9c';
+        ctx.save();
+        ctx.rotate(-0.06);
+        // Soft aerosol spray halo behind the lettering
+        const halo = ctx.createRadialGradient(0, 0, 8, 0, 0, 82);
+        halo.addColorStop(0, col === 'rainbow' ? 'rgba(255, 130, 195, 0.34)' : `${col}55`);
+        halo.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        ctx.fillStyle = halo; ctx.beginPath(); ctx.ellipse(0, 0, 88, 42, 0, 0, Math.PI * 2); ctx.fill();
+        // Paint splatter specks & spray drips
+        const dripCol = col === 'rainbow' ? '#ff5e9c' : col;
+        ctx.fillStyle = dripCol;
+        [[-52, 12, 3, 14], [-18, 15, 2.6, 18], [26, 14, 2.8, 12], [54, 11, 2.5, 16]].forEach(([dx, dy, dw, dh]) => {
+          roundRect(ctx, dx, dy, dw, dh, 2); ctx.fill();
+          ctx.beginPath(); ctx.arc(dx + dw / 2, dy + dh + 1, dw * 0.85, 0, Math.PI * 2); ctx.fill();
+        });
+        [[-64, -14, 3], [62, -18, 3.5], [-44, -22, 2.5], [46, 20, 2.5]].forEach(([sx, sy, sr]) => {
+          ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+        });
+        // Chunky street-art bubble outline + glossy fill!
+        ctx.font = '900 28px Fredoka, "Comic Sans MS", sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = '#251a38'; ctx.lineWidth = 8; ctx.strokeText(txt, 2, 3);
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 4.5; ctx.strokeText(txt, 0, 0);
+        if (col === 'rainbow') {
+          const rg = ctx.createLinearGradient(-70, 0, 70, 0);
+          rg.addColorStop(0, '#ff5e9c'); rg.addColorStop(0.25, '#ffd166'); rg.addColorStop(0.5, '#4ade80'); rg.addColorStop(0.75, '#38bdf8'); rg.addColorStop(1, '#c084fc');
+          ctx.fillStyle = rg;
+        } else {
+          ctx.fillStyle = col;
+        }
+        ctx.fillText(txt, 0, 0);
+        // Tiny comic highlight glint
+        ctx.fillStyle = 'rgba(255,255,255,0.75)';
+        ctx.beginPath(); ctx.arc(-56, -16, 2.2, 0, Math.PI * 2); ctx.arc(58, -14, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+        break;
+      }
+      case 'graffitiRainbow': {
+        // Street-Art Spray Rainbow Mural with Fluffy Clouds, Paint Drips & Stars!
+        ctx.save();
+        const bands = ['#ff5e9c', '#ff9f43', '#ffd166', '#4ade80', '#38bdf8', '#c084fc'];
+        bands.forEach((c, i) => {
+          ctx.strokeStyle = c; ctx.lineWidth = 7.5; ctx.lineCap = 'round';
+          ctx.beginPath(); ctx.arc(0, 24, 54 - i * 6.5, Math.PI, 0); ctx.stroke();
+        });
+        // Drips off bottom of rainbow
+        ctx.fillStyle = '#ff5e9c'; roundRect(ctx, -56, 22, 3.5, 16, 2); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; roundRect(ctx, 50, 22, 3.5, 14, 2); ctx.fill();
+        // Cute fluffy cartoon spray clouds at ends (clean outer silhouette, no overlapping Venn rings!)
+        [[-48, 22], [48, 22]].forEach(([cx, cy]) => {
+          ctx.fillStyle = '#2d2240';
+          ctx.beginPath(); ctx.arc(cx - 10, cy, 11.8, 0, Math.PI * 2); ctx.arc(cx, cy - 6, 14.8, 0, Math.PI * 2); ctx.arc(cx + 10, cy, 11.8, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fffdf9';
+          ctx.beginPath(); ctx.arc(cx - 10, cy, 9.6, 0, Math.PI * 2); ctx.arc(cx, cy - 6, 12.6, 0, Math.PI * 2); ctx.arc(cx + 10, cy, 9.6, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('✨', -42, -26); ctx.fillText('⭐', 44, -22);
+        ctx.restore();
+        break;
+      }
+      case 'graffitiCrown': {
+        // Basquiat-inspired Street-Art Spray Crown with Hot-Pink Neon Halo & Paint Drips!
+        ctx.save();
+        ctx.rotate(-0.08);
+        const hg = ctx.createRadialGradient(0, -4, 6, 0, -4, 56);
+        hg.addColorStop(0, 'rgba(255, 94, 156, 0.45)'); hg.addColorStop(1, 'rgba(255, 94, 156, 0)');
+        ctx.fillStyle = hg; ctx.beginPath(); ctx.arc(0, -4, 56, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd166'; ctx.strokeStyle = '#251a38'; ctx.lineWidth = 4; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(-42, 18); ctx.lineTo(-48, -22); ctx.lineTo(-18, -2); ctx.lineTo(0, -32);
+        ctx.lineTo(18, -2); ctx.lineTo(48, -22); ctx.lineTo(42, 18); ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        // Jewels & drips
+        ctx.fillStyle = '#ff5e9c'; ctx.beginPath(); ctx.arc(0, 4, 6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(-22, 6, 4.5, 0, Math.PI * 2); ctx.arc(22, 6, 4.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffd166';
+        roundRect(ctx, -34, 18, 3.5, 16, 2); ctx.fill();
+        roundRect(ctx, 28, 18, 3.5, 20, 2); ctx.fill();
+        ctx.restore();
+        break;
+      }
+      case 'graffitiCat': {
+        // Cheeky Street-Art Spray-Painted Cool Kitty with Neon Sunglasses!
+        ctx.save();
+        const cg = ctx.createRadialGradient(0, 0, 8, 0, 0, 58);
+        cg.addColorStop(0, 'rgba(56, 189, 248, 0.36)'); cg.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = cg; ctx.beginPath(); ctx.arc(0, 0, 58, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ff9f43'; ctx.strokeStyle = '#251a38'; ctx.lineWidth = 3.5; ctx.lineJoin = 'round';
+        // Cat ears + head
+        ctx.beginPath();
+        ctx.moveTo(-30, -8); ctx.lineTo(-34, -36); ctx.lineTo(-10, -24);
+        ctx.lineTo(10, -24); ctx.lineTo(34, -36); ctx.lineTo(30, -8);
+        ctx.quadraticCurveTo(36, 24, 0, 26); ctx.quadraticCurveTo(-36, 24, -30, -8);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Hot-pink cool shades!
+        ctx.fillStyle = '#251a38'; ctx.strokeStyle = '#ff5e9c'; ctx.lineWidth = 2.6;
+        roundRect(ctx, -26, -12, 22, 13, 4); ctx.fill(); ctx.stroke();
+        roundRect(ctx, 4, -12, 22, 13, 4); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(-4, -6); ctx.lineTo(4, -6); ctx.stroke();
+        // Smirk & whiskers
+        ctx.strokeStyle = '#251a38'; ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(0, 9, 7, 0.15, Math.PI - 0.15); ctx.stroke();
+        ctx.fillStyle = '#38bdf8'; roundRect(ctx, -18, 25, 3, 14, 2); ctx.fill();
+        ctx.fillStyle = '#ff5e9c'; roundRect(ctx, 16, 25, 3, 18, 2); ctx.fill();
+        ctx.restore();
+        break;
+      }
+      case 'neonHeart': {
+        // Glowing Hot-Pink LED Wall Neon Heart (tappable ON/OFF!)
+        ctx.save();
+        if (p.isOn) {
+          ctx.shadowColor = '#ff4da6'; ctx.shadowBlur = 18 + Math.sin(nowSec * 5) * 4;
+        }
+        ctx.strokeStyle = p.isOn ? '#ff4da6' : '#8e7c96'; ctx.lineWidth = 6.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.beginPath();
+        ctx.moveTo(0, 24);
+        ctx.bezierCurveTo(-42, -2, -38, -32, -16, -32);
+        ctx.bezierCurveTo(-4, -32, 0, -20, 0, -14);
+        ctx.bezierCurveTo(0, -20, 4, -32, 16, -32);
+        ctx.bezierCurveTo(38, -32, 42, -2, 0, 24);
+        ctx.stroke();
+        if (p.isOn) {
+          ctx.strokeStyle = '#ffe3f2'; ctx.lineWidth = 2.2; ctx.stroke();
+        }
+        ctx.restore();
+        break;
+      }
+      case 'neonStar': {
+        // Electric Gold Shooting-Star Wall Neon Sign (tappable ON/OFF!)
+        ctx.save();
+        if (p.isOn) { ctx.shadowColor = '#ffd166'; ctx.shadowBlur = 18 + Math.sin(nowSec * 6) * 4; }
+        ctx.strokeStyle = p.isOn ? '#ffd166' : '#948b78'; ctx.lineWidth = 5; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? 30 : 13;
+          const a = -Math.PI / 2 + i * (Math.PI / 5);
+          if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+          else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+        }
+        ctx.closePath(); ctx.stroke();
+        if (p.isOn) { ctx.strokeStyle = '#fff9d6'; ctx.lineWidth = 2; ctx.stroke(); }
+        ctx.restore();
+        break;
+      }
+      case 'neonVibe': {
+        // Glowing Electric Cyan & Magenta "VIBE" Neon Script Sign!
+        ctx.save();
+        ctx.fillStyle = 'rgba(26, 20, 44, 0.72)'; ctx.strokeStyle = p.isOn ? '#38f8e2' : '#6c6880'; ctx.lineWidth = 2.5;
+        roundRect(ctx, -56, -24, 112, 48, 14); ctx.fill(); ctx.stroke();
+        if (p.isOn) { ctx.shadowColor = '#38f8e2'; ctx.shadowBlur = 16; }
+        ctx.font = '800 26px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillStyle = p.isOn ? '#80fff0' : '#9692a8';
+        ctx.fillText('✨VIBE✨', 0, 1);
+        ctx.restore();
+        break;
+      }
+      case 'fairyLights': {
+        // Draped Twinkling Warm-Gold / Pastel Fairy Light Garland across the Wall!
+        ctx.save();
+        ctx.strokeStyle = '#5c4b42'; ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.moveTo(-78, -14); ctx.quadraticCurveTo(0, 18, 78, -14); ctx.stroke();
+        const bCols = ['#ffe57f', '#ff9ec4', '#80ed99', '#7ce5ff', '#ffd166', '#c78cff', '#ffe57f'];
+        for (let i = 0; i < 7; i++) {
+          const t = (i + 0.5) / 7;
+          const lx = -74 + t * 148;
+          const ly = -14 * (1 - t) * (1 - t) + 2 * 18 * t * (1 - t) - 14 * t * t + 7;
+          if (p.isOn) {
+            const tw = 0.65 + 0.35 * Math.sin(nowSec * 5 + i * 1.3);
+            ctx.fillStyle = bCols[i]; ctx.globalAlpha = tw * 0.35;
+            ctx.beginPath(); ctx.arc(lx, ly, 12, 0, Math.PI * 2); ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+          ctx.fillStyle = p.isOn ? bCols[i] : '#c8c2ba';
+          ctx.beginPath(); ctx.arc(lx, ly, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+        break;
+      }
+      case 'wallBunting': {
+        // Scalloped Pastel Party Pennant Bunting Garland!
+        ctx.save();
+        ctx.strokeStyle = '#8b6a58'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-78, -16); ctx.quadraticCurveTo(0, 14, 78, -16); ctx.stroke();
+        const pCols = ['#ff85b3', '#ffd166', '#7ce2c3', '#89d4ff', '#c78cff', '#ff9a76'];
+        for (let i = 0; i < 6; i++) {
+          const t = (i + 0.5) / 6;
+          const bx = -72 + t * 144;
+          const by = -16 * (1 - t) * (1 - t) + 2 * 14 * t * (1 - t) - 16 * t * t;
+          ctx.fillStyle = pCols[i]; ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
+          ctx.beginPath(); ctx.moveTo(bx - 10, by); ctx.lineTo(bx + 10, by); ctx.lineTo(bx, by + 22); ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+        ctx.restore();
+        break;
+      }
+      case 'wallMona': {
+        const ml = getSpriteImage('furn_mona_lisa');
+        if (ml) drawSpriteAtFeet(ctx, ml, 0, 42, 86);
+        break;
+      }
+      case 'posterSpace': {
+        // Framed Deep-Space Saturn & Rocket Bedroom Poster!
+        ctx.save();
+        ctx.fillStyle = '#241c44'; ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3.5;
+        roundRect(ctx, -32, -42, 64, 84, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fff9d6';
+        [[-18, -26, 2], [16, -28, 1.5], [20, 8, 2], [-20, 22, 1.8], [6, -12, 1.5]].forEach(([sx, sy, sr]) => { ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill(); });
+        ctx.fillStyle = '#ff9f43'; ctx.beginPath(); ctx.arc(-4, -2, 14, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#7ce5ff'; ctx.lineWidth = 2.8;
+        ctx.beginPath(); ctx.ellipse(-4, -2, 24, 6, -0.35, 0, Math.PI * 2); ctx.stroke();
+        ctx.font = '18px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🚀', 12, 26);
+        ctx.restore();
+        break;
+      }
+      case 'posterBotanical': {
+        // Aesthetic Vintage Botanical Print!
+        ctx.save();
+        ctx.fillStyle = '#fff9ee'; ctx.strokeStyle = '#b58456'; ctx.lineWidth = 3.5;
+        roundRect(ctx, -30, -40, 60, 80, 4); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#4e9f6d'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(0, 26); ctx.quadraticCurveTo(-4, 0, 2, -24); ctx.stroke();
+        ctx.fillStyle = '#5abf75';
+        [[-10, -10, -0.6], [10, -14, 0.6], [-12, 4, -0.5], [12, 0, 0.5], [-9, 16, -0.4], [9, 14, 0.4]].forEach(([lx, ly, lr]) => {
+          ctx.save(); ctx.translate(lx, ly); ctx.rotate(lr);
+          ctx.beginPath(); ctx.ellipse(0, 0, 10, 4.5, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+        });
+        ctx.restore();
+        break;
+      }
+      case 'posterCatBand': {
+        // Retro Indie Concert Poster: "MOCHI LIVE!"
+        ctx.save();
+        ctx.fillStyle = '#ff6b9d'; ctx.strokeStyle = '#251a38'; ctx.lineWidth = 3.5;
+        roundRect(ctx, -32, -42, 64, 84, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffd166'; roundRect(ctx, -26, -36, 52, 18, 3); ctx.fill();
+        ctx.fillStyle = '#251a38'; ctx.font = '800 10px Fredoka, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('MOCHI LIVE', 0, -24);
+        ctx.font = '26px sans-serif'; ctx.fillText('🐱🎸', 0, 12);
+        ctx.fillStyle = '#ffffff'; ctx.font = '700 8px Fredoka, sans-serif'; ctx.fillText('WORLD TOUR', 0, 32);
+        ctx.restore();
+        break;
+      }
+      case 'stickerBomb': {
+        // Joyful Cluster of Cute Wall Decals & Stickers!
+        ctx.save();
+        const decals = [['🦋', -28, -14, -0.2], ['💖', 4, -22, 0.15], ['⚡', 30, -10, 0.25], ['🌈', -16, 12, -0.1], ['⭐', 18, 14, 0.18], ['🌸', 0, -2, 0]];
+        ctx.font = '22px "Apple Color Emoji", "Segoe UI Emoji", sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        for (const [em, dx, dy, dr] of decals) {
+          ctx.save(); ctx.translate(dx, dy); ctx.rotate(dr);
+          ctx.fillStyle = 'rgba(255,255,255,0.88)'; ctx.beginPath(); ctx.arc(0, 0, 13, 0, Math.PI * 2); ctx.fill();
+          ctx.fillText(em, 0, 1); ctx.restore();
+        }
+        ctx.restore();
+        break;
+      }
       case 'audreyPlant': {
         const au = getSpriteImage('furn_audrey2');
         if (au) { drawSpriteAtFeet(ctx, au, 0, 12, 128); }
@@ -4653,16 +4966,19 @@ function drawLightingOverlay(ctx, state, venue, sky, nowSec) {
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(lx, FLOOR_0_Y - 96, 138, 0, Math.PI * 2); ctx.fill();
     }
   }
-  // Glow halos from ALL switched-ON placed lights (Arc Lamp, Lava Lamp, Fairy Jar, Disco, Lantern, Pumpkin)!
+  // Glow halos from ALL switched-ON placed lights & Neon Wall Signs!
   for (const p of state.props) {
     if (!p.isOn) continue;
     const def = PROP_BY_KIND[p.kind];
     if (def && def.toggleable) {
-      const r = p.kind === 'floorLamp' ? 140 : 90;
-      const g = ctx.createRadialGradient(p.x, p.y - 20, 4, p.x, p.y - 20, r);
-      g.addColorStop(0, `rgba(255, 224, 140, ${0.34 + 0.08 * Math.sin(nowSec * 4)})`);
-      g.addColorStop(1, 'rgba(255, 224, 140, 0)');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y - 20, r, 0, Math.PI * 2); ctx.fill();
+      const r = p.kind === 'floorLamp' ? 140 : (p.kind === 'fairyLights' ? 130 : 95);
+      const glowRgb = p.kind === 'neonHeart' ? '255, 77, 166'
+        : (p.kind === 'neonVibe' ? '56, 248, 226' : '255, 224, 140');
+      const gy = def.wallArt ? p.y : p.y - 20;
+      const g = ctx.createRadialGradient(p.x, gy, 4, p.x, gy, r);
+      g.addColorStop(0, `rgba(${glowRgb}, ${0.36 + 0.08 * Math.sin(nowSec * 4)})`);
+      g.addColorStop(1, `rgba(${glowRgb}, 0)`);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, gy, r, 0, Math.PI * 2); ctx.fill();
     }
   }
 }

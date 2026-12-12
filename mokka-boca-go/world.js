@@ -278,7 +278,43 @@ export const ROOF_THEMES = [
 export const ROOF_THEME_BY_ID = Object.fromEntries(ROOF_THEMES.map(r => [r.id, r]));
 
 export const PROP_CATALOG = [
-  // --- Furniture & Switchable Room Decor (Toca Home Designer Library!) ---
+  // --- Placeable Studio Furniture (Build -> Furniture tab! Floor-grounded, draggable anywhere!) ---
+  { kind: 'furnSofa',      cat: 'furniture', name: 'Cosy Sofa',      emoji: '🛋️', customArt: true, isFurniture: true, effects: { energy: 18, social: 14 }, color: '#ff9ec4', tapSound: 'pop', tapQuip: 'Fluffed the velvety sofa cushions — super bouncy!' },
+  { kind: 'furnBauhaus',   cat: 'furniture', name: 'Bauhaus Sofa',   emoji: '🟥', customArt: true, isFurniture: true, effects: { energy: 18, fun: 12 },   color: '#e65c5c', tapSound: 'pop', tapQuip: 'Ultra-chic modernist Bauhaus lounge!' },
+  { kind: 'furnBed',       cat: 'furniture', name: 'Dream Bed',      emoji: '🛏️', customArt: true, isFurniture: true, effects: { energy: 26 },            color: '#c4a8ff', tapSound: 'pop', tapQuip: 'Boing-boing! Softest quilt in the archipelago!' },
+  { kind: 'furnWardrobe',  cat: 'furniture', name: 'Wardrobe',       emoji: '👗', customArt: true, isFurniture: true, effects: { fun: 16 },               color: '#b894e8', tapSound: 'pop', tapQuip: 'A full wardrobe of sparkles and outfits!' },
+  { kind: 'furnBookcase',  cat: 'furniture', name: 'Bookcase',       emoji: '📚', customArt: true, isFurniture: true, effects: { fun: 16, energy: 8 },    color: '#c48f65', tapSound: 'pop', tapQuip: 'Packed with mystery novels and comic books!' },
+  { kind: 'furnPiano',     cat: 'furniture', name: 'Grand Piano',    emoji: '🎹', customArt: true, isFurniture: true, effects: { fun: 28, social: 14 },   color: '#6ec6ff', tapSound: 'cozyChord', tapQuip: 'Plink-plonk! A cheerful arpeggio echoed across the room!' },
+  { kind: 'furnVanity',    cat: 'furniture', name: 'Vanity Mirror',  emoji: '🪞', customArt: true, isFurniture: true, effects: { fun: 18, hygiene: 10 },  color: '#ffd166', tapSound: 'sparkle', tapQuip: 'Hollywood mirror glow — ready for the red carpet!' },
+  { kind: 'furnTv',        cat: 'furniture', name: 'Retro TV',       emoji: '📺', customArt: true, isFurniture: true, toggleable: true, effects: { fun: 24 }, color: '#7cc6fe', tapSound: 'switch', tapQuip: 'Click! Retro telly humming with cartoons!' },
+  { kind: 'furnPc',        cat: 'furniture', name: 'Gaming Desk',    emoji: '🖥️', customArt: true, isFurniture: true, toggleable: true, effects: { fun: 26 }, color: '#9b82e3', tapSound: 'switch', tapQuip: 'RGB keyboard glowing — high score incoming!' },
+  { kind: 'furnCatTree',   cat: 'furniture', name: 'Cat Tower',      emoji: '🐱', customArt: true, isFurniture: true, effects: { fun: 24 }, petLoves: true, color: '#e6b88a', tapSound: 'pop', tapQuip: 'Purrrfect lookout perch for Mochi Cat!' },
+  { kind: 'furnEasel',     cat: 'furniture', name: 'Art Easel',      emoji: '🎨', customArt: true, isFurniture: true, effects: { fun: 24 },               color: '#ff9a76', tapSound: 'sparkle', tapQuip: 'Fresh canvas ready for a masterpiece!' },
+  { kind: 'furnTable',     cat: 'furniture', name: 'Bistro Table',   emoji: '🍽️', customArt: true, isFurniture: true, effects: { hunger: 10, social: 14 },color: '#d9ab7e', tapSound: 'pop', tapQuip: 'Set the table for croissants and hot chocolate!' },
+  { kind: 'furnThrone',    cat: 'furniture', name: 'Royal Throne',   emoji: '👑', customArt: true, isFurniture: true, effects: { fun: 28, social: 16 },   color: '#ffd166', tapSound: 'cozyChord', tapQuip: 'All rise for the Queen of this bedroom!' },
+  { kind: 'furnClaw',      cat: 'furniture', name: 'Claw Machine',   emoji: '🕹️', customArt: true, isFurniture: true, toggleable: true, effects: { fun: 32 }, color: '#ff7eb6', tapSound: 'sparkle', tapQuip: 'WHIRR-CLANK! Almost grabbed the giant unicorn plush!' },
+  { kind: 'furnArcade',    cat: 'furniture', name: 'Arcade Cab',     emoji: '👾', customArt: true, isFurniture: true, toggleable: true, effects: { fun: 32 }, color: '#64d8f0', tapSound: 'cozyChord', tapQuip: 'PEW-PEW-PEW! New arcade record!' },
+  { kind: 'furnChest',     cat: 'furniture', name: 'Treasure Chest', emoji: '💎', customArt: true, isFurniture: true, toggleable: true, effects: { fun: 28 }, color: '#ffd166', tapSound: 'sparkle', tapQuip: 'CREAK! Overflowing with gold coins and rubies!' },
+  { kind: 'furnCauldron',  cat: 'furniture', name: 'Mini Cauldron',  emoji: '🧪', customArt: true, isFurniture: true, toggleable: true, effects: { fun: 28 }, color: '#c78cff', tapSound: 'bubble', tapQuip: 'BUBBLE-POP! Purple sparkle potion simmering away!' },
+  { kind: 'furnRug',       cat: 'furniture', name: 'Rainbow Rug',    emoji: '🌈', customArt: true, isFurniture: true, effects: { energy: 10, fun: 12 },   color: '#ff85b3', tapSound: 'pop', tapQuip: 'Super fluffy tufted pastel rug!' },
+
+  // --- Wall Art, Street Graffiti, Neon Signs & Posters (Stick ANYWHERE on room walls!) ---
+  { kind: 'graffitiTag',     cat: 'wallart', name: 'Spray Tag',       emoji: '🎨', customArt: true, wallArt: true, editableTag: true, effects: { fun: 28 }, color: '#ff5e9c', tapSound: 'sparkle', tapQuip: 'PSSSSSH! Custom spray-paint graffiti on the wall!' },
+  { kind: 'graffitiRainbow', cat: 'wallart', name: 'Rainbow Mural',   emoji: '🌈', customArt: true, wallArt: true, effects: { fun: 24 }, color: '#ff7eb6', tapSound: 'sparkle', tapQuip: 'PSSSSSH! Bold street-art rainbow mural with paint drips!' },
+  { kind: 'graffitiCrown',   cat: 'wallart', name: 'Crown Mural',     emoji: '👑', customArt: true, wallArt: true, effects: { fun: 26 }, color: '#ffd166', tapSound: 'sparkle', tapQuip: 'Street-art golden crown tagged right on the wall!' },
+  { kind: 'graffitiCat',     cat: 'wallart', name: 'Cool Cat Art',    emoji: '😼', customArt: true, wallArt: true, effects: { fun: 26 }, color: '#38bdf8', tapSound: 'pop',     tapQuip: 'Meow! Cool sunglasses street-art kitty mural!' },
+  { kind: 'neonHeart',       cat: 'wallart', name: 'Neon Heart',      emoji: '💖', customArt: true, wallArt: true, toggleable: true, effects: { fun: 22 }, color: '#ff4da6', tapSound: 'switch', tapQuip: 'BZZZ-GLOW! Hot-pink neon heart sign!' },
+  { kind: 'neonStar',        cat: 'wallart', name: 'Neon Star',       emoji: '⭐', customArt: true, wallArt: true, toggleable: true, effects: { fun: 22 }, color: '#ffd166', tapSound: 'switch', tapQuip: 'Electric gold shooting-star neon sign!' },
+  { kind: 'neonVibe',        cat: 'wallart', name: 'Neon "VIBE"',     emoji: '⚡', customArt: true, wallArt: true, toggleable: true, effects: { fun: 24 }, color: '#38f8e2', tapSound: 'switch', tapQuip: 'Glowing cyan & magenta VIBE neon sign!' },
+  { kind: 'fairyLights',     cat: 'wallart', name: 'Fairy Lights',    emoji: '✨', customArt: true, wallArt: true, toggleable: true, effects: { energy: 12, fun: 18 }, color: '#ffe57f', tapSound: 'switch', tapQuip: 'Twinkling warm fairy light garland draped across the wall!' },
+  { kind: 'wallBunting',     cat: 'wallart', name: 'Party Bunting',   emoji: '🎊', customArt: true, wallArt: true, effects: { fun: 20, social: 12 }, color: '#ff85b3', tapSound: 'pop', tapQuip: 'Instant party atmosphere with pastel pennants!' },
+  { kind: 'wallMona',        cat: 'wallart', name: 'Mona Lisa',       emoji: '🖼️', customArt: true, wallArt: true, effects: { fun: 22 }, color: '#e6b85c', tapSound: 'cozyChord', tapQuip: 'Borrowed straight from Le Louvre — her eyes follow you!' },
+  { kind: 'posterSpace',     cat: 'wallart', name: 'Galaxy Poster',   emoji: '🚀', customArt: true, wallArt: true, effects: { fun: 20 }, color: '#6366f1', tapSound: 'sparkle', tapQuip: 'Blast off! Glow-in-the-dark Saturn & rocket poster!' },
+  { kind: 'posterBotanical', cat: 'wallart', name: 'Botanical Art',   emoji: '🌿', customArt: true, wallArt: true, effects: { energy: 10, fun: 14 }, color: '#52b872', tapSound: 'pop', tapQuip: 'Aesthetic vintage pressed-fern wall print!' },
+  { kind: 'posterCatBand',   cat: 'wallart', name: 'Cat Band Art',    emoji: '🎸', customArt: true, wallArt: true, effects: { fun: 24 }, color: '#ff6b8b', tapSound: 'cozyChord', tapQuip: 'MOCHI & THE MEOWS — World Tour Live Poster!' },
+  { kind: 'stickerBomb',     cat: 'wallart', name: 'Sticker Bomb',    emoji: '🦋', customArt: true, wallArt: true, effects: { fun: 24 }, color: '#c78cff', tapSound: 'pop', tapQuip: 'Slap! Butterfly, heart, lightning & smiley wall decals!' },
+
+  // --- Switchable Room Decor (Toca Home Designer Library!) ---
   { kind: 'audreyPlant',cat: 'decor', name: 'Venus Flytrap',emoji: '🪴', customArt: true,  toggleable: true,  effects: { fun: 26 },             color: '#4cd97b' },
   { kind: 'hammock',    cat: 'decor', name: 'Hammock',      emoji: '🏖️', customArt: true,  toggleable: false, effects: { energy: 24, fun: 18 }, color: '#ff9a76' },
   { kind: 'pool',       cat: 'decor', name: 'Swim Pool',    emoji: '🏊', customArt: true,  toggleable: true,  effects: { fun: 34, hygiene: 18 }, color: '#64d8f0' },

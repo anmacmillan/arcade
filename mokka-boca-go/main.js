@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, PROP_BY_KIND, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=25';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=25';
+} from './world.js?v=26';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=26';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -14,20 +14,20 @@ import {
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   snapPropToSurface, useToolOnTarget, useHeldTool, triggerCauldronStir,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=25';
+} from './sim.js?v=26';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=25';
-import { loadRoomAssets } from './assets.js?v=25';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=25';
+} from './renderer.js?v=26';
+import { loadRoomAssets } from './assets.js?v=26';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=26';
 import {
   CLIENT_ID, PLAYER_PRESETS, ARCHIPELAGO_ISLANDS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=25';
-import { sound } from './audio.js?v=25';
+} from './cloud.js?v=26';
+import { sound } from './audio.js?v=26';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -170,7 +170,7 @@ const MAX_ZOOM = 4.2; // Supports true full-screen single-room zoom!
 const camera = { cx: WORLD_W / 2, cy: 500, zoom: 1.0 };
 const camTarget = { cx: WORLD_W / 2, cy: 500, zoom: 1.0 };
 let activeRoomView = 'town';
-let activeAssetCat = 'decor';
+let activeAssetCat = 'furniture';
 let viewport = computeCameraTransform(viewW, viewH, camera);
 
 let lastTickerSeq = -1;
@@ -486,7 +486,10 @@ canvas.addEventListener('pointerdown', (e) => {
       if (p.heldBy) continue;
       if (p.storedIn === 'fridge' && !state.worldFlags.fridgeOpen) continue;
       if (p.storedIn === 'wardrobe' && !state.worldFlags.wardrobeOpen) continue;
-      if (Math.hypot(pt.x - p.x, pt.y - (p.y - 12)) < propHitR) {
+      const pDef = PROP_BY_KIND[p.kind];
+      const hitCy = pDef?.wallArt ? p.y : (pDef?.isFurniture ? p.y - 36 : p.y - 12);
+      const hitLim = pDef?.wallArt ? Math.max(propHitR, 52) : (pDef?.isFurniture ? Math.max(propHitR, 48) : propHitR);
+      if (Math.hypot(pt.x - p.x, pt.y - hitCy) < hitLim) {
         drag = { pointerId: e.pointerId, type: 'prop', id: p.id, startX: pt.x, startY: pt.y, startSx: sx, startSy: sy, screenX: sx, screenY: sy, moved: false, offsetX: p.x - pt.x, offsetY: p.y - pt.y };
         return;
       }
@@ -668,17 +671,45 @@ function endPointer(e) {
     const p = state.props.find(x => x.id === d.id);
     if (!p) return;
     if (!d.moved) {
-      // Clean tap on a switchable decor item (Arc Lamp, Lava Lamp, Aquarium, Disco, Fairy Jar, Pumpkin)!
+      // Tap on a custom Spray Graffiti Tag -> open the Spray-Can Wall Tag Editor!
+      if (PROP_BY_KIND[p.kind]?.editableTag) {
+        openGraffitiModal(p);
+        return;
+      }
+      // Clean tap on a switchable decor / neon / furniture item!
       if (togglePropByTap(state, p)) markDirtyAndScheduleSave();
       return;
     }
     p.isDragged = false;
+    const pDef = PROP_BY_KIND[p.kind];
     const vCfg = getVenueConfig(state.venueType);
     const hasBasement = !!vCfg.hasBasement;
     p.floor = vCfg.layout === 'openPark' ? 0 : getFloorForY(p.y, hasBasement);
     p.x = clampXForFloor(p.x, p.floor, getBuildingAt(p.x), vCfg.layout || 'standard');
-    // Save exact 2.5D floor depth OR snap cleanly onto ANY wall shelf / tabletop in ANY room!
     const fy = getFloorY(p.floor);
+    // Wall Art, Graffiti, Neon Signs & Posters stick cleanly ANYWHERE on the room wall!
+    if (pDef?.wallArt) {
+      p.y = Math.max(fy - 236, Math.min(fy - 52, Math.round(p.y)));
+      p.pinnedY = p.y;
+      p.depthY = null;
+      p.vy = 0;
+      sound.pop();
+      spawnParticle(state, p.x, p.y, 'sparkle', p.customColor === 'rainbow' ? '#ffd166' : (p.customColor || pDef.color));
+      markDirtyAndScheduleSave();
+      return;
+    }
+    // Placeable Studio Furniture settles cleanly right on the room floor (never stuck on narrow shelves or given to hands!)
+    if (pDef?.isFurniture) {
+      p.y = Math.max(fy - 34, Math.min(fy + 6, Math.round(p.y)));
+      p.pinnedY = null;
+      p.depthY = p.y;
+      p.vy = 0;
+      sound.drop();
+      spawnParticle(state, p.x, p.y - 18, 'sparkle', pDef.color);
+      markDirtyAndScheduleSave();
+      return;
+    }
+    // Save exact 2.5D floor depth OR snap cleanly onto ANY wall shelf / tabletop in ANY room!
     p.depthY = (p.y >= fy - 54 && p.y <= fy + 10) ? Math.round(p.y) : null;
     if (dropPropOnStation(state, p)) {
       markDirtyAndScheduleSave();
@@ -1121,7 +1152,15 @@ btnToggleLights.addEventListener('click', () => {
   markDirtyAndScheduleSave();
 });
 
-// --- 4-Tab Home Designer Asset Library ---
+// --- 6-Tab Home Designer Asset Library (Furniture, Wall Graffiti, Decor, Food, Toys, Paint!) ---
+const LIBRARY_HINTS = {
+  furniture: 'Tap to add real studio furniture to the room — drag anywhere along the floor to redesign!',
+  wallart:   'Tap to hang graffiti, neon signs & posters on the wall — drag anywhere on the wall; tap Spray Tag to write your own!',
+  decor:     'Tap to place decor — tap placed lamps, lava lamps, tanks & disco balls to switch ON/OFF!',
+  food:      'Tap to drop snacks — drag onto friends to feed, or onto the Stove / Cauldron!',
+  toys:      'Tap to drop toys & magic items — drop ANY item into the Haunted Cauldron to brew spells!',
+};
+
 document.querySelectorAll('.drawer-tab').forEach(tab => {
   tab.addEventListener('click', () => {
     sound.pop();
@@ -1132,9 +1171,7 @@ document.querySelectorAll('.drawer-tab').forEach(tab => {
     } else {
       tabItems.classList.remove('hidden'); tabDecor.classList.add('hidden');
       activeAssetCat = which === 'decorItems' ? 'decor' : which;
-      libraryHint.textContent = activeAssetCat === 'decor'
-        ? 'Tap to place decor — tap placed lamps, lava lamps, tanks & disco balls to switch ON/OFF!'
-        : (activeAssetCat === 'food' ? 'Tap to drop snacks — drag onto friends to feed, or onto the Stove / Cauldron!' : 'Tap to drop toys & magic items — drop ANY item into the Haunted Cauldron to brew spells!');
+      libraryHint.textContent = LIBRARY_HINTS[activeAssetCat] || LIBRARY_HINTS.decor;
       renderToybox();
     }
   });
@@ -1142,6 +1179,7 @@ document.querySelectorAll('.drawer-tab').forEach(tab => {
 
 function renderToybox() {
   toyGrid.innerHTML = '';
+  libraryHint.textContent = LIBRARY_HINTS[activeAssetCat] || LIBRARY_HINTS.decor;
   const items = PROP_CATALOG.filter(i => i.cat === activeAssetCat);
   for (const item of items) {
     const btn = document.createElement('button');
@@ -1149,19 +1187,97 @@ function renderToybox() {
     btn.innerHTML = `<span class="em">${item.emoji}</span><span>${item.name}</span>`;
     btn.addEventListener('click', () => {
       sound.ensure(); sound.pop();
-      if (state.props.length >= 48) state.props.shift();
-      const hasBasement = !!getVenueConfig(state.venueType).hasBasement;
-      const dropFloor = getFloorForY(camera.cy, hasBasement);
-      const dropX = clampXForFloor(camera.cx + (Math.random() - 0.5) * 90, dropFloor);
-      const p = makeProp(item.kind, dropX, getFloorY(dropFloor) - 56, dropFloor, true);
+      if (state.props.length >= 84) {
+        const dropIdx = state.props.findIndex(x => !PROP_BY_KIND[x.kind]?.wallArt && !PROP_BY_KIND[x.kind]?.isFurniture);
+        state.props.splice(dropIdx >= 0 ? dropIdx : 0, 1);
+      }
+      const vCfg = getVenueConfig(state.venueType);
+      const hasBasement = !!vCfg.hasBasement;
+      const dropFloor = vCfg.layout === 'openPark' ? 0 : getFloorForY(camera.cy, hasBasement);
+      const dropX = clampXForFloor(camera.cx + (Math.random() - 0.5) * 90, dropFloor, null, vCfg.layout || 'standard');
+      const fy = getFloorY(dropFloor);
+      let dropY = fy - 56;
+      let extra = null;
+      if (item.wallArt) {
+        dropY = fy - 148 + Math.round((Math.random() - 0.5) * 34);
+        if (item.editableTag) {
+          const who = (playerProfile?.name || 'MOKKA').toUpperCase();
+          extra = { customText: `${who} ★`, customColor: who === 'MANON' ? '#c084fc' : (who === 'MARGOT' ? '#ff5e9c' : '#38bdf8') };
+        }
+      } else if (item.isFurniture) {
+        dropY = fy - 4;
+      }
+      const p = makeProp(item.kind, dropX, dropY, dropFloor, true, extra);
+      if (item.isFurniture) p.depthY = dropY;
       state.props.push(p);
       spawnParticle(state, p.x, p.y, 'sparkle', item.color);
-      postTicker(state, item.emoji, `Placed ${item.name} in the room!`);
+      postTicker(state, item.emoji, item.wallArt
+        ? (item.editableTag ? `Sprayed "${p.customText}" on the wall — tap it to customise!` : `Hung ${item.name} on the wall — drag anywhere!`)
+        : `Placed ${item.name} in the room!`);
       markDirtyAndScheduleSave();
     });
     toyGrid.appendChild(btn);
   }
 }
+
+// --- Custom Spray-Can Wall Graffiti Editor Modal ---
+const graffitiModal = document.getElementById('graffitiModal');
+const graffitiTextInput = document.getElementById('graffitiTextInput');
+const graffitiPresetsEl = document.getElementById('graffitiPresets');
+const btnCloseGraffiti = document.getElementById('btnCloseGraffiti');
+const btnSaveGraffiti = document.getElementById('btnSaveGraffiti');
+const btnDeleteGraffiti = document.getElementById('btnDeleteGraffiti');
+let editingGraffitiPropId = null;
+let selectedGraffitiColor = '#ff5e9c';
+
+function openGraffitiModal(prop) {
+  editingGraffitiPropId = prop.id;
+  selectedGraffitiColor = prop.customColor || '#ff5e9c';
+  graffitiTextInput.value = prop.customText || 'MOKKA ★';
+  document.querySelectorAll('#graffitiColors .chalk-dot').forEach(d => d.classList.toggle('active', d.dataset.col === selectedGraffitiColor));
+  graffitiPresetsEl.innerHTML = '';
+  ['MANON ★', 'MARGOT ♡', 'MOKKA GO!', 'ART ZONE', 'CAT CLUB', 'KEEP OUT!', 'BESTIES!', 'DREAM BIG'].forEach(tag => {
+    const b = document.createElement('button');
+    b.className = 'mini-btn';
+    b.textContent = tag;
+    b.onclick = () => { sound.pop(); graffitiTextInput.value = tag; };
+    graffitiPresetsEl.appendChild(b);
+  });
+  graffitiModal.classList.remove('hidden');
+  setTimeout(() => graffitiTextInput.focus(), 40);
+}
+
+document.querySelectorAll('#graffitiColors .chalk-dot').forEach(dot => {
+  dot.addEventListener('click', () => {
+    sound.pop();
+    selectedGraffitiColor = dot.dataset.col;
+    document.querySelectorAll('#graffitiColors .chalk-dot').forEach(d => d.classList.toggle('active', d === dot));
+  });
+});
+btnCloseGraffiti?.addEventListener('click', () => graffitiModal.classList.add('hidden'));
+graffitiModal?.addEventListener('click', (e) => { if (e.target === graffitiModal) graffitiModal.classList.add('hidden'); });
+btnSaveGraffiti?.addEventListener('click', () => {
+  const p = state.props.find(x => x.id === editingGraffitiPropId);
+  if (p) {
+    p.customText = (graffitiTextInput.value.trim() || 'MOKKA ★').slice(0, 18);
+    p.customColor = selectedGraffitiColor;
+    sound.sparkle();
+    for (let i = 0; i < 10; i++) spawnParticle(state, p.x + (Math.random() - 0.5) * 70, p.y + (Math.random() - 0.5) * 24, 'sparkle', selectedGraffitiColor === 'rainbow' ? '#ffd166' : selectedGraffitiColor);
+    postTicker(state, '🎨', `PSSSSSH! Sprayed "${p.customText}" right on the wall!`);
+    markDirtyAndScheduleSave();
+  }
+  graffitiModal.classList.add('hidden');
+});
+btnDeleteGraffiti?.addEventListener('click', () => {
+  const idx = state.props.findIndex(x => x.id === editingGraffitiPropId);
+  if (idx >= 0) {
+    state.props.splice(idx, 1);
+    sound.pop();
+    postTicker(state, '🧽', 'Cleaned the spray tag off the wall!');
+    markDirtyAndScheduleSave();
+  }
+  graffitiModal.classList.add('hidden');
+});
 
 function renderDecorPanel() {
   decorPanel.innerHTML = '';

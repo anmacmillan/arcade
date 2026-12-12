@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=25">
+<link rel="stylesheet" href="style.css?v=26">
 </head>
 <body>
 <div id="app">
@@ -129,10 +129,12 @@
   <aside class="drawer hidden" id="toyboxDrawer" aria-label="Home Designer Asset Library">
     <div class="drawer-head">
       <div class="drawer-tabs">
-        <button class="drawer-tab active" data-dtab="decorItems">🛋️ Decor</button>
+        <button class="drawer-tab active" data-dtab="furniture">🪑 Furniture</button>
+        <button class="drawer-tab" data-dtab="wallart">🎨 Graffiti</button>
+        <button class="drawer-tab" data-dtab="decorItems">✨ Decor</button>
         <button class="drawer-tab" data-dtab="food">🥐 Food</button>
         <button class="drawer-tab" data-dtab="toys">🧸 Toys</button>
-        <button class="drawer-tab" data-dtab="paint">🎨 Paint</button>
+        <button class="drawer-tab" data-dtab="paint">🖌️ Paint</button>
       </div>
       <div class="drawer-head-right">
         <button class="mini-btn" id="btnToggleLights" title="Switch room ceiling lights on/off">💡 Lights</button>
@@ -322,6 +324,35 @@
     </div>
   </div>
 
-<script type="module" src="main.js?v=25"></script>
+  <!-- Custom Spray-Can Wall Graffiti Editor Modal -->
+  <div class="modal-backdrop hidden" id="graffitiModal" role="dialog" aria-modal="true" aria-label="Custom Wall Graffiti">
+    <div class="modal-card worlds-card">
+      <div class="modal-head">
+        <strong>🎨 Spray Your Own Wall Graffiti!</strong>
+        <button class="mini-btn close-btn" id="btnCloseGraffiti">✕</button>
+      </div>
+      <div class="ctrl-row" style="margin-bottom:8px;">
+        <label>Wall Tag</label>
+        <input type="text" id="graffitiTextInput" maxlength="18" placeholder="e.g. MANON ★ or MARGOT ♡">
+      </div>
+      <div id="graffitiPresets" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;"></div>
+      <div class="chalk-toolbar">
+        <div class="chalk-colors" id="graffitiColors">
+          <button class="chalk-dot active" data-col="#ff5e9c" style="background:#ff5e9c;" title="Hot Pink Spray"></button>
+          <button class="chalk-dot" data-col="#38bdf8" style="background:#38bdf8;" title="Electric Cyan Spray"></button>
+          <button class="chalk-dot" data-col="#ffd166" style="background:#ffd166;" title="Gold Spray"></button>
+          <button class="chalk-dot" data-col="#4ade80" style="background:#4ade80;" title="Neon Lime Spray"></button>
+          <button class="chalk-dot" data-col="#c084fc" style="background:#c084fc;" title="Ultraviolet Spray"></button>
+          <button class="chalk-dot" data-col="rainbow" style="background:linear-gradient(135deg,#ff5e9c,#ffd166,#4ade80,#38bdf8,#c084fc);" title="Rainbow Spray"></button>
+        </div>
+        <div class="chalk-btns">
+          <button class="mini-btn" id="btnDeleteGraffiti">🗑️ Remove</button>
+          <button class="pill accent-pink" id="btnSaveGraffiti">✨ Spray Wall!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script type="module" src="main.js?v=26"></script>
 </body>
 </html>

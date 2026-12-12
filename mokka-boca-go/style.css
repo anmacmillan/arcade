@@ -470,7 +470,7 @@ button.pill:active, a.pill:active {
   left: 50%;
   bottom: max(12px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  width: min(96vw, 760px);
+  width: min(96vw, 840px);
   padding: 13px 16px 15px;
   border-radius: 26px;
   background: var(--cream-glass);
@@ -731,16 +731,17 @@ button.pill:active, a.pill:active {
 /* Drawer Tabs & Room Decor Panel */
 .drawer-tabs {
   display: flex;
-  gap: 6px;
+  flex-wrap: wrap;
+  gap: 5px;
 }
 
 .drawer-tab {
-  height: 34px;
-  padding: 0 13px;
+  height: 33px;
+  padding: 0 11px;
   border-radius: 999px;
   border: 2px solid rgba(42, 36, 56, 0.08);
   background: #fff;
-  font: 600 13.5px/1 "Fredoka", sans-serif;
+  font: 600 13px/1 "Fredoka", sans-serif;
   color: var(--muted);
   cursor: pointer;
 }

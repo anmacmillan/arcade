@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=25';
-import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=25';
-import { sound } from './audio.js?v=25';
+} from './world.js?v=26';
+import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=26';
+import { sound } from './audio.js?v=26';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -398,18 +398,20 @@ export function makePet(opts = {}) {
 
 export const makeCat = makePet;
 
-export function makeProp(kind, x, y, floor = null, isOn = true) {
+export function makeProp(kind, x, y, floor = null, isOn = true, extra = null) {
   const def = PROP_BY_KIND[kind] || PROP_BY_KIND.cupcake;
   const f = floor ?? getFloorForY(y);
   const fy = getFloorY(f);
-  // Props created up on shelves or tables automatically stay perched there until dragged!
-  const pinnedY = (y <= fy - 58) ? Math.round(y) : null;
+  // Wall Art / Graffiti stays pinned right on the wall; items placed on shelves/tables stay perched there!
+  const pinnedY = def.wallArt ? Math.round(y) : ((y <= fy - 58 && !def.isFurniture) ? Math.round(y) : null);
   return {
     id: `prop_${Date.now()}_${nextUid++}`,
     kind: def.kind,
     x, y, floor: f,
     isOn: isOn !== false,
     pinnedY,
+    customText: extra?.customText || null,
+    customColor: extra?.customColor || null,
     vx: 0, vy: 0,
     bob: Math.random() * Math.PI * 2,
     heldBy: null,
@@ -463,9 +465,12 @@ export function serializeWorld(state) {
       },
       friendships: { ...(c.friendships || {}) },
     })),
-    props: state.props.slice(0, 110).map(p => ({
-      kind: p.kind, x: Math.round(p.x), y: Math.round(p.y), floor: p.floor, isOn: p.isOn !== false, pinnedY: p.pinnedY ?? null,
-    })),
+    props: state.props.slice(0, 110).map(p => {
+      const o = { kind: p.kind, x: Math.round(p.x), y: Math.round(p.y), floor: p.floor, isOn: p.isOn !== false, pinnedY: p.pinnedY ?? null };
+      if (p.customText) o.customText = p.customText;
+      if (p.customColor) o.customColor = p.customColor;
+      return o;
+    }),
   };
 }
 
@@ -545,27 +550,33 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
       const cx = clampXForFloor(sp.x, f, null, layout);
       const cy = Math.min(getFloorY(f) + 6, sp.y);
       const rm = vCfg.rooms.find(r => r.floor === f && cx >= r.x1 && cx <= r.x2);
-      if (rm?.id === 'sk_slope') continue; // Never leave stray loose props floating on top of the St. Anton ski piste!
-      if (rm?.id === 'terrace') continue;
-      if ((venueType === 'haunted' || venueType === 'dracula') && gothicBan.has(sp.kind)) continue;
-      if (venueType === 'church' && churchBan.has(sp.kind)) continue;
-      const rk = `${rm?.id || f}_${sp.kind}`;
-      if ((seenPerRoomKind.get(rk) || 0) >= 1) continue; // Strict max 1 per kind per room!
-      if ((seenPerVenueKind.get(sp.kind) || 0) >= 2) continue; // Strict max 2 per kind per venue!
-      seenPerRoomKind.set(rk, 1);
-      seenPerVenueKind.set(sp.kind, (seenPerVenueKind.get(sp.kind) || 0) + 1);
+      const pDef = PROP_BY_KIND[sp.kind];
+      const isPlayerBuild = !!(pDef?.wallArt || pDef?.isFurniture);
+      if (!isPlayerBuild) {
+        if (rm?.id === 'sk_slope') continue; // Never leave stray loose props floating on top of the St. Anton ski piste!
+        if (rm?.id === 'terrace') continue;
+        if ((venueType === 'haunted' || venueType === 'dracula') && gothicBan.has(sp.kind)) continue;
+        if (venueType === 'church' && churchBan.has(sp.kind)) continue;
+        const rk = `${rm?.id || f}_${sp.kind}`;
+        if ((seenPerRoomKind.get(rk) || 0) >= 1) continue; // Strict max 1 per kind per room!
+        if ((seenPerVenueKind.get(sp.kind) || 0) >= 2) continue; // Strict max 2 per kind per venue!
+        seenPerRoomKind.set(rk, 1);
+        seenPerVenueKind.set(sp.kind, (seenPerVenueKind.get(sp.kind) || 0) + 1);
+      }
       const finalY = rm?.id === 'sk_slope'
         ? Math.round(getFloorY(0) - 18 - Math.max(0, Math.min(1, (cx - rm.x1) / Math.max(1, rm.x2 - rm.x1))) * 180)
         : cy;
-      cleanedSaved.push([sp.kind, cx, finalY, f, sp.isOn, sp.pinnedY]);
+      cleanedSaved.push([sp.kind, cx, finalY, f, sp.isOn, sp.pinnedY, sp.customText || null, sp.customColor || null]);
     }
     const toppedUp = buildEnrichedPropsForVenue(venueType, cleanedSaved.map(r => r.slice(0, 4)));
     base.props = toppedUp.map((t, idx) => {
       const isOn = idx < cleanedSaved.length ? cleanedSaved[idx][4] : true;
       const savedPinned = idx < cleanedSaved.length ? cleanedSaved[idx][5] : undefined;
-      const p = makeProp(t[0], t[1], t[2], t[3], isOn);
+      const customText = idx < cleanedSaved.length ? cleanedSaved[idx][6] : null;
+      const customColor = idx < cleanedSaved.length ? cleanedSaved[idx][7] : null;
+      const p = makeProp(t[0], t[1], t[2], t[3], isOn, { customText, customColor });
       if (typeof savedPinned === 'number') p.pinnedY = savedPinned;
-      else if (t[2] >= getFloorY(t[3]) - 54) p.depthY = t[2];
+      else if (t[2] >= getFloorY(t[3]) - 54 && !PROP_BY_KIND[t[0]]?.wallArt) p.depthY = t[2];
       return p;
     });
   }
@@ -1420,8 +1431,8 @@ export function togglePropByTap(state, prop) {
     postTicker(state, def.emoji, `${def.name} switched ${prop.isOn ? 'ON ✨' : 'OFF'}.`);
     return true;
   }
-  // Every room curiosity is joyfully interactive when tapped!
-  prop.vy = -115;
+  // Every room curiosity is joyfully interactive when tapped! (Wall Art & Furniture sparkle in place without bouncing off walls/floors!)
+  if (!def.wallArt && !def.isFurniture) prop.vy = -115;
   const sfx = def.tapSound || 'pop';
   if (sfx === 'sparkle') sound.sparkle();
   else if (sfx === 'splash') sound.splash();
