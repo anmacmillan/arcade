@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <div id="app">
@@ -75,12 +75,16 @@
   <!-- Camera Zoom & Room Quick-Focus Bar -->
   <nav class="cam-dock" id="camDock" aria-label="Zoom and rooms">
     <div class="cam-zoom-group">
-      <button class="cam-btn" id="btnZoomOut" title="Zoom out">−</button>
-      <button class="cam-btn" id="btnZoomFit" title="Full town view">Fit</button>
+      <button class="cam-btn" id="btnZoomOut" title="Zoom out (or zoom out to Mokka Island)">−</button>
+      <button class="cam-btn" id="btnZoomFit" title="Full view">Fit</button>
       <button class="cam-btn" id="btnZoomIn" title="Zoom in">＋</button>
     </div>
     <div class="cam-rooms" id="camRooms"></div>
   </nav>
+
+  <!-- Street-edge Prev / Next Building Quick-Glide Arrows -->
+  <button class="edge-nav edge-left" id="btnPrevHouse" title="Glide to previous building on Mokka Island">◀</button>
+  <button class="edge-nav edge-right" id="btnNextHouse" title="Glide to next building on Mokka Island">▶</button>
 
   <!-- Selected character Sims Inspector dock -->
   <section class="inspector hidden" id="inspector" aria-label="Selected character">
@@ -140,12 +144,14 @@
         <small id="islandSubtitle">Tap any house to visit, or a plot to build!</small>
       </div>
       <div class="island-top-right">
+        <button class="pill accent-mint" id="btnIslandDecor" title="Place whales, dolphins, forests, balloons & more anywhere on Mokka Island!">🎨 Decorate Island</button>
         <button class="pill accent-pink" id="btnWave" title="Wave to everyone playing on the island!">👋 Wave</button>
         <button class="pill" id="btnIslandSave" title="Save current house now">☁️ Save</button>
         <button class="pill close-island" id="btnCloseIsland">✕ Back to House</button>
       </div>
     </header>
     <canvas id="islandCanvas"></canvas>
+    <div class="island-decor-tray hidden" id="islandDecorTray"></div>
     <div class="island-online-bar" id="islandOnlineBar"></div>
   </div>
 
@@ -169,9 +175,10 @@
         <label>Building Type</label>
         <div class="chip-row" id="plotStyleChips">
           <button class="opt-chip active" data-pstyle="villa">🏡 Villa</button>
+          <button class="opt-chip" data-pstyle="loft">🎄 Holiday Loft</button>
           <button class="opt-chip" data-pstyle="school">🏫 School</button>
           <button class="opt-chip" data-pstyle="hospital">🏥 Hospital</button>
-          <button class="opt-chip" data-pstyle="park">🎡 Theme Park</button>
+          <button class="opt-chip" data-pstyle="park">🎢 Theme Park</button>
           <button class="opt-chip" data-pstyle="haunted">👻 Haunted</button>
         </div>
       </div>
@@ -228,6 +235,6 @@
   </div>
 </div>
 
-<script type="module" src="main.js?v=10"></script>
+<script type="module" src="main.js?v=11"></script>
 </body>
 </html>

@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette
-} from './world.js?v=10';
-import { getVenueConfig } from './venues.js?v=10';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=10';
+} from './world.js?v=11';
+import { getVenueConfig } from './venues.js?v=11';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=11';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -89,9 +89,15 @@ export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo =
   ctx.scale(vp.scale, vp.scale);
 
   drawGroundAndStreet(ctx, sky, venue);
-  drawCourtyardBackdrop(ctx, state, venue, sky, nowSec);
-  drawMainBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId);
-  drawWingStructure(ctx, state, venue, sky, nowSec, activeRoomId);
+  if (venue.layout === 'openPark') {
+    drawOpenThemeParkBackdrop(ctx, state, venue, sky, nowSec);
+  } else if (venue.layout === 'loft') {
+    drawLoftBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId);
+  } else {
+    drawCourtyardBackdrop(ctx, state, venue, sky, nowSec);
+    drawMainBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId);
+    drawWingStructure(ctx, state, venue, sky, nowSec, activeRoomId);
+  }
 
   // Interactive Stations
   for (const st of venue.stations) {
@@ -473,6 +479,210 @@ function drawStorybookWindow(ctx, x, y, w, h, sky, closed, curtainColor) {
   const cw = closed ? w / 2 - 1 : 16;
   roundRect(ctx, x - w / 2 - 3, y - 2, cw, h + 6, 7); ctx.fill(); ctx.stroke();
   roundRect(ctx, x + w / 2 - cw + 3, y - 2, cw, h + 6, 7); ctx.fill(); ctx.stroke();
+  ctx.restore();
+}
+
+// =========================================================================
+// TRUE OPEN-AIR OUTDOOR THEME PARK (ROLLERCOASTER, MIDWAY, CANOPY & SKY!)
+// =========================================================================
+function getCoasterPoint(t) {
+  // Smooth continuous path from x=210 to x=1810 with a thrilling 360° loop around x=1120!
+  const u = ((t % 1) + 1) % 1;
+  if (u < 0.42) {
+    // Climb & wave drop from left (210) to loop entry (1120)
+    const p = u / 0.42;
+    const x = 210 + p * 910;
+    const y = 460 - Math.sin(p * Math.PI * 1.5) * 140 - p * 40;
+    return { x, y, rot: -Math.cos(p * Math.PI * 1.5) * 0.35 };
+  } else if (u < 0.66) {
+    // Full 360° vertical rollercoaster loop centred at (1120, 322), radius 96!
+    const p = (u - 0.42) / 0.24;
+    const a = Math.PI * 0.5 - p * Math.PI * 2;
+    const x = 1120 + Math.cos(a) * 96;
+    const y = 322 + Math.sin(a) * 96;
+    return { x, y, rot: a - Math.PI * 0.5 };
+  } else {
+    // Sweeping camelback hills to right (1810) and smooth turnaround
+    const p = (u - 0.66) / 0.34;
+    if (p < 0.78) {
+      const q = p / 0.78;
+      const x = 1120 + q * 690;
+      const y = 418 - Math.sin(q * Math.PI * 2) * 86;
+      return { x, y, rot: -Math.cos(q * Math.PI * 2) * 0.32 };
+    } else {
+      // Gentle return swoop along lower rear track back to left
+      const q = (p - 0.78) / 0.22;
+      const x = 1810 - q * 1600;
+      const y = 468 + Math.sin(q * Math.PI) * 32;
+      return { x, y, rot: 0 };
+    }
+  }
+}
+
+function drawOpenThemeParkBackdrop(ctx, state, venue, sky, nowSec) {
+  ctx.save();
+  // 1. Sunlit Theme Park cobblestone & pastel plaza ground
+  ctx.fillStyle = sky.star > 0.5 ? '#4c576e' : '#f7ead6';
+  roundRect(ctx, 46, FLOOR_0_Y - 12, WORLD_W - 92, 42, 16); ctx.fill();
+
+  // 2. GIANT LOOPING RAINBOW ROLLERCOASTER IN THE SKY!
+  ctx.save();
+  // Support pillars
+  ctx.strokeStyle = 'rgba(138, 122, 165, 0.52)';
+  ctx.lineWidth = 6;
+  for (let i = 0; i < 16; i++) {
+    const pt = getCoasterPoint(i / 22);
+    ctx.beginPath(); ctx.moveTo(pt.x, pt.y + 4); ctx.lineTo(pt.x, FLOOR_0_Y - 6); ctx.stroke();
+  }
+  // Pastel track spine
+  ctx.strokeStyle = '#ff7eb6'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+  ctx.beginPath();
+  for (let i = 0; i <= 140; i++) {
+    const pt = getCoasterPoint((i / 140) * 0.92);
+    if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = '#fff5d6'; ctx.lineWidth = 3.5;
+  ctx.stroke();
+
+  // Animated 3-car pastel Rollercoaster Train zooming through the loop!!
+  const spd = state.worldFlags.coasterTurbo ? 0.17 : 0.095;
+  const baseT = (nowSec * spd) % 1;
+  const carCols = ['#ffd166', '#7ce2c3', '#ff85b3'];
+  for (let c = 2; c >= 0; c--) {
+    const pt = getCoasterPoint(baseT - c * 0.022);
+    ctx.save();
+    ctx.translate(pt.x, pt.y - 6);
+    ctx.rotate(pt.rot);
+    ctx.fillStyle = carCols[c]; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    roundRect(ctx, -18, -14, 36, 18, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#4a3d52';
+    ctx.beginPath(); ctx.arc(-10, 5, 4.5, 0, Math.PI * 2); ctx.arc(10, 5, 4.5, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // 3. Festive Welcome Arch at Left Entry!
+  ctx.save();
+  ctx.strokeStyle = '#ff7eb6'; ctx.lineWidth = 10;
+  ctx.beginPath(); ctx.arc(290, FLOOR_0_Y - 120, 150, Math.PI, 0); ctx.stroke();
+  ctx.fillStyle = '#423044';
+  roundRect(ctx, 146, FLOOR_0_Y - 294, 288, 42, 16); ctx.fill();
+  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.fillStyle = '#fff6d6'; ctx.font = '700 18px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('🎢 MOKKA LAND PARK 🎡', 290, FLOOR_0_Y - 273);
+  ctx.restore();
+
+  // 4. Open Striped Fairground Arcade Pavilion Canopy over Claw & Arcade (x=1180..1470)!
+  ctx.save();
+  ctx.fillStyle = '#d4a373'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+  roundRect(ctx, 1188, FLOOR_0_Y - 196, 12, 198, 4); ctx.fill(); ctx.stroke();
+  roundRect(ctx, 1456, FLOOR_0_Y - 196, 12, 198, 4); ctx.fill(); ctx.stroke();
+  const aw = 296 / 8;
+  for (let i = 0; i < 8; i++) {
+    const ax = 1178 + i * aw;
+    ctx.fillStyle = i % 2 === 0 ? '#9b82e3' : '#fff8ec';
+    ctx.beginPath(); ctx.moveTo(ax, FLOOR_0_Y - 210); ctx.lineTo(ax + aw, FLOOR_0_Y - 210);
+    ctx.lineTo(ax + aw, FLOOR_0_Y - 178); ctx.arc(ax + aw / 2, FLOOR_0_Y - 178, aw / 2, 0, Math.PI);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+
+  // 5. Overhead Carnival Fairy Lights & Pennant Bunting across the whole park!
+  ctx.strokeStyle = 'rgba(122, 89, 72, 0.45)'; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(120, FLOOR_0_Y - 230); ctx.quadraticCurveTo(640, FLOOR_0_Y - 170, 1180, FLOOR_0_Y - 212);
+  ctx.moveTo(1470, FLOOR_0_Y - 212); ctx.quadraticCurveTo(1710, FLOOR_0_Y - 176, 1930, FLOOR_0_Y - 224);
+  ctx.stroke();
+  const cols = ['#ff7eb6', '#ffd166', '#7ce2c3', '#6ec6ff', '#c78cff'];
+  for (let i = 0; i < 16; i++) {
+    const bx = 180 + i * 112;
+    const by = FLOOR_0_Y - 208 + Math.sin(i * 0.8) * 14;
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.beginPath(); ctx.moveTo(bx - 10, by); ctx.lineTo(bx + 10, by); ctx.lineTo(bx, by + 18); ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+}
+
+// =========================================================================
+// WIDE OPEN-PLAN 2-STOREY HOLIDAY GLASS LOFT (MANON'S LOFT!)
+// =========================================================================
+function drawLoftBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId = 'town') {
+  const roofTheme = ROOF_THEME_BY_ID[state.worldFlags.roofTheme] || ROOF_THEME_BY_ID.lavender;
+  const LR = venue.loftRight || 1680;
+
+  // Garden deck fence on right
+  ctx.save();
+  ctx.fillStyle = '#fffaf2'; ctx.strokeStyle = 'rgba(122, 89, 72, 0.45)'; ctx.lineWidth = 1.4;
+  ctx.fillRect(LR, FLOOR_0_Y - 54, CAFE_RIGHT - LR, 8);
+  for (let x = LR + 14; x < CAFE_RIGHT - 10; x += 26) {
+    roundRect(ctx, x, FLOOR_0_Y - 68, 14, 72, 4); ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+
+  // Ambient drop shadow & 3D oblique side cheek
+  ctx.fillStyle = 'rgba(42, 28, 22, 0.22)';
+  roundRect(ctx, VILLA_LEFT - 26, FLOOR_0_Y + 8, LR - VILLA_LEFT + 52, 22, 11); ctx.fill();
+  ctx.fillStyle = '#e7d5be'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(VILLA_LEFT - 14, FLOOR_1_TOP - 4); ctx.lineTo(VILLA_LEFT - 34, FLOOR_1_TOP + 10);
+  ctx.lineTo(VILLA_LEFT - 34, FLOOR_0_Y + 12);  ctx.lineTo(VILLA_LEFT - 14, FLOOR_0_Y + 18);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  // Wide Modern Loft Shell
+  ctx.fillStyle = '#fff9f0';
+  roundRect(ctx, VILLA_LEFT - 14, FLOOR_1_TOP - 6, LR - VILLA_LEFT + 28, FLOOR_0_Y - FLOOR_1_TOP + 26, 16);
+  ctx.fill();
+
+  for (const room of venue.rooms) {
+    if (room.building === 'villa') drawRoomBackdrop(ctx, room, state, sky, nowSec, activeRoomId);
+  }
+
+  // Floor slab + Upstairs room dividers ONLY (downstairs Great Room stays wide open!)
+  ctx.fillStyle = '#ead9c2';
+  ctx.fillRect(VILLA_LEFT - 12, FLOOR_1_Y + 4, 536 - VILLA_LEFT + 12, 20);
+  ctx.fillRect(642, FLOOR_1_Y + 4, LR - 642 + 12, 20);
+  ctx.fillRect(531, FLOOR_1_TOP, 8, FLOOR_1_Y - FLOOR_1_TOP + 18);
+  ctx.fillRect(637, FLOOR_1_TOP, 8, FLOOR_1_Y - FLOOR_1_TOP + 18);
+  ctx.fillRect(1176, FLOOR_1_TOP, 8, FLOOR_0_Y - FLOOR_1_TOP + 14);
+
+  drawStaircase(ctx, VILLA_STAIR_BOT_X, FLOOR_0_Y, VILLA_STAIR_TOP_X, FLOOR_1_Y);
+
+  ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
+  roundRect(ctx, VILLA_LEFT - 14, FLOOR_1_TOP - 6, LR - VILLA_LEFT + 28, FLOOR_0_Y - FLOOR_1_TOP + 26, 16);
+  ctx.stroke();
+
+  // Chic Stepped Asymmetric Scandinavian Mansard Roof + Glass Atrium Skylight!
+  ctx.save();
+  const rGrad = ctx.createLinearGradient(0, ROOF_PEAK_Y + 10, 0, ROOF_EAVE_Y + 6);
+  rGrad.addColorStop(0, roofTheme.main); rGrad.addColorStop(1, roofTheme.shade);
+  ctx.fillStyle = rGrad; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+  ctx.beginPath();
+  ctx.moveTo(VILLA_LEFT - 36, ROOF_EAVE_Y + 4);
+  ctx.lineTo(VILLA_LEFT + 54, ROOF_PEAK_Y + 28);
+  ctx.lineTo(1140, ROOF_PEAK_Y + 28);
+  ctx.lineTo(1180, ROOF_EAVE_Y + 4);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+
+  // Glowing Glass Conservatory Skylight Dome over the right Glass Spa wing!
+  const glass = ctx.createLinearGradient(1180, ROOF_PEAK_Y + 42, 1180, ROOF_EAVE_Y);
+  glass.addColorStop(0, 'rgba(215, 246, 255, 0.88)'); glass.addColorStop(1, 'rgba(170, 224, 245, 0.72)');
+  ctx.fillStyle = glass; ctx.strokeStyle = '#7a5948'; ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(1180, ROOF_EAVE_Y + 2);
+  ctx.quadraticCurveTo(1430, ROOF_PEAK_Y + 16, LR + 26, ROOF_EAVE_Y + 2);
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  // Skylight mullions
+  for (let gx = 1260; gx <= 1600; gx += 85) {
+    ctx.beginPath(); ctx.moveTo(gx, ROOF_EAVE_Y + 2); ctx.lineTo(gx, ROOF_PEAK_Y + 68); ctx.stroke();
+  }
+
+  // Warm Holiday Loft sign plaque!
+  ctx.fillStyle = '#423044';
+  roundRect(ctx, 480, ROOF_PEAK_Y + 44, 300, 38, 14); ctx.fill();
+  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.4; ctx.stroke();
+  ctx.fillStyle = '#fff8df'; ctx.font = '700 16px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('✨ MANON’S HOLIDAY LOFT 🎄', 630, ROOF_PEAK_Y + 63);
   ctx.restore();
 }
 
@@ -1329,6 +1539,75 @@ function drawStation3D(ctx, st, state, nowSec) {
       drawBox3D(ctx, x - 34, y - 2, 68, 48, 18, '#ff85b3', '#b392ff', '#8764d9', 8);
       ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🎆 🚀', x, y - 58);
       break;
+    case 'ticketBooth': {
+      const tbImg = getSpriteImage('furn_ticket_booth');
+      drawSoftShadow(ctx, x, y + 4, 68, 12);
+      if (tbImg) drawSpriteAtFeet(ctx, tbImg, x, y + 8, 162);
+      else drawBox3D(ctx, x - 52, y - 2, 104, 120, 20, '#ffd6e8', '#ff9ec4', '#d9789f', 10);
+      break;
+    }
+    case 'icecreamStand': {
+      const icImg = getSpriteImage('furn_icecream_stand');
+      drawSoftShadow(ctx, x, y + 4, 72, 12);
+      if (icImg) drawSpriteAtFeet(ctx, icImg, x, y + 8, 168);
+      else drawBox3D(ctx, x - 56, y - 2, 112, 112, 20, '#b3f0df', '#7ce2c3', '#5ac4a3', 10);
+      break;
+    }
+    case 'parkToilet': {
+      const ptImg = getSpriteImage('furn_park_toilet');
+      drawSoftShadow(ctx, x, y + 4, 66, 11);
+      if (ptImg) drawSpriteAtFeet(ctx, ptImg, x, y + 8, 140);
+      else drawBox3D(ctx, x - 48, y - 2, 96, 106, 20, '#d6f0ff', '#89c8ff', '#5fa4e0', 10);
+      break;
+    }
+    case 'coaster': {
+      // Boarding station arch for the Giant Looping Rollercoaster!
+      drawSoftShadow(ctx, x, y + 4, 62, 10);
+      ctx.fillStyle = '#423044'; roundRect(ctx, x - 58, y - 102, 116, 30, 12); ctx.fill();
+      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.4; ctx.stroke();
+      ctx.fillStyle = '#fff7d6'; ctx.font = '700 13px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🎢 RIDE ENTRY', x, y - 87);
+      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(x - 48, y); ctx.lineTo(x - 48, y - 72); ctx.moveTo(x + 48, y); ctx.lineTo(x + 48, y - 72); ctx.stroke();
+      break;
+    }
+    case 'fireplace': {
+      const fpImg = getSpriteImage('furn_fireplace');
+      drawSoftShadow(ctx, x, y + 4, 68, 11);
+      if (fpImg) {
+        drawSpriteAtFeet(ctx, fpImg, x, y + 8, 158);
+        if (wf.fireplaceOn !== false) {
+          const fg = ctx.createRadialGradient(x, y - 42, 6, x, y - 42, 74);
+          fg.addColorStop(0, `rgba(255, 192, 92, ${0.38 + 0.12 * Math.sin(nowSec * 9)})`);
+          fg.addColorStop(1, 'rgba(255, 160, 60, 0)');
+          ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(x, y - 42, 74, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      break;
+    }
+    case 'xmasTree': {
+      const trImg = getSpriteImage('furn_xmas_tree');
+      drawSoftShadow(ctx, x, y + 4, 58, 11);
+      if (trImg) {
+        drawSpriteAtFeet(ctx, trImg, x, y + 8, 174);
+        if (wf.xmasLightsOn !== false) {
+          const cols = ['#fff2a6', '#ff85b3', '#7ce2c3', '#ffd166'];
+          for (let i = 0; i < 6; i++) {
+            ctx.fillStyle = cols[i % cols.length];
+            ctx.globalAlpha = 0.45 + 0.55 * Math.sin(nowSec * 4.5 + i * 1.4);
+            ctx.beginPath(); ctx.arc(x - 24 + (i % 3) * 24, y - 54 - Math.floor(i / 3) * 44, 4, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+      }
+      break;
+    }
+    case 'presents': {
+      const prImg = getSpriteImage('furn_presents');
+      drawSoftShadow(ctx, x, y + 4, 42, 9);
+      if (prImg) drawSpriteAtFeet(ctx, prImg, x, y + 8, 108);
+      break;
+    }
 
     // --- HAUNTED MANSION & BASEMENT CRYPT STATIONS ---
     case 'cauldron': {
@@ -1576,6 +1855,7 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
   const isBathing  = c.state === 'acting' && st?.id === 'bath';
   const isSwinging = c.state === 'acting' && st?.id === 'swing';
   const isFerris   = c.state === 'acting' && st?.id === 'ferris';
+  const isCoaster  = c.state === 'acting' && st?.id === 'coaster';
   const isDancing  = (c.state === 'acting' && (st?.id === 'radio' || st?.id === 'stageMic' || st?.id === 'skeletonStage'))
     || (c.look?.spriteKey === 'char_skeleton' && (state.worldFlags.skeletonDance || 0) > 0);
   const isSitting  = c.state === 'acting' && (st?.id === 'sofa' || st?.id === 'table' || st?.id === 'bistro' || st?.id === 'lounger' || st?.id === 'toilet');
@@ -1590,6 +1870,10 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
     const spd = state.worldFlags.ferrisFast !== false ? 0.55 : 0.22;
     const a = nowSec * spd;
     drawX = st.x + Math.cos(a) * 92; drawY = st.y - 128 + Math.sin(a) * 92 + 12;
+  } else if (isCoaster) {
+    const spd = state.worldFlags.coasterTurbo ? 0.17 : 0.095;
+    const pt = getCoasterPoint((nowSec * spd) % 1);
+    drawX = pt.x; drawY = pt.y + 8; rot = pt.rot; scaleX = 0.62; scaleY = 0.62;
   } else if (isSitting) { drawY = c.y - 14; }
   else if (isDancing) { drawY = c.y - Math.abs(Math.sin(nowSec * 8.5 + c.animPhase)) * 12; rot = Math.sin(nowSec * 8.5) * 0.12; }
   else if (c.state === 'walking' || c.state === 'stairs') {
@@ -2079,6 +2363,21 @@ function drawProp(ctx, p, nowSec, polterActive = false) {
 
   if (def.customArt) {
     switch (p.kind) {
+      case 'xmasTree': {
+        const tr = getSpriteImage('furn_xmas_tree');
+        if (tr) { drawSpriteAtFeet(ctx, tr, 0, 12, 138); }
+        break;
+      }
+      case 'fireplace': {
+        const fp = getSpriteImage('furn_fireplace');
+        if (fp) { drawSpriteAtFeet(ctx, fp, 0, 12, 126); }
+        break;
+      }
+      case 'presents': {
+        const pr = getSpriteImage('furn_presents');
+        if (pr) { drawSpriteAtFeet(ctx, pr, 0, 12, 86); }
+        break;
+      }
       case 'beanbag':
         ctx.fillStyle = '#c4a8ff'; ctx.beginPath(); ctx.ellipse(0, -10, 26, 17, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         ctx.fillStyle = 'rgba(255,255,255,0.28)'; ctx.beginPath(); ctx.ellipse(-7, -15, 11, 6, -0.3, 0, Math.PI * 2); ctx.fill();

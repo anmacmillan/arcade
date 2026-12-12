@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=10';
-import { getVenueConfig } from './venues.js?v=10';
-import { sound } from './audio.js?v=10';
+} from './world.js?v=11';
+import { getVenueConfig } from './venues.js?v=11';
+import { sound } from './audio.js?v=11';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -223,7 +223,10 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
       poltergeistCooldown: 22,
       skeletonDance: 0,
       chestOpen: false,
-      roofTheme: venueType === 'school' ? 'gold' : (venueType === 'hospital' ? 'sky' : (venueType === 'park' ? 'berry' : (venueType === 'haunted' ? 'lavender' : 'coral'))),
+      fireplaceOn: true,
+      xmasLightsOn: true,
+      coasterTurbo: false,
+      roofTheme: venueType === 'school' ? 'gold' : (venueType === 'hospital' ? 'sky' : (venueType === 'park' ? 'berry' : (venueType === 'haunted' || venueType === 'loft' ? 'lavender' : 'coral'))),
       roomThemes: { bedroom: 'strawberry', bath: 'mint', kitchen: 'butter', living: 'peach', cafe: 'butter' },
       easelStrokes: [
         { x: 0.28, y: 0.68, r: 10, c: '#7ce2c3' },
@@ -384,10 +387,13 @@ export function serializeWorld(state) {
 }
 
 export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTitle = "Margot's House", fallbackVenue = 'villa') {
-  const venueType = snapshot?.venueType || fallbackVenue || 'villa';
+  const slug = snapshot?.worldSlug || fallbackSlug;
+  let venueType = snapshot?.venueType || fallbackVenue || 'villa';
+  // Upgrade Manon's house smoothly into the wide Holiday Glass Loft so every villa feels unique!
+  if (slug === 'manon-house' && venueType === 'villa') venueType = 'loft';
   const base = createDefaultState(
-    snapshot?.worldSlug || fallbackSlug,
-    snapshot?.worldTitle || fallbackTitle,
+    slug,
+    slug === 'manon-house' ? "Manon's Loft" : (snapshot?.worldTitle || fallbackTitle),
     venueType
   );
   if (!snapshot || typeof snapshot !== 'object') return base;
@@ -405,9 +411,13 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
   if (Array.isArray(snapshot.characters) && snapshot.characters.length >= 1) {
     base.characters = snapshot.characters.map(sc => {
       const c = sc.isPet ? makePet(sc) : makeCharacter({
-        id: sc.id, name: sc.name, trait: sc.trait, floor: sc.floor, x: sc.x, pitch: sc.pitch,
+        id: sc.id, name: sc.name, trait: sc.trait,
+        floor: venueType === 'park' ? 0 : sc.floor,
+        x: clampXForFloor(sc.x, venueType === 'park' ? 0 : sc.floor, null, getVenueConfig(venueType).layout),
+        pitch: sc.pitch,
         ...(sc.look || {}),
       });
+      if (venueType === 'park') { c.floor = 0; c.y = FLOOR_0_Y; }
       if (sc.needs) Object.assign(c.needs, sc.needs);
       if (sc.friendships) c.friendships = { ...sc.friendships };
       return c;
@@ -431,9 +441,10 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
     }
   }
   if (Array.isArray(snapshot.props)) {
+    const layout = getVenueConfig(venueType).layout || 'standard';
     base.props = snapshot.props.map(sp => {
-      const f = sp.floor ?? 0;
-      return makeProp(sp.kind, clampXForFloor(sp.x, f), Math.min(getFloorY(f) - 8, sp.y), f, sp.isOn);
+      const f = venueType === 'park' ? 0 : (sp.floor ?? 0);
+      return makeProp(sp.kind, clampXForFloor(sp.x, f, null, layout), Math.min(getFloorY(f) - 8, sp.y), f, sp.isOn);
     });
     // Upgrade existing Villa saves so wall shelves & Gaming Desk start stocked with liftable items!
     if (venueType === 'villa' && !base.props.some(p => p.kind === 'gamepad') && base.props.length < 36) {
@@ -532,10 +543,15 @@ export function getTownHappiness(state) {
   return Math.round(sum / state.characters.length);
 }
 
-export function planRoute(char, destX, destFloor) {
-  const destBld = destFloor === 1 ? (destX > (VILLA_RIGHT + CAFE_LEFT) / 2 ? 'cafe' : 'villa') : 'ground';
-  const clampedX = clampXForFloor(destX, destFloor, destBld === 'ground' ? null : destBld);
-  const startBld = char.floor === 1 ? (char.x > (VILLA_RIGHT + CAFE_LEFT) / 2 ? 'cafe' : 'villa') : 'ground';
+export function planRoute(char, destX, destFloor, layout = 'standard') {
+  if (layout === 'openPark') {
+    const cx = clampXForFloor(destX, 0, null, 'openPark');
+    char.waypoints = [{ x: cx, y: FLOOR_0_Y, floor: 0, mode: 'walk' }];
+    return;
+  }
+  const destBld = layout === 'loft' ? 'villa' : (destFloor === 1 ? (destX > (VILLA_RIGHT + CAFE_LEFT) / 2 ? 'cafe' : 'villa') : 'ground');
+  const clampedX = clampXForFloor(destX, destFloor, destBld === 'ground' ? null : destBld, layout);
+  const startBld = layout === 'loft' ? 'villa' : (char.floor === 1 ? (char.x > (VILLA_RIGHT + CAFE_LEFT) / 2 ? 'cafe' : 'villa') : 'ground');
   const wps = [];
 
   if (char.floor === 1 && destFloor === 1 && startBld === destBld) {
@@ -585,15 +601,16 @@ export function commandToStation(state, char, stationId, immediate = false, isMa
   let targetX = st.x;
   if (st.capacity >= 2 && others.length >= 1) targetX = st.x + (others[0].x <= st.x ? 34 : -34);
 
+  const layout = getVenueConfig(state.venueType).layout || 'standard';
   if (immediate) {
     char.floor = st.floor;
-    char.x = clampXForFloor(targetX, st.floor, getBuildingAt(st.x));
+    char.x = clampXForFloor(targetX, st.floor, getBuildingAt(st.x), layout);
     char.y = getFloorY(st.floor);
     char.waypoints = [];
     beginStationAction(state, char, st);
   } else {
     char.state = 'walking';
-    planRoute(char, targetX, st.floor);
+    planRoute(char, targetX, st.floor, layout);
   }
   return true;
 }
@@ -605,7 +622,7 @@ export function commandChat(state, char, partner) {
   char.state = 'walking';
   char.activityText = char.isPet ? `Trotting over to ${partner.name}` : `Going to chat with ${partner.name}`;
   showBubble(char, partner.isPet ? '🐾' : '💬', 'thought', 2.4);
-  planRoute(char, partner.x + (char.x < partner.x ? -52 : 52), partner.floor);
+  planRoute(char, partner.x + (char.x < partner.x ? -52 : 52), partner.floor, getVenueConfig(state.venueType).layout || 'standard');
   return true;
 }
 
@@ -790,6 +807,19 @@ export function givePropToCharacter(state, prop, char) {
 export function togglePropByTap(state, prop) {
   const def = PROP_BY_KIND[prop.kind];
   if (!def || !def.toggleable) return false;
+  if (prop.kind === 'presents') {
+    sound.sparkle();
+    const toys = ['teddy', 'wand', 'gamepad', 'camera', 'ukulele', 'duck', 'crystalGem', 'boba'];
+    const pick = toys[Math.floor(Math.random() * toys.length)];
+    if (state.props.length < 48) {
+      const np = makeProp(pick, prop.x + (Math.random() - 0.5) * 44, prop.y - 30, prop.floor);
+      np.vy = -140; state.props.push(np);
+    }
+    for (let i = 0; i < 10; i++) spawnParticle(state, prop.x, prop.y - 24, 'sparkle', '#ffd166');
+    state.stars += 3;
+    postTicker(state, PROP_BY_KIND[pick].emoji, `Unwrapped a gift box — found a ${PROP_BY_KIND[pick].name}! (+3 ⭐)`);
+    return true;
+  }
   prop.isOn = !prop.isOn;
   sound.switchClick(prop.isOn);
   if (prop.isOn) {
@@ -1002,8 +1032,59 @@ export function toggleStationByTap(state, st) {
       return true;
     case 'ferris':
       wf.ferrisFast = !wf.ferrisFast; sound.switchClick(wf.ferrisFast);
-      postTicker(state, '🎡', wf.ferrisFast ? 'Ferris Wheel spinning fast!' : 'Ferris Wheel gentle cruise.');
+      postTicker(state, '🎡', wf.ferrisFast ? 'Giant Ferris Wheel spinning fast!' : 'Giant Ferris Wheel gentle cruise.');
       return true;
+    case 'coaster':
+      wf.coasterTurbo = !wf.coasterTurbo; sound.sparkle();
+      for (let i = 0; i < 10; i++) spawnParticle(state, st.x, st.y - 90, 'sparkle', '#ff7eb6');
+      state.stars += 4;
+      postTicker(state, '🎢', wf.coasterTurbo ? 'WHOOSH!! Loop Coaster set to TURBO speed! (+4 ⭐)' : 'Loop Coaster cruising smoothly!');
+      return true;
+    case 'ticketBooth':
+      sound.pop(); state.stars += 3;
+      for (let i = 0; i < 8; i++) spawnParticle(state, st.x, st.y - 84, 'sparkle', '#ffd166');
+      postTicker(state, '🎟️', 'Printed golden VIP Ride Passes for everyone! (+3 ⭐)');
+      return true;
+    case 'icecreamStand': {
+      sound.sparkle();
+      const treats = ['icecream', 'cotton', 'boba', 'cupcake'];
+      const pick = treats[Math.floor(Math.random() * treats.length)];
+      if (state.props.length < 48) {
+        const np = makeProp(pick, st.x + (Math.random() - 0.5) * 44, FLOOR_0_Y - 64, 0);
+        np.vy = -120; state.props.push(np);
+      }
+      state.stars += 3;
+      postTicker(state, PROP_BY_KIND[pick].emoji, `Scooped a fresh ${PROP_BY_KIND[pick].name} from the Gelato Stand! (+3 ⭐)`);
+      return true;
+    }
+    case 'parkToilet':
+      wf.toiletFlush = 1.8; sound.splash();
+      for (let i = 0; i < 6; i++) spawnParticle(state, st.x, st.y - 54, 'bubble', '#99f0ff');
+      postTicker(state, '🚻', 'Sparkling clean park restroom flushed!');
+      return true;
+    case 'fireplace':
+      wf.fireplaceOn = !(wf.fireplaceOn !== false); sound.switchClick(wf.fireplaceOn);
+      if (wf.fireplaceOn) for (let i = 0; i < 8; i++) spawnParticle(state, st.x, st.y - 46, 'sparkle', '#ff9a5b');
+      postTicker(state, '🔥', wf.fireplaceOn ? 'Crackling cosy fire lit in the stone hearth!' : 'Fireplace embers resting.');
+      return true;
+    case 'xmasTree':
+      wf.xmasLightsOn = !(wf.xmasLightsOn !== false); sound.sparkle();
+      for (let i = 0; i < 12; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 60, st.y - 80, 'sparkle', '#ffd166');
+      postTicker(state, '🎄', wf.xmasLightsOn ? 'Holiday Tree fairy lights twinkling! ✨' : 'Holiday Tree lights dimmed.');
+      return true;
+    case 'presents': {
+      sound.sparkle();
+      const toys = ['teddy', 'wand', 'gamepad', 'camera', 'ukulele', 'duck', 'crystalGem', 'boba'];
+      const pick = toys[Math.floor(Math.random() * toys.length)];
+      if (state.props.length < 48) {
+        const np = makeProp(pick, st.x + (Math.random() - 0.5) * 52, FLOOR_0_Y - 54, st.floor);
+        np.vy = -150; state.props.push(np);
+      }
+      for (let i = 0; i < 10; i++) spawnParticle(state, st.x, st.y - 48, 'sparkle', '#ff7eb6');
+      state.stars += 4;
+      postTicker(state, PROP_BY_KIND[pick].emoji, `Unwrapped a present — out popped a ${PROP_BY_KIND[pick].name}! (+4 ⭐)`);
+      return true;
+    }
     case 'fireworks':
       launchFireworks(state, st.x, st.y - 160);
       state.stars += 5;

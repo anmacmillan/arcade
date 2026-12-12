@@ -1,31 +1,64 @@
-// Mokka Island World Explorer (Toca Boca World-style Illustrated Isometric Town Map!)
-// Renders the full 16:9 Nano Banana 3 illustrated hillside town map with roads, tunnel,
-// river, bridges, sandy cove & lighthouse + 3D isometric building sprites on every plot!
+// Mokka Island World Explorer v11:
+// Illustrated 16:9 Toca-style hillside town map + 6 isometric 3D buildings +
+// chugging Island Steam Train circuit + breaching Whales, leaping Dolphins,
+// drifting Hot-Air Balloon + persistent user-placed Island Sandbox Decorations!
 
-import { getRoomImage, getSpriteImage } from './assets.js?v=10';
+import { getRoomImage, getSpriteImage } from './assets.js?v=11';
 
 const INK = '#6b4e42';
 
-export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, currentWorldSlug, hoverSlotId = null) {
+export const ISLAND_DECOR_CATALOG = [
+  { kind: 'whale',    emoji: '🐳', label: 'Whale',    sprite: 'prop_whale',   size: 62 },
+  { kind: 'dolphin',  emoji: '🐬', label: 'Dolphin',  sprite: 'prop_dolphin', size: 52 },
+  { kind: 'balloon',  emoji: '🎈', label: 'Balloon',  sprite: 'prop_balloon', size: 68 },
+  { kind: 'pine',     emoji: '🌲', label: 'Pine',     sprite: null,           size: 30 },
+  { kind: 'blossom',  emoji: '🌸', label: 'Blossom',  sprite: null,           size: 30 },
+  { kind: 'sailboat', emoji: '⛵', label: 'Boat',     sprite: null,           size: 30 },
+  { kind: 'camp',     emoji: '⛺', label: 'Camp',     sprite: null,           size: 28 },
+  { kind: 'flowers',  emoji: '🌻', label: 'Flowers',  sprite: null,           size: 26 },
+  { kind: 'snowman',  emoji: '☃️', label: 'Snowman',  sprite: null,           size: 28 },
+  { kind: 'cottage',  emoji: '🏡', label: 'Cottage',  sprite: null,           size: 32 },
+  { kind: 'ducks',    emoji: '🦆', label: 'Ducks',    sprite: null,           size: 24 },
+];
+const ISLAND_DECOR_BY_KIND = Object.fromEntries(ISLAND_DECOR_CATALOG.map(d => [d.kind, d]));
+
+// Closed scenic railway loop around the hillside town (normalised 0..1 map coords)
+const TRAIN_LOOP = [
+  [0.24, 0.45], [0.36, 0.35], [0.52, 0.34], [0.68, 0.38], [0.81, 0.46],
+  [0.85, 0.62], [0.76, 0.78], [0.60, 0.89], [0.42, 0.82], [0.24, 0.68], [0.20, 0.56],
+];
+
+function sampleClosedLoop(pts, t) {
+  const n = pts.length;
+  const u = (((t % 1) + 1) % 1) * n;
+  const i = Math.floor(u) % n;
+  const j = (i + 1) % n;
+  const k = (i - 1 + n) % n;
+  const l = (i + 2) % n;
+  const f = u - Math.floor(u);
+  // Smooth Catmull-Rom spline interpolation!
+  const cr = (p0, p1, p2, p3, s) => {
+    const s2 = s * s, s3 = s2 * s;
+    return 0.5 * ((2 * p1) + (-p0 + p2) * s + (2 * p0 - 5 * p1 + 4 * p2 - p3) * s2 + (-p0 + 3 * p1 - 3 * p2 + p3) * s3);
+  };
+  const x = cr(pts[k][0], pts[i][0], pts[j][0], pts[l][0], f);
+  const y = cr(pts[k][1], pts[i][1], pts[j][1], pts[l][1], f);
+  return { x, y };
+}
+
+export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, currentWorldSlug, hoverSlotId = null, islandDecor = []) {
   ctx.clearRect(0, 0, w, h);
 
   const mapImg = getRoomImage('island_map');
 
-  // Compute exact cover-fit rect for the 16:9 illustrated world map so plot coordinates lock onto roads!
   let mapX = 0, mapY = 0, mapW = w, mapH = h;
   if (mapImg) {
     const imgRatio = mapImg.naturalWidth / mapImg.naturalHeight;
     const viewRatio = w / Math.max(1, h);
     if (viewRatio > imgRatio) {
-      mapW = w;
-      mapH = w / imgRatio;
-      mapX = 0;
-      mapY = (h - mapH) * 0.52;
+      mapW = w; mapH = w / imgRatio; mapX = 0; mapY = (h - mapH) * 0.52;
     } else {
-      mapH = h;
-      mapW = h * imgRatio;
-      mapX = (w - mapW) * 0.5;
-      mapY = 0;
+      mapH = h; mapW = h * imgRatio; mapX = (w - mapW) * 0.5; mapY = 0;
     }
     ctx.drawImage(mapImg, mapX, mapY, mapW, mapH);
   } else {
@@ -34,24 +67,112 @@ export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, current
     ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
   }
 
-  // Gentle drifting translucent clouds across the sunny top sky
+  const scale = Math.min(mapW / 1344, mapH / 756);
+
+  // 1. Drifting translucent sky clouds + Rainbow Hot-Air Balloon!
   ctx.save();
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
   for (let i = 0; i < 4; i++) {
     const cx = ((i * 340 + nowSec * (8 + i * 2)) % (w + 220)) - 110;
     const cy = 54 + (i % 2) * 34;
-    ctx.beginPath();
-    ctx.arc(cx, cy, 24, 0, Math.PI * 2);
-    ctx.arc(cx + 22, cy - 8, 28, 0, Math.PI * 2);
-    ctx.arc(cx + 48, cy, 20, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.arc(cx + 22, cy - 8, 28, 0, Math.PI * 2); ctx.arc(cx + 48, cy, 20, 0, Math.PI * 2); ctx.fill();
+  }
+  const balImg = getSpriteImage('prop_balloon');
+  if (balImg) {
+    const bx = mapX + ((0.18 + (nowSec * 0.012) % 0.68) * mapW);
+    const by = mapY + (0.16 + Math.sin(nowSec * 0.9) * 0.025) * mapH;
+    const bh = 86 * scale, bw = bh * (balImg.naturalWidth / Math.max(1, balImg.naturalHeight));
+    ctx.drawImage(balImg, bx - bw / 2, by - bh / 2, bw, bh);
   }
   ctx.restore();
 
-  // Scale factor proportional to map size so buildings match the isometric road blocks!
-  const scale = Math.min(mapW / 1344, mapH / 756);
+  // 2. Live Ocean Wildlife: Smiling Whale with Water Spout + Leaping Cove Dolphin!
+  const whaleImg = getSpriteImage('prop_whale');
+  if (whaleImg) {
+    const wx = mapX + (0.64 + Math.sin(nowSec * 0.25) * 0.08) * mapW;
+    const wy = mapY + (0.28 + Math.cos(nowSec * 0.9) * 0.012) * mapH;
+    const dir = Math.cos(nowSec * 0.25) >= 0 ? 1 : -1;
+    const wh = 56 * scale, ww = wh * (whaleImg.naturalWidth / Math.max(1, whaleImg.naturalHeight));
+    ctx.save(); ctx.translate(wx, wy); ctx.scale(dir, 1);
+    ctx.drawImage(whaleImg, -ww / 2, -wh / 2, ww, wh);
+    ctx.restore();
+  }
+  const dolphImg = getSpriteImage('prop_dolphin');
+  if (dolphImg) {
+    const dt = (nowSec * 0.42) % 1;
+    const dx = mapX + (0.08 + dt * 0.14) * mapW;
+    const arc = Math.sin(dt * Math.PI);
+    const dy = mapY + (0.88 - arc * 0.075) * mapH;
+    const dh = 46 * scale, dw = dh * (dolphImg.naturalWidth / Math.max(1, dolphImg.naturalHeight));
+    ctx.save(); ctx.translate(dx, dy); ctx.rotate((dt - 0.5) * 0.9);
+    ctx.globalAlpha = Math.sin(dt * Math.PI);
+    ctx.drawImage(dolphImg, -dw / 2, -dh / 2, dw, dh);
+    ctx.restore();
+  }
 
-  // Pass 1: Draw all 8 Town Buildings & Build Badges sorted back-to-front by Y
+  // 3. Scenic Island Railway Circuit + Chugging Pastel Steam Train!
+  ctx.save();
+  // Wooden railway ties
+  ctx.strokeStyle = 'rgba(122, 86, 62, 0.55)';
+  ctx.lineWidth = Math.max(4, 6.5 * scale);
+  ctx.setLineDash([4 * scale, 6 * scale]);
+  ctx.beginPath();
+  for (let i = 0; i <= 140; i++) {
+    const p = sampleClosedLoop(TRAIN_LOOP, i / 140);
+    const tx = mapX + p.x * mapW, ty = mapY + p.y * mapH;
+    if (i === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+  }
+  ctx.closePath(); ctx.stroke();
+  ctx.setLineDash([]);
+  // Crisp twin rails glow
+  ctx.strokeStyle = 'rgba(255, 246, 232, 0.72)';
+  ctx.lineWidth = Math.max(1.5, 2.2 * scale);
+  ctx.stroke();
+
+  // Chugging Steam Train + puffing steam clouds!
+  const trainT = (nowSec * 0.042) % 1;
+  const tp = sampleClosedLoop(TRAIN_LOOP, trainT);
+  const tpNext = sampleClosedLoop(TRAIN_LOOP, trainT + 0.01);
+  const trainX = mapX + tp.x * mapW, trainY = mapY + tp.y * mapH;
+  const trainDir = tpNext.x >= tp.x ? 1 : -1;
+  // Puffing white steam circles trailing behind funnel
+  for (let s = 1; s <= 4; s++) {
+    const sp = sampleClosedLoop(TRAIN_LOOP, trainT - s * 0.012);
+    ctx.fillStyle = `rgba(255, 255, 255, ${0.65 - s * 0.14})`;
+    ctx.beginPath();
+    ctx.arc(mapX + sp.x * mapW, mapY + sp.y * mapH - (14 + s * 6) * scale, (4 + s * 2.4) * scale, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  const trainImg = getSpriteImage('prop_train');
+  if (trainImg) {
+    const th = 42 * scale, tw = th * (trainImg.naturalWidth / Math.max(1, trainImg.naturalHeight));
+    ctx.save(); ctx.translate(trainX, trainY - 6 * scale + Math.sin(nowSec * 16) * 1.2); ctx.scale(trainDir, 1);
+    ctx.drawImage(trainImg, -tw / 2, -th / 2, tw, th);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // 4. User-Placed Persistent Island Sandbox Decorations!
+  for (const item of (islandDecor || [])) {
+    const def = ISLAND_DECOR_BY_KIND[item.kind];
+    if (!def) continue;
+    const ix = mapX + item.x * mapW;
+    const iy = mapY + item.y * mapH;
+    const bob = (item.kind === 'balloon' || item.kind === 'whale' || item.kind === 'dolphin') ? Math.sin(nowSec * 2.8 + ix * 0.05) * 4 * scale : 0;
+    const spImg = def.sprite ? getSpriteImage(def.sprite) : null;
+    if (spImg) {
+      const sh = def.size * scale, sw = sh * (spImg.naturalWidth / Math.max(1, spImg.naturalHeight));
+      ctx.drawImage(spImg, ix - sw / 2, iy - sh / 2 + bob, sw, sh);
+    } else {
+      ctx.save();
+      ctx.font = `${Math.round(def.size * scale)}px "Apple Color Emoji", "Segoe UI Emoji", sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(def.emoji, ix, iy + bob);
+      ctx.restore();
+    }
+  }
+
+  // 5. Pass 1: Draw all 8 Town Buildings & Build Badges sorted back-to-front by Y
   const sorted = [...plots].sort((a, b) => a.y - b.y);
   const hitZones = [];
 
@@ -70,7 +191,7 @@ export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, current
     }
   }
 
-  // Pass 2: Draw all title pills & live player badges on top so NO building ever covers a label!
+  // 6. Pass 2: Draw all title pills & live player badges on top so NO building ever covers a label!
   for (const plot of sorted) {
     if (!plot.built) continue;
     const px = mapX + plot.x * mapW;
@@ -81,6 +202,7 @@ export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, current
     drawBuiltPlotLabels(ctx, px, py, scale, plot, isCurrent, isHover, visitors, nowSec);
   }
 
+  hitZones.mapBounds = { mapX, mapY, mapW, mapH };
   return hitZones;
 }
 
@@ -90,7 +212,7 @@ function getBuildingSpriteKey(b) {
   if (vt === 'hospital') return 'map_hospital';
   if (vt === 'park')     return 'map_park';
   if (vt === 'haunted')  return 'map_haunted';
-  if (b.roofTheme === 'lavender' || b.roofTheme === 'sky' || b.slug === 'manon-house') return 'map_villa_lavender';
+  if (vt === 'loft' || b.roofTheme === 'lavender' || b.roofTheme === 'sky' || b.slug === 'manon-house') return 'map_villa_lavender';
   return 'map_villa_coral';
 }
 
@@ -106,15 +228,11 @@ function drawBuiltPlotBuilding(ctx, x, y, scale, plot, isCurrent, isHover, nowSe
     const pulse = 0.72 + 0.28 * Math.sin(nowSec * 5);
     ctx.strokeStyle = isCurrent ? `rgba(255, 209, 102, ${pulse})` : 'rgba(255, 255, 255, 0.94)';
     ctx.lineWidth = 4.5 * scale;
-    ctx.beginPath();
-    ctx.ellipse(0, 6 * scale, 72 * scale, 32 * scale, 0, 0, Math.PI * 2);
-    ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 6 * scale, 72 * scale, 32 * scale, 0, 0, Math.PI * 2); ctx.stroke();
   }
 
   ctx.fillStyle = 'rgba(54, 42, 34, 0.22)';
-  ctx.beginPath();
-  ctx.ellipse(0, 10 * scale, 64 * scale, 26 * scale, 0, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.beginPath(); ctx.ellipse(0, 10 * scale, 64 * scale, 26 * scale, 0, 0, Math.PI * 2); ctx.fill();
 
   const img = getSpriteImage(getBuildingSpriteKey(b));
   const targetH = (b.venueType === 'park' || b.venueType === 'haunted' ? 144 : 136) * scale;
@@ -186,7 +304,6 @@ function drawEmptyPlot(ctx, x, y, scale, plot, isHover, nowSec) {
   ctx.translate(x, y + bob);
   ctx.scale(pulse, pulse);
 
-  // Toca Boca World-inspired blue pentagon Build-House pin with white hammer & plus badge!
   const r = 30 * scale;
   ctx.fillStyle = 'rgba(42, 68, 92, 0.22)';
   ctx.beginPath(); ctx.ellipse(0, 18 * scale, 34 * scale, 12 * scale, 0, 0, Math.PI * 2); ctx.fill();
@@ -203,19 +320,16 @@ function drawEmptyPlot(ctx, x, y, scale, plot, isHover, nowSec) {
   ctx.closePath();
   ctx.fill(); ctx.stroke();
 
-  // Hammer icon inside blue home builder badge
   ctx.font = `${Math.round(24 * scale)}px sans-serif`;
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('🔨', 0, -2 * scale);
 
-  // Cute "+ " mint-cyan corner bubble
   ctx.fillStyle = '#4ad8c4';
   ctx.beginPath(); ctx.arc(r * 0.85, r * 0.55, 11 * scale, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   ctx.fillStyle = '#ffffff';
   ctx.font = `700 ${Math.round(15 * scale)}px Fredoka, sans-serif`;
   ctx.fillText('+', r * 0.85, r * 0.56);
 
-  // Clean white speech pill above: "Build Here!"
   const pw = 96 * scale, ph = 24 * scale;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
   ctx.strokeStyle = 'rgba(47, 143, 232, 0.45)'; ctx.lineWidth = 1.8;

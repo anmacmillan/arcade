@@ -6,7 +6,7 @@
 export const ROOM_IMAGES = {};
 export const SPRITE_IMAGES = {};
 
-const ASSET_VER = '?v=10';
+const ASSET_VER = '?v=11';
 
 const ROOM_FILES = {
   // World Explorer Island Map
@@ -64,9 +64,20 @@ const SPRITE_FILES = {
   map_hospital:        'assets/sprites/map_hospital.png',
   map_park:            'assets/sprites/map_park.png',
   map_haunted:         'assets/sprites/map_haunted.png',
-  // Street Vehicles (Bunny Vespa & Retro Mini Car!)
+  // Street Vehicles & Live Island Circuit Assets
   prop_scooter:        'assets/sprites/prop_scooter.png',
   prop_car:            'assets/sprites/prop_car.png',
+  prop_train:          'assets/sprites/prop_train.png',
+  prop_whale:          'assets/sprites/prop_whale.png',
+  prop_dolphin:        'assets/sprites/prop_dolphin.png',
+  prop_balloon:        'assets/sprites/prop_balloon.png',
+  // Outdoor Theme Park & Festive Holiday Furniture
+  furn_ticket_booth:   'assets/sprites/furn_ticket_booth.png',
+  furn_icecream_stand: 'assets/sprites/furn_icecream_stand.png',
+  furn_park_toilet:    'assets/sprites/furn_park_toilet.png',
+  furn_xmas_tree:      'assets/sprites/furn_xmas_tree.png',
+  furn_fireplace:      'assets/sprites/furn_fireplace.png',
+  furn_presents:       'assets/sprites/furn_presents.png',
   // Full Studio 3/4 Furniture & Vehicle Library
   furn_bed:            'assets/sprites/furn_bed.png',
   furn_exam_bed:       'assets/sprites/furn_exam_bed.png',

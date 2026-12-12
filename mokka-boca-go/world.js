@@ -269,6 +269,9 @@ export const ROOF_THEME_BY_ID = Object.fromEntries(ROOF_THEMES.map(r => [r.id, r
 
 export const PROP_CATALOG = [
   // --- Furniture & Switchable Room Decor (Toca Home Designer Library!) ---
+  { kind: 'xmasTree',   cat: 'decor', name: 'Holiday Tree', emoji: '🎄', customArt: true,  toggleable: true,  effects: { fun: 24, social: 14 }, color: '#ffd166' },
+  { kind: 'fireplace',  cat: 'decor', name: 'Cosy Hearth',  emoji: '🔥', customArt: true,  toggleable: true,  effects: { energy: 18, fun: 14 }, color: '#ff9a5b' },
+  { kind: 'presents',   cat: 'decor', name: 'Gift Pile',    emoji: '🎁', customArt: true,  toggleable: true,  effects: { fun: 26, social: 12 }, color: '#ff7eb6' },
   { kind: 'beanbag',    cat: 'decor', name: 'Beanbag',      emoji: '🟣', customArt: true,  toggleable: false, effects: { energy: 14, fun: 12 }, color: '#b392ff' },
   { kind: 'floorLamp',  cat: 'decor', name: 'Arc Lamp',     emoji: '💡', customArt: true,  toggleable: true,  effects: { fun: 10, energy: 8 },  color: '#ffd166' },
   { kind: 'lavaLamp',   cat: 'decor', name: 'Lava Lamp',    emoji: '🫧', customArt: true,  toggleable: true,  effects: { fun: 18 },             color: '#ff7eb6' },
@@ -337,12 +340,15 @@ export function getBuildingAt(x) {
   return 'garden';
 }
 
-export function clampXForFloor(x, floor, buildingHint = null) {
+export function clampXForFloor(x, floor, buildingHint = null, layout = 'standard') {
   if (floor === -1) {
     return Math.max(VILLA_LEFT + 34, Math.min(VILLA_RIGHT - 34, x));
   }
-  if (floor === 0) {
+  if (floor === 0 || layout === 'openPark') {
     return Math.max(VILLA_LEFT + 34, Math.min(CAFE_RIGHT - 34, x));
+  }
+  if (layout === 'loft') {
+    return Math.max(VILLA_LEFT + 34, Math.min(1646, x));
   }
   // Upstairs exists in Villa (VILLA_LEFT..VILLA_RIGHT) and Café Sky Terrace (CAFE_LEFT..CAFE_RIGHT)
   const b = buildingHint || (x > (VILLA_RIGHT + CAFE_LEFT) / 2 ? 'cafe' : 'villa');

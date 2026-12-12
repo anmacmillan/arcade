@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=10';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=10';
+} from './world.js?v=11';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=11';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -13,19 +13,20 @@ import {
   stepSimulation, commandToStation, commandChat, clearCurrentAction, freezeAllCharacters,
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=10';
+} from './sim.js?v=11';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=10';
-import { loadRoomAssets } from './assets.js?v=10';
-import { renderIslandMap } from './island.js?v=10';
+} from './renderer.js?v=11';
+import { loadRoomAssets } from './assets.js?v=11';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=11';
 import {
   CLIENT_ID, PLAYER_PRESETS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
-  loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave
-} from './cloud.js?v=10';
-import { sound } from './audio.js?v=10';
+  loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
+  loadIslandDecor, saveIslandDecor
+} from './cloud.js?v=11';
+import { sound } from './audio.js?v=11';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -98,9 +99,13 @@ const islandOverlay = document.getElementById('islandOverlay');
 const islandCanvas = document.getElementById('islandCanvas');
 const islandCtx = islandCanvas.getContext('2d');
 const islandOnlineBar = document.getElementById('islandOnlineBar');
+const islandDecorTray = document.getElementById('islandDecorTray');
+const btnIslandDecor = document.getElementById('btnIslandDecor');
 const btnWave = document.getElementById('btnWave');
 const btnIslandSave = document.getElementById('btnIslandSave');
 const btnCloseIsland = document.getElementById('btnCloseIsland');
+const btnPrevHouse = document.getElementById('btnPrevHouse');
+const btnNextHouse = document.getElementById('btnNextHouse');
 
 const buildPlotModal = document.getElementById('buildPlotModal');
 const buildPlotZone = document.getElementById('buildPlotZone');
@@ -153,6 +158,9 @@ let onlinePlayers = [];
 let islandPlots = ISLAND_PLOT_SLOTS.map(s => ({ ...s, built: s.defaultBuilt ? { ...s.defaultBuilt, chars: 6, stars: 25 } : null }));
 let islandHitZones = [];
 let islandHoverSlot = null;
+let islandDecor = [];
+let islandDecorMode = false;
+let islandDecorKind = 'whale';
 let pendingBuildPlot = null;
 let pendingBuildRoof = 'mint';
 let pendingBuildStyle = 'villa';
@@ -331,14 +339,20 @@ function resizeCanvases() {
 window.addEventListener('resize', resizeCanvases);
 resizeCanvases();
 
-// --- Mouse Wheel / Trackpad Zoom ---
+// --- Mouse Wheel / Trackpad Zoom (Pinch-out past Fit glides straight out to Mokka Island!) ---
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
   const rect = canvas.getBoundingClientRect();
   const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
   const before = screenToWorld(sx, sy, viewport);
-  camTarget.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, camTarget.zoom * Math.exp(-e.deltaY * 0.0022)));
-  const nextVp = computeCameraTransform(viewW, viewH, { ...camTarget, cx: camera.cx, cy: camera.cy });
+  const rawNext = camTarget.zoom * Math.exp(-e.deltaY * 0.0022);
+  if (rawNext < 0.78 && e.deltaY > 0 && islandOverlay.classList.contains('hidden')) {
+    camTarget.zoom = 1.0;
+    openIslandMap();
+    return;
+  }
+  camTarget.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, rawNext));
+  const nextVp = computeCameraTransform(viewW, viewH, { ...camTarget, cx: camera.cx, cy: camera.cy }, !!getVenueConfig(state.venueType).hasBasement);
   const after = screenToWorld(sx, sy, nextVp);
   camTarget.cx += (before.x - after.x); camTarget.cy += (before.y - after.y);
   clampCamera(camTarget);
@@ -403,7 +417,14 @@ canvas.addEventListener('pointermove', (e) => {
     const pts = [...activePointers.values()];
     const dist = Math.hypot(pts[1].sx - pts[0].sx, pts[1].sy - pts[0].sy);
     const midX = (pts[0].sx + pts[1].sx) / 2, midY = (pts[0].sy + pts[1].sy) / 2;
-    camTarget.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinchStart.zoom * (dist / pinchStart.dist)));
+    const rawZoom = pinchStart.zoom * (dist / pinchStart.dist);
+    if (rawZoom < 0.76 && islandOverlay.classList.contains('hidden')) {
+      pinchStart = null;
+      camTarget.zoom = 1.0;
+      openIslandMap();
+      return;
+    }
+    camTarget.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, rawZoom));
     camTarget.cx = pinchStart.cx - (midX - pinchStart.midX) / viewport.scale;
     camTarget.cy = pinchStart.cy - (midY - pinchStart.midY) / viewport.scale;
     clampCamera(camTarget); activeRoomView = ''; updateCamButtons();
@@ -536,17 +557,55 @@ function endPointer(e) {
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 
-// --- Mokka Island Map Overlay ---
+// --- Mokka Island Map Overlay & Sandbox Builder ---
+function renderIslandDecorTray() {
+  islandDecorTray.innerHTML = '';
+  for (const item of ISLAND_DECOR_CATALOG) {
+    const b = document.createElement('button');
+    b.className = 'idecor-btn' + (islandDecorKind === item.kind ? ' active' : '');
+    b.textContent = `${item.emoji} ${item.label}`;
+    b.onclick = () => { islandDecorKind = item.kind; sound.pop(); renderIslandDecorTray(); };
+    islandDecorTray.appendChild(b);
+  }
+  const undo = document.createElement('button');
+  undo.className = 'idecor-btn danger';
+  undo.textContent = '↩️ Undo';
+  undo.onclick = () => {
+    if (!islandDecor.length) return;
+    islandDecor.pop(); sound.pop(); saveIslandDecor(islandDecor);
+  };
+  islandDecorTray.appendChild(undo);
+}
+
+btnIslandDecor.addEventListener('click', () => {
+  sound.ensure(); sound.pop();
+  islandDecorMode = !islandDecorMode;
+  btnIslandDecor.classList.toggle('active', islandDecorMode);
+  islandDecorTray.classList.toggle('hidden', !islandDecorMode);
+  if (islandDecorMode) renderIslandDecorTray();
+});
+
 async function openIslandMap() {
   sound.ensure(); sound.pop();
   islandOverlay.classList.remove('hidden');
   renderIslandOnlineBar();
   try {
-    const isl = await loadIslandState();
+    const [isl, dec] = await Promise.all([loadIslandState(), loadIslandDecor()]);
     islandPlots = isl.plots; onlinePlayers = isl.onlinePlayers;
+    if (Array.isArray(dec)) islandDecor = dec;
     renderIslandOnlineBar();
   } catch { /* cached ok */ }
 }
+
+function glideToNeighbourHouse(delta) {
+  const built = islandPlots.filter(p => p.built).map(p => p.built);
+  if (built.length <= 1) return;
+  const idx = Math.max(0, built.findIndex(b => b.slug === state.worldSlug));
+  const next = built[(idx + delta + built.length) % built.length];
+  if (next) visitIslandHouse(next.slug, next.title, next.roofTheme, next.venueType || next.style || 'villa');
+}
+btnPrevHouse.addEventListener('click', () => glideToNeighbourHouse(-1));
+btnNextHouse.addEventListener('click', () => glideToNeighbourHouse(1));
 
 function renderIslandOnlineBar() {
   islandOnlineBar.innerHTML = '';
@@ -574,7 +633,17 @@ islandCanvas.addEventListener('pointermove', (e) => {
 islandCanvas.addEventListener('pointerdown', (e) => {
   sound.ensure();
   const rect = islandCanvas.getBoundingClientRect();
-  const hit = islandHitZones.find(z => Math.hypot(e.clientX - rect.left - z.x, e.clientY - rect.top - z.y) < z.r);
+  const lx = e.clientX - rect.left, ly = e.clientY - rect.top;
+  if (islandDecorMode && islandHitZones.mapBounds) {
+    const { mapX, mapY, mapW, mapH } = islandHitZones.mapBounds;
+    const nx = Math.max(0.02, Math.min(0.98, (lx - mapX) / mapW));
+    const ny = Math.max(0.06, Math.min(0.95, (ly - mapY) / mapH));
+    islandDecor.push({ kind: islandDecorKind, x: Number(nx.toFixed(4)), y: Number(ny.toFixed(4)), by: playerProfile.name });
+    sound.sparkle();
+    saveIslandDecor(islandDecor);
+    return;
+  }
+  const hit = islandHitZones.find(z => Math.hypot(lx - z.x, ly - z.y) < z.r);
   if (!hit) return;
   if (hit.plot.built) {
     visitIslandHouse(hit.plot.built.slug, hit.plot.built.title, hit.plot.built.roofTheme, hit.plot.built.venueType || hit.plot.built.style || 'villa');
@@ -709,7 +778,11 @@ function buildCamRooms() {
   }
 }
 btnZoomIn.addEventListener('click', () => { sound.pop(); camTarget.zoom = Math.min(MAX_ZOOM, camTarget.zoom * 1.32); clampCamera(camTarget); activeRoomView = ''; updateCamButtons(); });
-btnZoomOut.addEventListener('click', () => { sound.pop(); camTarget.zoom = Math.max(MIN_ZOOM, camTarget.zoom / 1.32); clampCamera(camTarget); activeRoomView = camTarget.zoom < 1.1 ? 'town' : ''; updateCamButtons(); });
+btnZoomOut.addEventListener('click', () => {
+  sound.pop();
+  if (camTarget.zoom <= 1.04) { openIslandMap(); return; }
+  camTarget.zoom = Math.max(MIN_ZOOM, camTarget.zoom / 1.32); clampCamera(camTarget); activeRoomView = camTarget.zoom < 1.1 ? 'town' : ''; updateCamButtons();
+});
 btnZoomFit.addEventListener('click', () => { sound.pop(); focusCameraView('town'); });
 
 // --- Top HUD ---
@@ -1073,7 +1146,7 @@ function tick(now) {
   viewport = renderWorld(ctx, state, viewW, viewH, nowSec, camera, drag && drag.moved ? drag : null, remotePeersInHouse, activeRoomView);
 
   if (!islandOverlay.classList.contains('hidden')) {
-    islandHitZones = renderIslandMap(islandCtx, viewW, viewH, nowSec, islandPlots, onlinePlayers, state.worldSlug, islandHoverSlot);
+    islandHitZones = renderIslandMap(islandCtx, viewW, viewH, nowSec, islandPlots, onlinePlayers, state.worldSlug, islandHoverSlot, islandDecor);
   }
 
   uiRefreshAccum += dt;

@@ -10,14 +10,15 @@ import {
   FLOOR_1_TOP, FLOOR_1_Y, FLOOR_0_TOP, FLOOR_0_Y, FLOOR_B_TOP, FLOOR_B_Y,
   VILLA_LEFT, VILLA_RIGHT, GARDEN_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   STATIONS as VILLA_STATIONS, ROOMS as VILLA_ROOMS
-} from './world.js?v=10';
+} from './world.js?v=11';
 
 export const VENUE_TYPES = [
   { id: 'villa',    name: 'Family Villa',    emoji: '🏡', defaultRoof: 'coral',    desc: 'Bedroom, Bath, Kitchen, Living & Café' },
+  { id: 'loft',     name: 'Holiday Loft',    emoji: '🎄', defaultRoof: 'lavender', desc: 'Open Great Room, Fireplace, Tree & Glass Spa' },
   { id: 'school',   name: 'Mokka Academy',   emoji: '🏫', defaultRoof: 'gold',     desc: 'Classroom, Science Lab, Music & Playground' },
   { id: 'hospital', name: 'Sunny Hospital',  emoji: '🏥', defaultRoof: 'sky',      desc: 'X-Ray Clinic, Ward, Nursery & Ambulance' },
-  { id: 'park',     name: 'Theme Park',      emoji: '🎡', defaultRoof: 'berry',    desc: 'Ferris Wheel, Claw Arcade & Fireworks' },
-  { id: 'haunted',  name: 'Haunted Mansion', emoji: '👻', defaultRoof: 'lavender', desc: 'Potion Lab, Pipe Organ, Secret Door & Pumpkins' },
+  { id: 'park',     name: 'Theme Park',      emoji: '🎢', defaultRoof: 'berry',    desc: 'Outdoor Rollercoaster, Ferris Wheel, Carousel & Stands' },
+  { id: 'haunted',  name: 'Haunted Mansion', emoji: '👻', defaultRoof: 'lavender', desc: '3-Storey Crypt, Skeletons, Ghosts & Magic Cauldron' },
 ];
 
 export const VENUE_META_BY_ID = Object.fromEntries(VENUE_TYPES.map(v => [v.id, v]));
@@ -114,37 +115,91 @@ export function getVenueConfig(venueType = 'villa') {
     };
   }
 
-  if (venueType === 'park') {
+  if (venueType === 'loft') {
+    // WIDE OPEN-PLAN 2-STOREY HOLIDAY GLASS LOFT (totally different silhouette & proportions from 4-box Villa!)
+    const LOFT_RIGHT = 1680;
     return {
-      id: 'park',
-      signText: '🎡  MOKKA THEME PARK  🎆',
-      wingSign: '🍭  SWEET SHOP & STAGE  🍿',
-      rooms: makeRooms({
-        upL:  { name: 'Claw Arcade',  wall: '#f2e8ff', stripe: '#e2d1ff', floor: '#d6c7ed', art: 'arcade' },
-        upR:  { name: 'Photo Booth',  wall: '#ffeaf4', stripe: '#ffd6ea', floor: '#f0d6e4', art: 'photo' },
-        dnL:  { name: 'Sweet Shop',   wall: '#fff4de', stripe: '#ffe5ba', floor: '#f2d8b8', art: 'sweets' },
-        dnR:  { name: 'Carousel Hall',wall: '#e8f8ff', stripe: '#d2f0ff', floor: '#d9ecf5', art: 'carousel' },
-        yard: { name: 'Ferris Plaza', floor: '#86d27a' },
-        terr: { name: 'Fireworks Deck',floor: '#c9a6d9' },
-        wing: { name: 'Popcorn Tent', wall: '#fff0e8', stripe: '#ffdec9', floor: '#e8cba8', art: 'tent' },
-      }),
+      id: 'loft',
+      layout: 'loft',
+      loftRight: LOFT_RIGHT,
+      signText: '✨  MANON’S HOLIDAY LOFT  🎄',
+      wingSign: '',
+      rooms: [
+        { id: 'l_bed',   name: 'Cloud Suite',   building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,        y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff0f5', stripe: '#ffdde9', floorColor: '#e5be91', artStyle: 'bedroom' },
+        { id: 'stairs1', name: 'Gallery',       building: 'villa', floor: 1, x1: 536,        x2: 642,        y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff8ea', stripe: '#f5e7ce', floorColor: '#d9ae7e' },
+        { id: 'l_studio',name: 'Music & Game Loft',building:'villa',floor: 1, x1: 642,        x2: 1180,       y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f2ebff', stripe: '#e4d8ff', floorColor: '#dfb88b', artStyle: 'living' },
+        { id: 'l_spa',   name: 'Glass Spa',     building: 'villa', floor: 1, x1: 1180,       x2: LOFT_RIGHT, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#e6faf5', stripe: '#cef2e9', floorColor: '#c3e5df', artStyle: 'bath' },
+        // ONE HUGE OPEN-PLAN DOWNSTAIRS GREAT ROOM + HEARTH + KITCHEN!
+        { id: 'l_great', name: 'Holiday Great Room', building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1180,  y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff3e8', stripe: '#ffe5d4', floorColor: '#d6a472', artStyle: 'living' },
+        { id: 'l_din',   name: 'Feast Kitchen', building: 'villa', floor: 0, x1: 1180,       x2: LOFT_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff5d9', stripe: '#ffe8b8', floorColor: '#efd9b8', artStyle: 'kitchen' },
+        { id: 'l_deck',  name: 'Garden Deck',   building: 'outdoor',floor: 0, x1: LOFT_RIGHT, x2: CAFE_RIGHT,y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null,      stripe: null,      floorColor: '#86d27a' },
+      ],
       stations: [
-        { id: 'claw',      name: 'Claw Machine', emoji: '🧸', room: 'r_up_l', floor: 1, x: 210, y: FLOOR_1_Y, w: 116, h: 148, capacity: 1, tappable: true, action: 'claw', verb: 'winning plushies on the claw machine', effects: { fun: 36 }, duration: 6, stars: 6 },
-        { id: 'arcadeCab', name: 'Pixel Arcade', emoji: '🕹️', room: 'r_up_l', floor: 1, x: 396, y: FLOOR_1_Y, w: 108, h: 136, capacity: 2, tappable: true, action: 'arcade', verb: 'beating the high score', effects: { fun: 34, social: 14 }, duration: 6, stars: 5 },
-        { id: 'wardrobe',  name: 'Costume Booth', emoji: '👑', room: 'r_up_r', floor: 1, x: 760, y: FLOOR_1_Y, w: 94, h: 144, capacity: 1, tappable: true, action: 'dressup', verb: 'snapping silly costume photos', effects: { fun: 28, social: 14 }, duration: 5.5, stars: 4 },
-        { id: 'easel',     name: 'Face Paint', emoji: '🎨', room: 'r_up_r', floor: 1, x: 954, y: FLOOR_1_Y, w: 84, h: 134, capacity: 1, tappable: true, action: 'paint', verb: 'painting rainbow stars', effects: { fun: 28 }, duration: 6, stars: 5 },
-        { id: 'cottonCandy',name:'Cotton Candy', emoji: '🍭', room: 'r_dn_l', floor: 0, x: 186, y: FLOOR_0_Y, w: 120, h: 124, capacity: 1, tappable: true, action: 'snack', verb: 'spinning fluffy pink cotton candy', effects: { hunger: 26, fun: 26 }, duration: 5.5, stars: 4 },
-        { id: 'table',     name: 'Ice Cream Bar', emoji: '🍦', room: 'r_dn_l', floor: 0, x: 386, y: FLOOR_0_Y, w: 132, h: 86, capacity: 2, tappable: true, action: 'eat', verb: 'sharing giant gelato sundaes', effects: { hunger: 32, fun: 18, social: 14 }, duration: 6 },
-        { id: 'carousel',  name: 'Pony Carousel', emoji: '🎠', room: 'r_dn_r', floor: 0, x: 856, y: FLOOR_0_Y, w: 220, h: 158, capacity: 2, tappable: true, action: 'ride', verb: 'riding the pastel pony carousel', effects: { fun: 38, social: 12 }, duration: 7, stars: 6 },
-        { id: 'ferris',    name: 'Ferris Wheel', emoji: '🎡', room: 'yard', floor: 0, x: 1246, y: FLOOR_0_Y, w: 186, h: 240, capacity: 2, tappable: true, action: 'ferris', verb: 'soaring high on the Ferris wheel', effects: { fun: 42, social: 14 }, duration: 7.5, stars: 8 },
-        { id: 'bakery',    name: 'Popcorn Cart', emoji: '🍿', room: 'wing', floor: 0, x: 1540, y: FLOOR_0_Y, w: 120, h: 112, capacity: 1, tappable: true, action: 'pastry', verb: 'popping buttery cinema popcorn', effects: { hunger: 28, fun: 18 }, duration: 5.5, stars: 4 },
-        { id: 'radio',     name: 'Disco Stage', emoji: '🪩', room: 'wing', floor: 0, x: 1734, y: FLOOR_0_Y, w: 110, h: 110, capacity: 2, tappable: true, action: 'dance', verb: 'dancing under the carnival lights', effects: { fun: 34, social: 18 }, duration: 6.5, stars: 5 },
-        { id: 'fireworks', name: 'Fireworks Box', emoji: '🎆', room: 'terrace', floor: 1, x: 1620, y: FLOOR_1_Y, w: 120, h: 110, capacity: 1, tappable: true, action: 'fireworks', verb: 'launching colourful sky fireworks', effects: { fun: 40, social: 16 }, duration: 6, stars: 8 },
+        // Upstairs Cloud Suite
+        { id: 'lamp',      name: 'Brass Lamp',     emoji: '💡', room: 'l_bed', floor: 1, x: 114, y: FLOOR_1_Y, w: 46, h: 112, capacity: 0, tappable: true, stateKey: 'lampOn' },
+        { id: 'bed',       name: 'Cloud Bed',      emoji: '🛏️', room: 'l_bed', floor: 1, x: 230, y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'dreaming cosy loft dreams', effects: { energy: 30 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'wardrobe',  name: 'Style Closet',   emoji: '👗', room: 'l_bed', floor: 1, x: 386, y: FLOOR_1_Y, w: 78, h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'picking party outfits', effects: { fun: 18 }, duration: 5.5, stars: 3 },
+        { id: 'bookshelf', name: 'Story Shelf',    emoji: '📚', room: 'l_bed', floor: 1, x: 486, y: FLOOR_1_Y, w: 74, h: 136, capacity: 1, tappable: true, action: 'read', verb: 'curled up with a story', effects: { fun: 20 }, duration: 6, stars: 3 },
+        // Upstairs Music & Game Loft
+        { id: 'computer',  name: 'Gaming PC',      emoji: '🖥️', room: 'l_studio', floor: 1, x: 748, y: FLOOR_1_Y, w: 112, h: 116, capacity: 1, tappable: true, stateKey: 'pcOn', action: 'gaming', verb: 'playing pixel games in the loft', effects: { fun: 36, social: 10 }, duration: 6.5, stars: 5 },
+        { id: 'piano',     name: 'Upright Piano',  emoji: '🎹', room: 'l_studio', floor: 1, x: 938, y: FLOOR_1_Y, w: 126, h: 124, capacity: 1, tappable: true, action: 'music', verb: 'playing festive piano tunes', effects: { fun: 34, social: 14 }, duration: 6.5, stars: 5 },
+        { id: 'easel',     name: 'Art Easel',      emoji: '🎨', room: 'l_studio', floor: 1, x: 1106, y: FLOOR_1_Y, w: 78, h: 138, capacity: 1, tappable: true, action: 'paint', verb: 'painting snowy landscapes', effects: { fun: 28 }, duration: 6.5, stars: 5 },
+        // Upstairs Glass Spa
+        { id: 'sink',      name: 'Spa Vanity',     emoji: '🪥', room: 'l_spa', floor: 1, x: 1260, y: FLOOR_1_Y, w: 78, h: 132, capacity: 1, tappable: true, action: 'wash', verb: 'freshening up at the vanity', effects: { hygiene: 24 }, duration: 4.5 },
+        { id: 'toilet',    name: 'Mini Loo',       emoji: '🚽', room: 'l_spa', floor: 1, x: 1362, y: FLOOR_1_Y, w: 62, h: 86, capacity: 1, tappable: true, action: 'loo', verb: 'using the spa loo', effects: { hygiene: 12 }, duration: 3.5 },
+        { id: 'bath',      name: 'Clawfoot Tub',   emoji: '🫧', room: 'l_spa', floor: 1, x: 1546, y: FLOOR_1_Y, w: 146, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in warm spa bubbles', effects: { hygiene: 40, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        // Downstairs HUGE Open-Plan Holiday Great Room!
+        { id: 'fireplace', name: 'Cosy Fireplace', emoji: '🔥', room: 'l_great', floor: 0, x: 174, y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'warming toes by the roaring hearth', effects: { energy: 22, fun: 18 }, duration: 6.5, stars: 4 },
+        { id: 'xmasTree',  name: 'Holiday Tree',   emoji: '🎄', room: 'l_great', floor: 0, x: 356, y: FLOOR_0_Y, w: 116, h: 168, capacity: 1, tappable: true, action: 'dance', verb: 'admiring the twinkling tree lights', effects: { fun: 32, social: 14 }, duration: 6, stars: 5 },
+        { id: 'presents',  name: 'Gift Pile',      emoji: '🎁', room: 'l_great', floor: 0, x: 470, y: FLOOR_0_Y, w: 88, h: 116, capacity: 0, tappable: true },
+        { id: 'sofa',      name: 'Great Sofa',     emoji: '🛋️', room: 'l_great', floor: 0, x: 744, y: FLOOR_0_Y, w: 166, h: 108, capacity: 2, action: 'lounge', verb: 'snuggled on the great-room sofa', effects: { energy: 18, social: 18 }, duration: 7, petFriendly: true },
+        { id: 'tv',        name: 'Retro TV',       emoji: '📺', room: 'l_great', floor: 0, x: 922, y: FLOOR_0_Y, w: 108, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching cosy holiday cartoons', effects: { fun: 30, social: 12 }, duration: 6.5 },
+        { id: 'catTree',   name: 'Cat Condo',      emoji: '🐾', room: 'l_great', floor: 0, x: 1086, y: FLOOR_0_Y, w: 82, h: 132, capacity: 1, action: 'catnap', verb: 'napping in the plush cat condo', effects: { energy: 24, fun: 16 }, duration: 7, petOnly: true, petFriendly: true, seatOffset: { x: 0, y: -64 } },
+        // Downstairs Feast Kitchen
+        { id: 'fridge',    name: 'Mint Fridge',    emoji: '🍓', room: 'l_din', floor: 0, x: 1244, y: FLOOR_0_Y, w: 92, h: 158, capacity: 1, tappable: true, stateKey: 'fridgeOpen', action: 'snack', verb: 'picking party snacks', effects: { hunger: 32 }, duration: 5 },
+        { id: 'stove',     name: 'Feast Stove',    emoji: '🥞', room: 'l_din', floor: 0, x: 1366, y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'baking festive treats', effects: { hunger: 28, fun: 20 }, duration: 6.5, stars: 4 },
+        { id: 'table',     name: 'Banquet Table',  emoji: '🥐', room: 'l_din', floor: 0, x: 1554, y: FLOOR_0_Y, w: 140, h: 100, capacity: 2, action: 'eat', verb: 'sharing a big family feast', effects: { hunger: 36, social: 20 }, duration: 6.5 },
+        // Sunny Outdoor Garden Deck
+        { id: 'flowers',   name: 'Deck Garden',    emoji: '🌷', room: 'l_deck', floor: 0, x: 1784, y: FLOOR_0_Y, w: 108, h: 72, capacity: 1, tappable: true, action: 'garden', verb: 'tending the balcony flowers', effects: { fun: 20 }, duration: 5.5, stars: 3 },
       ],
       defaultProps: [
-        ['icecream', 368, FLOOR_0_Y - 50, 0], ['cupcake', 404, FLOOR_0_Y - 50, 0],
-        ['boba', 1545, FLOOR_0_Y - 62, 0], ['teddy', 220, FLOOR_1_Y - 12, 1],
-        ['wand', 780, FLOOR_1_Y - 12, 1], ['disco', 1730, FLOOR_0_Y - 12, 0],
+        ['cupcake', 1530, FLOOR_0_Y - 52, 0], ['latte', 1574, FLOOR_0_Y - 52, 0],
+        ['teddy', 206, FLOOR_1_Y - 42, 1], ['gamepad', 748, FLOOR_1_Y - 48, 1],
+        ['camera', 480, FLOOR_1_Y - 96, 1], ['book', 340, FLOOR_1_Y - 120, 1],
+        ['ukulele', 668, FLOOR_0_Y - 12, 0], ['boba', 922, FLOOR_0_Y - 44, 0],
+      ],
+    };
+  }
+
+  if (venueType === 'park') {
+    // TRUE OPEN-AIR OUTDOOR THEME PARK!! Giant Looping Rollercoaster, Ferris Wheel, Carousel, Ticket Office, Ice Cream Stand, Arcade & WC!
+    return {
+      id: 'park',
+      layout: 'openPark',
+      signText: '🎢  MOKKA LAND THEME PARK  🎡',
+      wingSign: '',
+      rooms: [
+        { id: 'pk_entry',   name: 'Ticket Plaza',    building: 'outdoor', floor: 0, x1: 60,   x2: 560,  y1: 210, y2: FLOOR_0_Y + 24, wall: null, floorColor: '#86d27a' },
+        { id: 'pk_midway',  name: 'Rides Midway',    building: 'outdoor', floor: 0, x1: 560,  x2: 1140, y1: 160, y2: FLOOR_0_Y + 24, wall: null, floorColor: '#86d27a' },
+        { id: 'pk_arcade',  name: 'Arcade Pavilion', building: 'outdoor', floor: 0, x1: 1140, x2: 1640, y1: 210, y2: FLOOR_0_Y + 24, wall: null, floorColor: '#86d27a' },
+        { id: 'pk_stage',   name: 'Fireworks Stage', building: 'outdoor', floor: 0, x1: 1640, x2: 1960, y1: 210, y2: FLOOR_0_Y + 24, wall: null, floorColor: '#86d27a' },
+      ],
+      stations: [
+        { id: 'ticketBooth',  name: 'Ticket Office',   emoji: '🎟️', room: 'pk_entry',  floor: 0, x: 184,  y: FLOOR_0_Y, w: 140, h: 158, capacity: 1, tappable: true, action: 'help', verb: 'grabbing golden ride passes', effects: { fun: 22, social: 12 }, duration: 4.5, stars: 4 },
+        { id: 'icecreamStand',name: 'Gelato Stand',    emoji: '🍦', room: 'pk_entry',  floor: 0, x: 404,  y: FLOOR_0_Y, w: 154, h: 164, capacity: 2, tappable: true, action: 'snack', verb: 'scooping rainbow gelato cones', effects: { hunger: 32, fun: 24 }, duration: 5.5, stars: 4 },
+        { id: 'ferris',       name: 'Giant Ferris',    emoji: '🎡', room: 'pk_midway', floor: 0, x: 676,  y: FLOOR_0_Y, w: 220, h: 290, capacity: 2, tappable: true, action: 'ferris', verb: 'soaring high on the Giant Ferris Wheel', effects: { fun: 42, social: 16 }, duration: 7.5, stars: 8 },
+        { id: 'carousel',     name: 'Pony Carousel',   emoji: '🎠', room: 'pk_midway', floor: 0, x: 966,  y: FLOOR_0_Y, w: 210, h: 190, capacity: 2, tappable: true, action: 'ride', verb: 'riding the pastel unicorn carousel', effects: { fun: 38, social: 14 }, duration: 7, stars: 6 },
+        { id: 'coaster',      name: 'Loop Coaster',    emoji: '🎢', room: 'pk_midway', floor: 0, x: 1120, y: FLOOR_0_Y, w: 140, h: 150, capacity: 2, tappable: true, action: 'coaster', verb: 'WHOA!! Looping on the Rainbow Rollercoaster!', effects: { fun: 48, energy: -6 }, duration: 8, stars: 10 },
+        { id: 'claw',         name: 'Claw Machine',    emoji: '🧸', room: 'pk_arcade', floor: 0, x: 1266, y: FLOOR_0_Y, w: 114, h: 158, capacity: 1, tappable: true, action: 'claw', verb: 'winning plushies on the claw machine', effects: { fun: 36 }, duration: 6, stars: 6 },
+        { id: 'arcadeCab',    name: 'Pixel Arcade',    emoji: '🕹️', room: 'pk_arcade', floor: 0, x: 1396, y: FLOOR_0_Y, w: 110, h: 148, capacity: 2, tappable: true, action: 'arcade', verb: 'beating the arcade high score', effects: { fun: 34, social: 14 }, duration: 6, stars: 5 },
+        { id: 'parkToilet',   name: 'Park Restroom',   emoji: '🚻', room: 'pk_arcade', floor: 0, x: 1564, y: FLOOR_0_Y, w: 148, h: 134, capacity: 1, tappable: true, action: 'loo', verb: 'freshening up in the park WC cabin', effects: { hygiene: 24, energy: 6 }, duration: 4 },
+        { id: 'radio',        name: 'Carnival Music',  emoji: '🪩', room: 'pk_stage',  floor: 0, x: 1732, y: FLOOR_0_Y, w: 96,  h: 104, capacity: 2, tappable: true, action: 'dance', verb: 'dancing at the park festival stage', effects: { fun: 34, social: 18 }, duration: 6.5, stars: 5 },
+        { id: 'fireworks',    name: 'Fireworks Deck',  emoji: '🎆', room: 'pk_stage',  floor: 0, x: 1862, y: FLOOR_0_Y, w: 120, h: 120, capacity: 1, tappable: true, action: 'fireworks', verb: 'launching giant rainbow sky fireworks', effects: { fun: 42, social: 18 }, duration: 6, stars: 8 },
+      ],
+      defaultProps: [
+        ['icecream', 416, FLOOR_0_Y - 12, 0], ['cotton', 356, FLOOR_0_Y - 12, 0],
+        ['boba', 456, FLOOR_0_Y - 12, 0], ['teddy', 1244, FLOOR_0_Y - 12, 0],
+        ['camera', 602, FLOOR_0_Y - 12, 0], ['disco', 1784, FLOOR_0_Y - 12, 0],
       ],
     };
   }
@@ -244,10 +299,29 @@ export function getVenueCameraViews(venueCfg) {
       pick(byId('cafe'),    '☕'),
     ];
   }
+  if (venueCfg.id === 'loft') {
+    return [
+      { id: 'town', label: 'Loft', emoji: '🏡', fullWorld: true },
+      pick(byId('l_bed'),    '🛏️'),
+      pick(byId('l_studio'), '🎹'),
+      pick(byId('l_spa'),    '🫧'),
+      pick(byId('l_great'),  '🎄'),
+      pick(byId('l_din'),    '🥞'),
+      pick(byId('l_deck'),   '🌷'),
+    ];
+  }
+  if (venueCfg.id === 'park') {
+    return [
+      { id: 'town', label: 'All Park', emoji: '🎢', fullWorld: true },
+      pick(byId('pk_entry'),  '🎟️'),
+      pick(byId('pk_midway'), '🎡'),
+      pick(byId('pk_arcade'), '🧸'),
+      pick(byId('pk_stage'),  '🎆'),
+    ];
+  }
   const icons = {
     school:   ['📐', '🧪', '🍱', '🎹', '🏀', '📚'],
     hospital: ['🩻', '🛏️', '📋', '🍼', '🚑', '🧃'],
-    park:     ['🧸', '👑', '🍭', '🎠', '🎡', '🍿'],
     haunted:  ['🧙', '🧪', '🗝️', '🎹', '🎃', '🔮'],
   }[venueCfg.id] || ['🏠', '✨', '🍽️', '🛋️', '🌿', '☕'];
 

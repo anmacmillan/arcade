@@ -28,8 +28,8 @@ export const ISLAND_PLOT_SLOTS = [
   {
     slotId: 'plot_manon', x: 0.468, y: 0.492, zone: 'Town Square',
     defaultBuilt: {
-      slug: 'manon-house', title: "Manon's Villa", owner: 'Manon',
-      roofTheme: 'lavender', style: 'villa', venueType: 'villa',
+      slug: 'manon-house', title: "Manon's Loft", owner: 'Manon',
+      roofTheme: 'lavender', style: 'loft', venueType: 'loft',
     },
   },
   {
@@ -291,4 +291,40 @@ export async function sendIslandWave(playerProfile, worldTitle, emoji = '👋') 
     });
   } catch { /* offline ok */ }
   return payload;
+}
+
+const ISLAND_DECOR_KEY = 'mokka_island_decor_v1';
+
+export async function loadIslandDecor() {
+  try {
+    const res = await fetch(`${DB}/island/decor.json`, { cache: 'no-store' });
+    if (res.ok) {
+      const data = await res.json();
+      if (Array.isArray(data)) {
+        try { localStorage.setItem(ISLAND_DECOR_KEY, JSON.stringify(data)); } catch {}
+        return data;
+      }
+    }
+  } catch { /* fallback local */ }
+  try {
+    const raw = localStorage.getItem(ISLAND_DECOR_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch {}
+  return [];
+}
+
+export async function saveIslandDecor(items) {
+  const clean = (items || []).slice(-60);
+  try { localStorage.setItem(ISLAND_DECOR_KEY, JSON.stringify(clean)); } catch {}
+  try {
+    await fetch(`${DB}/island/decor.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(clean),
+    });
+  } catch { /* offline ok */ }
+  return clean;
 }
