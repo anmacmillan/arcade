@@ -16,54 +16,52 @@ export const PLAYER_PRESETS = [
   { name: 'Daddy',  emoji: '☕', color: '#54bd9f' },
 ];
 
-// 8 scenic island plot coordinates (normalised 0..1 on the island canvas):
-// 6 vibrant starter buildings (Margot's Villa, Manon's Villa, School, Hospital, Theme Park, Haunted Mansion)
-// + 2 open buildable beach/meadow plots for adding even more houses!
+// 8 exact paved isometric plot centres aligned to assets/island_world_map.jpg (1344x756):
 export const ISLAND_PLOT_SLOTS = [
   {
-    slotId: 'plot_margot', x: 0.22, y: 0.40, zone: 'Blossom Cove',
+    slotId: 'plot_margot', x: 0.335, y: 0.415, zone: 'Hillside Lane',
     defaultBuilt: {
       slug: 'margot-house', title: "Margot's House", owner: 'Margot',
       roofTheme: 'coral', style: 'villa', venueType: 'villa',
     },
   },
   {
-    slotId: 'plot_manon', x: 0.43, y: 0.30, zone: 'Starlight Hill',
+    slotId: 'plot_manon', x: 0.468, y: 0.492, zone: 'Town Square',
     defaultBuilt: {
       slug: 'manon-house', title: "Manon's Villa", owner: 'Manon',
       roofTheme: 'lavender', style: 'villa', venueType: 'villa',
     },
   },
   {
-    slotId: 'plot_school', x: 0.65, y: 0.31, zone: 'Academy Green',
+    slotId: 'plot_school', x: 0.585, y: 0.405, zone: 'Academy Ridge',
     defaultBuilt: {
       slug: 'mokka-academy', title: 'Mokka Academy', owner: 'Town',
       roofTheme: 'gold', style: 'school', venueType: 'school',
     },
   },
   {
-    slotId: 'plot_hospital', x: 0.80, y: 0.46, zone: 'Harbour Clinic',
+    slotId: 'plot_hospital', x: 0.728, y: 0.478, zone: 'Lighthouse Clinic',
     defaultBuilt: {
       slug: 'sunny-hospital', title: 'Sunny Hospital', owner: 'Town',
       roofTheme: 'sky', style: 'hospital', venueType: 'hospital',
     },
   },
   {
-    slotId: 'plot_park', x: 0.56, y: 0.55, zone: 'Carnival Pier',
+    slotId: 'plot_park', x: 0.305, y: 0.592, zone: 'Riverfront Park',
     defaultBuilt: {
       slug: 'mokka-park', title: 'Theme Park', owner: 'Town',
       roofTheme: 'berry', style: 'park', venueType: 'park',
     },
   },
   {
-    slotId: 'plot_haunted', x: 0.75, y: 0.72, zone: 'Whisper Woods',
+    slotId: 'plot_haunted', x: 0.745, y: 0.692, zone: 'Whisper Court',
     defaultBuilt: {
       slug: 'haunted-manor', title: 'Haunted Manor', owner: 'Town',
       roofTheme: 'lavender', style: 'haunted', venueType: 'haunted',
     },
   },
-  { slotId: 'plot_beach',  x: 0.25, y: 0.70, zone: 'Sunny Beach',   defaultBuilt: null },
-  { slotId: 'plot_meadow', x: 0.47, y: 0.74, zone: 'Clover Meadow', defaultBuilt: null },
+  { slotId: 'plot_beach',  x: 0.458, y: 0.698, zone: 'Sunny Beach',   defaultBuilt: null },
+  { slotId: 'plot_meadow', x: 0.605, y: 0.815, zone: 'Clover Plaza',  defaultBuilt: null },
 ];
 
 export function slugifyWorld(name) {

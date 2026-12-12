@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=9';
-import { getVenueConfig } from './venues.js?v=9';
-import { sound } from './audio.js?v=9';
+} from './world.js?v=10';
+import { getVenueConfig } from './venues.js?v=10';
+import { sound } from './audio.js?v=10';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -102,16 +102,25 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
   const starterProps = vCfg.defaultProps
     ? vCfg.defaultProps.map(([k, x, y, f]) => makeProp(k, x, y, f))
     : [
-        makeProp('croissant', 428, FLOOR_0_Y - 50, 0),
-        makeProp('latte',     464, FLOOR_0_Y - 50, 0),
-        makeProp('duck',      990, FLOOR_1_Y - 38, 1),
-        makeProp('teddy',     198, FLOOR_1_Y - 38, 1),
-        makeProp('yarn',      995, FLOOR_0_Y - 10, 0),
-        makeProp('ukulele',   690, FLOOR_0_Y - 12, 0),
-        makeProp('cupcake',  1730, FLOOR_0_Y - 48, 0),
-        makeProp('boba',     1768, FLOOR_0_Y - 48, 0),
-        makeProp('lavaLamp',  686, FLOOR_0_Y - 10, 0),
-        makeProp('plant',    1436, FLOOR_1_Y - 10, 1),
+        // Real liftable, interactive items resting right on shelves, desks, tables & counters!
+        makeProp('book',       338, FLOOR_1_Y - 124, 1),  // Bedroom wall shelf
+        makeProp('camera',     382, FLOOR_1_Y - 124, 1),  // Bedroom wall shelf
+        makeProp('trophy',     494, FLOOR_1_Y - 96,  1),  // Bedroom Story Shelf
+        makeProp('gamepad',    336, FLOOR_1_Y - 48,  1),  // Bedroom Gaming PC desk
+        makeProp('teddy',      186, FLOOR_1_Y - 44,  1),  // Bed
+        makeProp('potion',     702, FLOOR_1_Y - 120, 1),  // Bath wall shelf
+        makeProp('duck',       990, FLOOR_1_Y - 40,  1),  // Bubble bath
+        makeProp('apple',      264, FLOOR_0_Y - 148, 0),  // Kitchen upper wall shelf
+        makeProp('strawberry', 318, FLOOR_0_Y - 148, 0),  // Kitchen upper wall shelf
+        makeProp('croissant',  428, FLOOR_0_Y - 52,  0),  // Kitchen table
+        makeProp('latte',      464, FLOOR_0_Y - 52,  0),  // Kitchen table
+        makeProp('flower',     976, FLOOR_0_Y - 120, 0),  // Living Room arched niche shelf
+        makeProp('ukulele',    686, FLOOR_0_Y - 12,  0),  // Living Room floor
+        makeProp('yarn',       995, FLOOR_0_Y - 10,  0),  // Living Room by cat tree
+        makeProp('lavaLamp',   846, FLOOR_0_Y - 46,  0),  // Living Room TV console
+        makeProp('cupcake',   1570, FLOOR_0_Y - 146, 0),  // Café bakery shelf
+        makeProp('boba',      1768, FLOOR_0_Y - 50,  0),  // Café bistro table
+        makeProp('plant',     1436, FLOOR_1_Y - 10,  1),  // Café rooftop terrace
       ];
 
   const chars = [
@@ -368,7 +377,7 @@ export function serializeWorld(state) {
       },
       friendships: { ...(c.friendships || {}) },
     })),
-    props: state.props.slice(0, 38).map(p => ({
+    props: state.props.slice(0, 48).map(p => ({
       kind: p.kind, x: Math.round(p.x), y: Math.round(p.y), floor: p.floor, isOn: p.isOn !== false,
     })),
   };
@@ -426,6 +435,17 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
       const f = sp.floor ?? 0;
       return makeProp(sp.kind, clampXForFloor(sp.x, f), Math.min(getFloorY(f) - 8, sp.y), f, sp.isOn);
     });
+    // Upgrade existing Villa saves so wall shelves & Gaming Desk start stocked with liftable items!
+    if (venueType === 'villa' && !base.props.some(p => p.kind === 'gamepad') && base.props.length < 36) {
+      base.props.push(
+        makeProp('book',    338, FLOOR_1_Y - 124, 1),
+        makeProp('camera',  382, FLOOR_1_Y - 124, 1),
+        makeProp('trophy',  494, FLOOR_1_Y - 96,  1),
+        makeProp('gamepad', 336, FLOOR_1_Y - 48,  1),
+        makeProp('apple',   264, FLOOR_0_Y - 148, 0),
+        makeProp('flower',  976, FLOOR_0_Y - 120, 0),
+      );
+    }
   }
   return base;
 }
@@ -795,6 +815,19 @@ export function toggleStationByTap(state, st) {
       wf.wardrobeOpen = !wf.wardrobeOpen; sound.door(wf.wardrobeOpen);
       postTicker(state, '👗', wf.wardrobeOpen ? 'Closet open — drop anyone here to swap hats!' : 'Closet closed.');
       return true;
+    case 'bookshelf':
+    case 'bookNook': {
+      sound.pop();
+      const shelfItems = ['book', 'camera', 'trophy', 'wand', 'gamepad', 'teddy', 'crystalGem'];
+      const pick = shelfItems[Math.floor(Math.random() * shelfItems.length)];
+      if (state.props.length >= 48) state.props.shift();
+      const np = makeProp(pick, st.x - 18 + (Math.random() - 0.5) * 32, st.y - 98, st.floor);
+      np.vy = -80;
+      state.props.push(np);
+      spawnParticle(state, np.x, np.y, 'sparkle', '#ffd166');
+      postTicker(state, PROP_BY_KIND[pick].emoji, `Lifted ${PROP_BY_KIND[pick].name} right off the shelf — drag it anywhere!`);
+      return true;
+    }
     case 'sink':
       wf.sinkRunning = wf.sinkRunning > 0 ? 0 : 4.5; sound.splash();
       postTicker(state, '🪥', wf.sinkRunning > 0 ? 'Splish splash! Tap running.' : 'Tap turned off.');
@@ -1085,12 +1118,13 @@ export function stepSimulation(state, realDt) {
       amb.scooterCooldown -= dt;
       if (amb.scooterCooldown <= 0) {
         amb.scooterDir = Math.random() < 0.5 ? 1 : -1;
-        amb.scooterX = amb.scooterDir === 1 ? -120 : WORLD_W + 120;
+        amb.scooterKind = amb.scooterKind === 'car' ? 'scooter' : 'car';
+        amb.scooterX = amb.scooterDir === 1 ? -140 : WORLD_W + 140;
       }
     } else {
-      amb.scooterX += amb.scooterDir * 155 * dt;
-      if ((amb.scooterDir === 1 && amb.scooterX > WORLD_W + 160) || (amb.scooterDir === -1 && amb.scooterX < -160)) {
-        amb.scooterCooldown = 14 + Math.random() * 14;
+      amb.scooterX += amb.scooterDir * 145 * dt;
+      if ((amb.scooterDir === 1 && amb.scooterX > WORLD_W + 180) || (amb.scooterDir === -1 && amb.scooterX < -180)) {
+        amb.scooterCooldown = 12 + Math.random() * 14;
         wf.mailboxFlag = true;
       }
     }

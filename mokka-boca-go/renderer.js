@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette
-} from './world.js?v=9';
-import { getVenueConfig } from './venues.js?v=9';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=9';
+} from './world.js?v=10';
+import { getVenueConfig } from './venues.js?v=10';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=10';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -772,10 +772,10 @@ function drawStation3D(ctx, st, state, nowSec) {
     // --- VILLA & SHARED FURNITURE ---
     case 'bed':
     case 'examBed': {
-      const bedImg = st.id === 'bed' ? getSpriteImage('furn_bed') : null;
+      const bedImg = getSpriteImage(st.id === 'examBed' ? 'furn_exam_bed' : 'furn_bed');
       if (bedImg) {
         drawSoftShadow(ctx, x + 2, y + 4, 82, 13);
-        drawSpriteAtFeet(ctx, bedImg, x, y + 10, 128);
+        drawSpriteAtFeet(ctx, bedImg, x, y + 10, st.id === 'examBed' ? 118 : 128);
       } else {
         drawSoftShadow(ctx, x + 4, y + 2, 88, 13);
         drawBox3D(ctx, x - 80, y - 4, 22, 76, 16, '#dfb389', '#c9986d', '#ad7e55', 6);
@@ -1225,22 +1225,43 @@ function drawStation3D(ctx, st, state, nowSec) {
       }
       break;
     }
-    case 'ambulance':
-      drawBox3D(ctx, x - 76, y - 14, 152, 74, 24, '#ffffff', '#f5f9fc', '#d5e2eb', 14);
-      ctx.fillStyle = '#ff6b6b'; ctx.fillRect(x - 24, y - 64, 34, 10); ctx.fillRect(x - 12, y - 76, 10, 34);
-      ctx.fillStyle = wf.sirenOn && Math.floor(nowSec * 6) % 2 === 0 ? '#ff4d6d' : '#6ec6ff';
-      roundRect(ctx, x + 20, y - 98, 20, 12, 5); ctx.fill();
-      ctx.fillStyle = '#3d344a'; ctx.beginPath(); ctx.arc(x - 42, y - 10, 15, 0, Math.PI * 2); ctx.arc(x + 42, y - 10, 15, 0, Math.PI * 2); ctx.fill();
+    case 'ambulance': {
+      const ambImg = getSpriteImage('furn_ambulance');
+      if (ambImg) {
+        drawSoftShadow(ctx, x, y + 4, 80, 12);
+        drawSpriteAtFeet(ctx, ambImg, x, y + 8, 124);
+        if (wf.sirenOn) {
+          const fl = Math.floor(nowSec * 7) % 2 === 0;
+          const sg = ctx.createRadialGradient(x + 8, y - 108, 3, x + 8, y - 108, 36);
+          sg.addColorStop(0, fl ? 'rgba(255, 77, 109, 0.7)' : 'rgba(110, 198, 255, 0.7)');
+          sg.addColorStop(1, 'rgba(255, 255, 255, 0)');
+          ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(x + 8, y - 108, 36, 0, Math.PI * 2); ctx.fill();
+        }
+      } else {
+        drawBox3D(ctx, x - 76, y - 14, 152, 74, 24, '#ffffff', '#f5f9fc', '#d5e2eb', 14);
+        ctx.fillStyle = '#ff6b6b'; ctx.fillRect(x - 24, y - 64, 34, 10); ctx.fillRect(x - 12, y - 76, 10, 34);
+        ctx.fillStyle = wf.sirenOn && Math.floor(nowSec * 6) % 2 === 0 ? '#ff4d6d' : '#6ec6ff';
+        roundRect(ctx, x + 20, y - 98, 20, 12, 5); ctx.fill();
+        ctx.fillStyle = '#3d344a'; ctx.beginPath(); ctx.arc(x - 42, y - 10, 15, 0, Math.PI * 2); ctx.arc(x + 42, y - 10, 15, 0, Math.PI * 2); ctx.fill();
+      }
       break;
+    }
     case 'helipad': {
-      ctx.fillStyle = '#758a9e'; ctx.beginPath(); ctx.ellipse(x, y - 4, 72, 16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#758a9e'; ctx.beginPath(); ctx.ellipse(x, y - 4, 76, 16, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.5; ctx.stroke();
       ctx.fillStyle = '#ffd166'; ctx.font = '700 18px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillText('H', x, y + 2);
-      const lift = wf.heliSpin > 0 ? Math.sin(nowSec * 8) * 14 - 16 : 0;
-      ctx.save(); ctx.translate(x, y - 34 + lift);
-      drawBox3D(ctx, -44, 0, 88, 38, 16, '#90e3cc', '#6ec6ff', '#4b9cd9', 16);
-      const bladeW = wf.heliSpin > 0 ? 78 * Math.abs(Math.cos(nowSec * 28)) + 16 : 74;
-      ctx.strokeStyle = '#3d344a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-bladeW, -48); ctx.lineTo(bladeW, -48); ctx.stroke();
-      ctx.restore();
+      const lift = wf.heliSpin > 0 ? Math.sin(nowSec * 8) * 14 - 22 : 0;
+      const heliImg = getSpriteImage('furn_helicopter');
+      if (heliImg) {
+        drawSoftShadow(ctx, x, y - 4, 62 * (wf.heliSpin > 0 ? 0.78 : 1), 10);
+        drawSpriteAtFeet(ctx, heliImg, x, y + 2 + lift, 118);
+      } else {
+        ctx.save(); ctx.translate(x, y - 34 + lift);
+        drawBox3D(ctx, -44, 0, 88, 38, 16, '#90e3cc', '#6ec6ff', '#4b9cd9', 16);
+        const bladeW = wf.heliSpin > 0 ? 78 * Math.abs(Math.cos(nowSec * 28)) + 16 : 74;
+        ctx.strokeStyle = '#3d344a'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-bladeW, -48); ctx.lineTo(bladeW, -48); ctx.stroke();
+        ctx.restore();
+      }
       break;
     }
 
@@ -1498,13 +1519,14 @@ function drawStreetForeground(ctx, state, sky, nowSec) {
   }
   const amb = state.ambient;
   if (amb && amb.scooterCooldown <= 0) {
-    ctx.save(); ctx.translate(amb.scooterX, STREET_Y + 12 + Math.sin(nowSec * 18) * 1.5); ctx.scale(amb.scooterDir, 1);
-    drawSoftShadow(ctx, 0, 8, 36, 7); ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
-    ctx.fillStyle = '#473d4a'; ctx.beginPath(); ctx.arc(-22, 0, 11, 0, Math.PI * 2); ctx.arc(22, 0, 11, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#7ce2c3'; roundRect(ctx, -30, -24, 58, 22, 10); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffd166'; roundRect(ctx, -34, -44, 24, 22, 6); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ff85b3'; roundRect(ctx, 14, -40, 12, 22, 5); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ff7eb6'; ctx.beginPath(); ctx.arc(2, -46, 11, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const isCar = amb.scooterKind === 'car';
+    const vehImg = getSpriteImage(isCar ? 'prop_car' : 'prop_scooter');
+    const bob = Math.sin(nowSec * 14) * 1.8;
+    ctx.save();
+    drawSoftShadow(ctx, amb.scooterX, STREET_Y + 24, isCar ? 64 : 44, 9);
+    if (vehImg) {
+      drawSpriteAtFeet(ctx, vehImg, amb.scooterX, STREET_Y + 28 + bob, isCar ? 82 : 88, amb.scooterDir || 1);
+    }
     ctx.restore();
   }
   ctx.restore();

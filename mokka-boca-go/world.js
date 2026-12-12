@@ -85,7 +85,7 @@ export const STATIONS = [
   },
   {
     id: 'bookshelf', name: 'Story Shelf', emoji: '📚', room: 'bedroom', floor: 1,
-    x: 498, y: FLOOR_1_Y, w: 72, h: 136, capacity: 1,
+    x: 498, y: FLOOR_1_Y, w: 72, h: 136, capacity: 1, tappable: true,
     action: 'read', verb: 'reading an adventure book',
     effects: { fun: 18, energy: 4 }, duration: 7, stars: 2,
   },
@@ -225,14 +225,25 @@ export const STATIONS = [
 
 export const STATION_BY_ID = Object.fromEntries(STATIONS.map(s => [s.id, s]));
 
-// Surfaces where portable props magnetically rest (tables, counters, bath, shelves)
+// Surfaces where portable props magnetically snap & rest (wall shelves, bookcases, desks, tables, counters, bath!)
 export const SURFACES = [
-  { floor: 0, x1: 386, x2: 502, y: FLOOR_0_Y - 50 },   // Kitchen table
+  // Upstairs Wall Shelves, Bookcases, Gaming Desk, Bed & Bath
+  { floor: 1, x1: 310, x2: 430, y: FLOOR_1_Y - 122 },  // Bedroom upper wall shelves
+  { floor: 1, x1: 458, x2: 534, y: FLOOR_1_Y - 94 },   // Bedroom Story Shelf top
+  { floor: 1, x1: 282, x2: 392, y: FLOOR_1_Y - 46 },   // Bedroom Gaming PC desk
+  { floor: 1, x1: 134, x2: 274, y: FLOOR_1_Y - 42 },   // Bed top
+  { floor: 1, x1: 660, x2: 750, y: FLOOR_1_Y - 118 },  // Bath wall art shelf
+  { floor: 1, x1: 772, x2: 840, y: FLOOR_1_Y - 56 },   // Bath vanity counter
+  { floor: 1, x1: 932, x2: 1072, y: FLOOR_1_Y - 40 },  // Bathtub float surface
+  // Downstairs Kitchen Shelves, Counters, Living Room Console/Niche & Café Shelves
+  { floor: 0, x1: 210, x2: 360, y: FLOOR_0_Y - 146 },  // Kitchen upper wall shelf
   { floor: 0, x1: 215, x2: 372, y: FLOOR_0_Y - 66 },   // Kitchen stove & toaster counter
-  { floor: 0, x1: 1428, x2: 1666, y: FLOOR_0_Y - 62 }, // Café espresso & bakery counter
-  { floor: 0, x1: 1692, x2: 1806, y: FLOOR_0_Y - 48 }, // Café bistro table
-  { floor: 1, x1: 148, x2: 318, y: FLOOR_1_Y - 38 },   // Bed top
-  { floor: 1, x1: 932, x2: 1072, y: FLOOR_1_Y - 38 },  // Bathtub float surface
+  { floor: 0, x1: 386, x2: 502, y: FLOOR_0_Y - 52 },   // Kitchen table
+  { floor: 0, x1: 822, x2: 934, y: FLOOR_0_Y - 44 },   // Living Room TV console
+  { floor: 0, x1: 936, x2: 1030, y: FLOOR_0_Y - 118 }, // Living Room arched wall niche shelf
+  { floor: 0, x1: 1428, x2: 1666, y: FLOOR_0_Y - 62 }, // Café espresso & pastry counter
+  { floor: 0, x1: 1510, x2: 1710, y: FLOOR_0_Y - 144 },// Café bakery wall shelf
+  { floor: 0, x1: 1692, x2: 1806, y: FLOOR_0_Y - 50 }, // Café bistro table
 ];
 
 export const WALL_THEMES = [

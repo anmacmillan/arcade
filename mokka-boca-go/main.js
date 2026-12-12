@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=9';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=9';
+} from './world.js?v=10';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=10';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -13,19 +13,19 @@ import {
   stepSimulation, commandToStation, commandChat, clearCurrentAction, freezeAllCharacters,
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=9';
+} from './sim.js?v=10';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=9';
-import { loadRoomAssets } from './assets.js?v=9';
-import { renderIslandMap } from './island.js?v=9';
+} from './renderer.js?v=10';
+import { loadRoomAssets } from './assets.js?v=10';
+import { renderIslandMap } from './island.js?v=10';
 import {
   CLIENT_ID, PLAYER_PRESETS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave
-} from './cloud.js?v=9';
-import { sound } from './audio.js?v=9';
+} from './cloud.js?v=10';
+import { sound } from './audio.js?v=10';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -792,7 +792,7 @@ function renderToybox() {
     btn.innerHTML = `<span class="em">${item.emoji}</span><span>${item.name}</span>`;
     btn.addEventListener('click', () => {
       sound.ensure(); sound.pop();
-      if (state.props.length >= 36) state.props.shift();
+      if (state.props.length >= 48) state.props.shift();
       const hasBasement = !!getVenueConfig(state.venueType).hasBasement;
       const dropFloor = getFloorForY(camera.cy, hasBasement);
       const dropX = clampXForFloor(camera.cx + (Math.random() - 0.5) * 90, dropFloor);

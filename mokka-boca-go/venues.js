@@ -10,7 +10,7 @@ import {
   FLOOR_1_TOP, FLOOR_1_Y, FLOOR_0_TOP, FLOOR_0_Y, FLOOR_B_TOP, FLOOR_B_Y,
   VILLA_LEFT, VILLA_RIGHT, GARDEN_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   STATIONS as VILLA_STATIONS, ROOMS as VILLA_ROOMS
-} from './world.js?v=9';
+} from './world.js?v=10';
 
 export const VENUE_TYPES = [
   { id: 'villa',    name: 'Family Villa',    emoji: '🏡', defaultRoof: 'coral',    desc: 'Bedroom, Bath, Kitchen, Living & Café' },
@@ -64,7 +64,7 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'stageMic',   name: 'Karaoke Stage', emoji: '🎤', room: 'r_dn_r', floor: 0, x: 954, y: FLOOR_0_Y, w: 120, h: 118, capacity: 2, tappable: true, action: 'dance', verb: 'singing on the music stage', effects: { fun: 30, social: 18 }, duration: 6.5, stars: 4 },
         { id: 'hoop',       name: 'Basketball Hoop', emoji: '🏀', room: 'yard', floor: 0, x: 1220, y: FLOOR_0_Y, w: 96, h: 160, capacity: 1, tappable: true, action: 'sports', verb: 'shooting three-pointers', effects: { fun: 34, energy: -8 }, duration: 6, stars: 5 },
         { id: 'swing',      name: 'Yard Swing', emoji: '🌿', room: 'yard', floor: 0, x: 1340, y: FLOOR_0_Y, w: 94, h: 164, capacity: 1, action: 'swing', verb: 'swinging at recess', effects: { fun: 30 }, duration: 6, seatOffset: { x: 0, y: -26 } },
-        { id: 'bookNook',   name: 'Reading Nook', emoji: '📚', room: 'wing', floor: 0, x: 1560, y: FLOOR_0_Y, w: 144, h: 118, capacity: 2, action: 'read', verb: 'reading comics in the library', effects: { fun: 22, energy: 12 }, duration: 7, stars: 3 },
+        { id: 'bookNook',   name: 'Reading Nook', emoji: '📚', room: 'wing', floor: 0, x: 1560, y: FLOOR_0_Y, w: 144, h: 118, capacity: 2, tappable: true, action: 'read', verb: 'reading comics in the library', effects: { fun: 22, energy: 12 }, duration: 7, stars: 3 },
         { id: 'bistro',     name: 'Snack Table', emoji: '🧃', room: 'wing', floor: 0, x: 1742, y: FLOOR_0_Y, w: 120, h: 78, capacity: 2, action: 'eat', verb: 'sharing juice boxes', effects: { hunger: 26, social: 16 }, duration: 6 },
         { id: 'telescope',  name: 'Astro Scope', emoji: '🔭', room: 'terrace', floor: 1, x: 1520, y: FLOOR_1_Y, w: 84, h: 126, capacity: 1, tappable: true, action: 'stargaze', verb: 'studying planets on the roof', effects: { fun: 28 }, duration: 6.5, stars: 6 },
         { id: 'lounger',    name: 'Beanbag Roof', emoji: '⛱️', room: 'terrace', floor: 1, x: 1690, y: FLOOR_1_Y, w: 156, h: 110, capacity: 2, action: 'sunbathe', verb: 'relaxing on the school roof', effects: { energy: 20, fun: 16 }, duration: 6.5, petFriendly: true },

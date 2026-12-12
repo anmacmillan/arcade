@@ -1,13 +1,16 @@
-// Studio Asset Loader for Mokka Boca Go v9:
-// Loads all 16 cohesive Nano Banana 3 illustrated 1-point perspective room plates
-// + 41 transparent PNG character, skeleton, pet, and hero 3/4 furniture sprites!
+// Studio Asset Loader for Mokka Boca Go v10:
+// Loads all 16 Nano Banana 3 illustrated 1-point perspective room plates,
+// the full 16:9 Toca-style World Explorer Island Map,
+// and 52 transparent PNG character, skeleton, pet, vehicle, map-building & 3/4 furniture sprites!
 
 export const ROOM_IMAGES = {};
 export const SPRITE_IMAGES = {};
 
-const ASSET_VER = '?v=9';
+const ASSET_VER = '?v=10';
 
 const ROOM_FILES = {
+  // World Explorer Island Map
+  island_map:        'assets/island_world_map.jpg',
   // Villa & Mokka Café
   bedroom:           'assets/room_bedroom.jpg',
   bath:              'assets/room_bath.jpg',
@@ -54,8 +57,21 @@ const SPRITE_FILES = {
   pet_puppy:           'assets/sprites/pet_puppy.png',
   pet_bunny:           'assets/sprites/pet_bunny.png',
   pet_ghost:           'assets/sprites/pet_ghost.png',
-  // Full Studio 3/4 Furniture Library (Villa, Café, School, Hospital, Theme Park & Haunted Manor!)
+  // World Explorer Isometric 3D Town Buildings
+  map_villa_coral:     'assets/sprites/map_villa_coral.png',
+  map_villa_lavender:  'assets/sprites/map_villa_lavender.png',
+  map_school:          'assets/sprites/map_school.png',
+  map_hospital:        'assets/sprites/map_hospital.png',
+  map_park:            'assets/sprites/map_park.png',
+  map_haunted:         'assets/sprites/map_haunted.png',
+  // Street Vehicles (Bunny Vespa & Retro Mini Car!)
+  prop_scooter:        'assets/sprites/prop_scooter.png',
+  prop_car:            'assets/sprites/prop_car.png',
+  // Full Studio 3/4 Furniture & Vehicle Library
   furn_bed:            'assets/sprites/furn_bed.png',
+  furn_exam_bed:       'assets/sprites/furn_exam_bed.png',
+  furn_ambulance:      'assets/sprites/furn_ambulance.png',
+  furn_helicopter:     'assets/sprites/furn_helicopter.png',
   furn_sofa:           'assets/sprites/furn_sofa.png',
   furn_fridge:         'assets/sprites/furn_fridge.png',
   furn_stove:          'assets/sprites/furn_stove.png',
