@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, PROP_BY_KIND, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=20';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=20';
+} from './world.js?v=21';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=21';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -14,20 +14,20 @@ import {
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   snapPropToSurface, useToolOnTarget, useHeldTool, triggerCauldronStir,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=20';
+} from './sim.js?v=21';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=20';
-import { loadRoomAssets } from './assets.js?v=20';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=20';
+} from './renderer.js?v=21';
+import { loadRoomAssets } from './assets.js?v=21';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=21';
 import {
   CLIENT_ID, PLAYER_PRESETS, ARCHIPELAGO_ISLANDS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=20';
-import { sound } from './audio.js?v=20';
+} from './cloud.js?v=21';
+import { sound } from './audio.js?v=21';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -836,7 +836,9 @@ async function visitIslandHouse(slug, title, defaultRoof = 'coral', venueType = 
   const clean = setActiveWorldSlug(slug);
   islandOverlay.classList.add('hidden');
   worldLabel.textContent = title;
-  postTicker(state, '🏝️', `Arrived at ${title}! Tap any room to zoom in full-screen!`);
+  lastTickerSeq = -1;
+  tickerEmoji.textContent = '🏝️';
+  tickerText.textContent = `Arrived at ${title}! Tap any room to zoom in full-screen!`;
   setSyncBadge('saving');
   try {
     const data = await loadCloudWorld(clean);
@@ -850,8 +852,11 @@ async function visitIslandHouse(slug, title, defaultRoof = 'coral', venueType = 
       await flushCloudSave();
     }
     worldLabel.textContent = state.worldTitle;
+    lastTickerSeq = -1;
     buildCamRooms(); renderDecorPanel(); updateInspectorUI(); focusCameraView('town');
     postTicker(state, '🏝️', `Arrived at ${state.worldTitle}! Tap any room to zoom in full-screen!`);
+    tickerEmoji.textContent = '🏝️';
+    tickerText.textContent = `Arrived at ${state.worldTitle}! Tap any room to zoom in full-screen!`;
     setSyncBadge('saved');
     heartbeatPresence(playerProfile, state.worldSlug, state.worldTitle, null);
   } catch {
@@ -987,8 +992,17 @@ const WEATHER_MODES = [
 function updateWeatherUI() {
   const curId = state.worldFlags?.weather || 'sunny';
   const cur = WEATHER_MODES.find(w => w.id === curId) || WEATHER_MODES[0];
-  if (weatherIcon) weatherIcon.textContent = cur.icon;
-  if (weatherLabel) weatherLabel.textContent = cur.label;
+  const isNightNow = state.timeHours >= 20.5 || state.timeHours < 6.0;
+  if (curId === 'sunny' && isNightNow) {
+    if (weatherIcon) weatherIcon.textContent = '🌙';
+    if (weatherLabel) weatherLabel.textContent = 'Clear';
+  } else if (curId === 'rainbow' && isNightNow) {
+    if (weatherIcon) weatherIcon.textContent = '✨';
+    if (weatherLabel) weatherLabel.textContent = 'Starlight';
+  } else {
+    if (weatherIcon) weatherIcon.textContent = cur.icon;
+    if (weatherLabel) weatherLabel.textContent = cur.label;
+  }
   if (btnIslandWeather) btnIslandWeather.textContent = `${cur.icon} ${cur.label}`;
 }
 function cycleWeather() {

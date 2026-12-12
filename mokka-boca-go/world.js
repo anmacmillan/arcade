@@ -111,13 +111,13 @@ export const STATIONS = [
   },
   {
     id: 'bath', name: 'Bubble Bath', emoji: '🫧', room: 'bath', floor: 1,
-    x: 966, y: FLOOR_1_Y, w: 142, h: 86, capacity: 1, tappable: true, stateKey: 'bathFull',
+    x: 960, y: FLOOR_1_Y, w: 138, h: 86, capacity: 1, tappable: true, stateKey: 'bathFull',
     action: 'bath', verb: 'splashing in the bubble bath',
     effects: { hygiene: 40, fun: 14 }, duration: 7.5, seatOffset: { x: 0, y: -14 },
   },
   {
     id: 'shower', name: 'Rain Shower', emoji: '🚿', room: 'bath', floor: 1,
-    x: 1084, y: FLOOR_1_Y, w: 66, h: 158, capacity: 1, tappable: true, stateKey: 'showerOn',
+    x: 1074, y: FLOOR_1_Y, w: 58, h: 152, capacity: 1, tappable: true, stateKey: 'showerOn',
     action: 'shower', verb: 'singing in the warm rain shower',
     effects: { hygiene: 44, energy: 14, fun: 10 }, duration: 6.0,
   },

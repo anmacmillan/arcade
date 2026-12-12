@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=20';
-import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=20';
-import { sound } from './audio.js?v=20';
+} from './world.js?v=21';
+import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=21';
+import { sound } from './audio.js?v=21';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -526,20 +526,49 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
     }
   }
   if (Array.isArray(snapshot.props)) {
-    const layout = getVenueConfig(venueType).layout || 'standard';
-    const rawHydrated = snapshot.props.map(sp => {
+    const vCfg = getVenueConfig(venueType);
+    const layout = vCfg.layout || 'standard';
+    const skiAllowed = new Set(['sled', 'skiGoggles', 'snowball', 'cowbell', 'camera', 'balloonToy', 'confettiPop', 'sunglasses', 'snowGlobe', 'duck']);
+    // Deduplicate stale/spammed props from old cloud saves (max 2 of any kind per room, strip off-theme ski slope items!)
+    const seenPerRoomKind = new Map();
+    const cleanedSaved = [];
+    for (const sp of snapshot.props) {
       const f = venueType === 'park' ? 0 : (sp.floor ?? 0);
-      return [sp.kind, clampXForFloor(sp.x, f, null, layout), Math.min(getFloorY(f) + 6, sp.y), f, sp.isOn];
-    });
-    // Guarantee every room in even previously-saved houses is topped up to 10+ unique interactive curiosities!
-    const toppedUp = buildEnrichedPropsForVenue(venueType, rawHydrated.map(r => r.slice(0, 4)));
+      const cx = clampXForFloor(sp.x, f, null, layout);
+      const cy = Math.min(getFloorY(f) + 6, sp.y);
+      const rm = vCfg.rooms.find(r => r.floor === f && cx >= r.x1 && cx <= r.x2);
+      if (rm?.id === 'sk_slope' && !skiAllowed.has(sp.kind)) continue;
+      if (rm?.id === 'terrace') continue; // No floating clutter on cafe sky terrace!
+      const rk = `${rm?.id || f}_${sp.kind}`;
+      const count = seenPerRoomKind.get(rk) || 0;
+      if (count >= 2) continue;
+      seenPerRoomKind.set(rk, count + 1);
+      // Keep ski slope props seated cleanly on the diagonal piste!
+      const finalY = rm?.id === 'sk_slope'
+        ? Math.round(getFloorY(0) - 18 - Math.max(0, Math.min(1, (cx - rm.x1) / Math.max(1, rm.x2 - rm.x1))) * 180)
+        : cy;
+      cleanedSaved.push([sp.kind, cx, finalY, f, sp.isOn, sp.pinnedY]);
+    }
+    const toppedUp = buildEnrichedPropsForVenue(venueType, cleanedSaved.map(r => r.slice(0, 4)));
     base.props = toppedUp.map((t, idx) => {
-      const isOn = idx < rawHydrated.length ? rawHydrated[idx][4] : true;
-      const savedPinned = idx < snapshot.props.length ? snapshot.props[idx].pinnedY : undefined;
+      const isOn = idx < cleanedSaved.length ? cleanedSaved[idx][4] : true;
+      const savedPinned = idx < cleanedSaved.length ? cleanedSaved[idx][5] : undefined;
       const p = makeProp(t[0], t[1], t[2], t[3], isOn);
       if (typeof savedPinned === 'number') p.pinnedY = savedPinned;
       else if (t[2] >= getFloorY(t[3]) - 54) p.depthY = t[2];
       return p;
+    });
+  }
+  // If arriving during deep night (22:30..06:15), tuck available characters naturally into free beds so night scenes look authentically asleep!
+  if (base.timeHours >= 22.5 || base.timeHours < 6.2) {
+    const beds = getActiveStations(base).filter(s => s.id === 'bed' || s.id === 'examBed');
+    beds.forEach((b, idx) => {
+      const ch = base.characters.filter(c => !c.isPet)[idx];
+      if (ch) {
+        ch.floor = b.floor; ch.x = b.x; ch.y = getFloorY(b.floor);
+        ch.targetStationId = b.id; ch.state = 'acting'; ch.actionTimer = 18;
+        ch.activityText = 'Sleeping peacefully';
+      }
     });
   }
   return base;
@@ -2274,11 +2303,26 @@ function chooseNextAutonomousAction(state, c) {
     if (snack && Math.abs(snack.x - c.x) < 140) { givePropToCharacter(state, snack, c); c.thinkCooldown = 3.2; return; }
   }
 
-  // Natural Day/Night Circadian Sleep Rhythm (individual bedtimes between 8pm & 1am, wake 6:45am-8:30am!)
+  // HARD CIRCADIAN SLEEP OVERRIDE (22:00..06:30 or Exhausted Energy < 26):
+  // Immediately route to an unclaimed bed (or cosy sofa/hammock if beds are full) — NEVER stand awake with a bed bubble!
   const h = state.timeHours;
   const bt = c.bedtimeHour ?? 21.5;
   const wt = c.wakeHour ?? 7.5;
   const pastBedtime = (bt < 24) ? (h >= bt || h < wt) : (h >= (bt - 24) && h < wt);
+  const exhausted = c.needs.energy < 26;
+  if (!c.isPet && (pastBedtime || exhausted)) {
+    const stations = getActiveStations(state);
+    const freeBed = stations.find(st => (st.id === 'bed' || st.id === 'examBed') && state.characters.filter(o => o.id !== c.id && o.targetStationId === st.id).length < (st.capacity || 1));
+    if (freeBed) {
+      commandToStation(state, c, freeBed.id);
+      return;
+    }
+    const freeCouch = stations.find(st => (st.id === 'sofa' || st.id === 'hammock' || st.id === 'bauhausSofa') && state.characters.filter(o => o.id !== c.id && o.targetStationId === st.id).length < (st.capacity || 2));
+    if (freeCouch) {
+      commandToStation(state, c, freeCouch.id);
+      return;
+    }
+  }
 
   for (const st of getActiveStations(state)) {
     if (!st.action || st.capacity === 0) continue;
