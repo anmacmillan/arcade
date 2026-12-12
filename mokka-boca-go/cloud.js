@@ -16,32 +16,54 @@ export const PLAYER_PRESETS = [
   { name: 'Daddy',  emoji: '☕', color: '#54bd9f' },
 ];
 
-// 6 scenic island plot coordinates (normalised 0..1 on the 1280x760 island canvas)
+// 8 scenic island plot coordinates (normalised 0..1 on the island canvas):
+// 6 vibrant starter buildings (Margot's Villa, Manon's Villa, School, Hospital, Theme Park, Haunted Mansion)
+// + 2 open buildable beach/meadow plots for adding even more houses!
 export const ISLAND_PLOT_SLOTS = [
   {
-    slotId: 'plot_margot', x: 0.25, y: 0.44, zone: 'Blossom Cove',
+    slotId: 'plot_margot', x: 0.22, y: 0.40, zone: 'Blossom Cove',
     defaultBuilt: {
-      slug: 'margot-house', title: "Margot's Villa", owner: 'Margot',
-      roofTheme: 'coral', style: 'villa',
+      slug: 'margot-house', title: "Margot's House", owner: 'Margot',
+      roofTheme: 'coral', style: 'villa', venueType: 'villa',
     },
   },
   {
-    slotId: 'plot_manon', x: 0.50, y: 0.34, zone: 'Starlight Hill',
+    slotId: 'plot_manon', x: 0.43, y: 0.30, zone: 'Starlight Hill',
     defaultBuilt: {
       slug: 'manon-house', title: "Manon's Villa", owner: 'Manon',
-      roofTheme: 'lavender', style: 'villa',
+      roofTheme: 'lavender', style: 'villa', venueType: 'villa',
     },
   },
   {
-    slotId: 'plot_town', x: 0.74, y: 0.46, zone: 'Harbour Café',
+    slotId: 'plot_school', x: 0.65, y: 0.31, zone: 'Academy Green',
     defaultBuilt: {
-      slug: 'mokka-town', title: 'Mokka Town & Café', owner: 'Everyone',
-      roofTheme: 'mint', style: 'cafe',
+      slug: 'mokka-academy', title: 'Mokka Academy', owner: 'Town',
+      roofTheme: 'gold', style: 'school', venueType: 'school',
     },
   },
-  { slotId: 'plot_beach',  x: 0.31, y: 0.71, zone: 'Sunny Beach',   defaultBuilt: null },
-  { slotId: 'plot_meadow', x: 0.54, y: 0.68, zone: 'Clover Meadow', defaultBuilt: null },
-  { slotId: 'plot_cliff',  x: 0.76, y: 0.72, zone: 'Lighthouse Bay',defaultBuilt: null },
+  {
+    slotId: 'plot_hospital', x: 0.80, y: 0.46, zone: 'Harbour Clinic',
+    defaultBuilt: {
+      slug: 'sunny-hospital', title: 'Sunny Hospital', owner: 'Town',
+      roofTheme: 'sky', style: 'hospital', venueType: 'hospital',
+    },
+  },
+  {
+    slotId: 'plot_park', x: 0.56, y: 0.55, zone: 'Carnival Pier',
+    defaultBuilt: {
+      slug: 'mokka-park', title: 'Theme Park', owner: 'Town',
+      roofTheme: 'berry', style: 'park', venueType: 'park',
+    },
+  },
+  {
+    slotId: 'plot_haunted', x: 0.75, y: 0.72, zone: 'Whisper Woods',
+    defaultBuilt: {
+      slug: 'haunted-manor', title: 'Haunted Manor', owner: 'Town',
+      roofTheme: 'lavender', style: 'haunted', venueType: 'haunted',
+    },
+  },
+  { slotId: 'plot_beach',  x: 0.25, y: 0.70, zone: 'Sunny Beach',   defaultBuilt: null },
+  { slotId: 'plot_meadow', x: 0.47, y: 0.74, zone: 'Clover Meadow', defaultBuilt: null },
 ];
 
 export function slugifyWorld(name) {
@@ -130,6 +152,7 @@ export async function loadIslandState() {
         owner: info.owner || 'Family',
         roofTheme: meta.roofTheme || info.roofTheme || 'coral',
         style: info.style || 'villa',
+        venueType: meta.venueType || info.venueType || info.style || 'villa',
         chars: meta.chars || 6,
         stars: meta.stars || 25,
         updatedAt: meta.updatedAt || info.updatedAt || 0,
@@ -146,14 +169,15 @@ export async function loadIslandState() {
   return { plots, onlinePlayers };
 }
 
-export async function claimIslandPlot(slotId, { title, owner, roofTheme, style }) {
+export async function claimIslandPlot(slotId, { title, owner, roofTheme, style, venueType }) {
   const slug = slugifyWorld(title);
   const rec = {
     slug,
     title: String(title || 'New House').trim().slice(0, 22),
     owner: String(owner || 'Family').trim().slice(0, 14),
     roofTheme: roofTheme || 'coral',
-    style: style || 'villa',
+    style: style || venueType || 'villa',
+    venueType: venueType || style || 'villa',
     updatedAt: Date.now(),
   };
   await fetch(`${DB}/island/plots/${slotId}.json`, {
@@ -188,6 +212,7 @@ export async function saveCloudWorld(slug, snapshot) {
 
   const meta = {
     title: stamped.worldTitle || clean,
+    venueType: stamped.venueType || 'villa',
     roofTheme: stamped.worldFlags?.roofTheme || 'coral',
     chars: Array.isArray(stamped.characters) ? stamped.characters.length : 0,
     stars: Math.round(stamped.stars || 0),

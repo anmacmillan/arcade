@@ -1,30 +1,27 @@
-// Main entry point (v4 — Mokka Island Multiplayer):
-// Pinch-to-zoom, wheel zoom, 1-finger pan, room camera glide,
-// interactive Mokka Island map (separate houses for Margot, Manon & Dad + buildable plots),
-// live 2-3 player Firebase RTDB co-op sync, guest cursors & wave alerts!
+// Main entry point (v5 — Full-Screen Room Zoom, 5 Island Venues, Home Designer
+// Asset Library, Expanded Character Creator & Live 2-3 Player Co-Op!)
 
 import {
-  WORLD_W, WORLD_H, CAMERA_VIEWS,
-  STATIONS, PROP_CATALOG, WALL_THEMES, ROOF_THEMES,
+  WORLD_W, WORLD_H, PROP_CATALOG, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
 } from './world.js';
+import { getVenueConfig, getVenueCameraViews } from './venues.js';
 import {
-  TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, HATS,
-  createDefaultState, makeCharacter, makeProp,
-  serializeWorld, hydrateWorld, mergeRemoteWorld,
+  TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
+  createDefaultState, makeCharacter, makePet, makeProp,
+  getActiveStations, serializeWorld, hydrateWorld, mergeRemoteWorld,
   stepSimulation, commandToStation, commandChat, clearCurrentAction,
-  givePropToCharacter, toggleStationByTap, getMoodInfo, getTownHappiness,
-  postTicker, spawnParticle
+  givePropToCharacter, togglePropByTap, toggleStationByTap,
+  getMoodInfo, getTownHappiness, postTicker, spawnParticle
 } from './sim.js';
 import {
-  renderWorld, computeCameraTransform, screenToWorld, drawCharacterPortrait
+  renderWorld, computeCameraTransform, computeRoomFitCamera, screenToWorld, drawCharacterPortrait
 } from './renderer.js';
 import { loadRoomAssets } from './assets.js';
 import { renderIslandMap } from './island.js';
 import {
   CLIENT_ID, PLAYER_PRESETS, ISLAND_PLOT_SLOTS,
-  slugifyWorld, getPlayerProfile, setPlayerProfile,
-  getActiveWorldSlug, setActiveWorldSlug,
+  getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave
 } from './cloud.js';
@@ -77,8 +74,10 @@ const btnCloseInsp = document.getElementById('btnCloseInsp');
 const toyboxDrawer = document.getElementById('toyboxDrawer');
 const toyGrid = document.getElementById('toyGrid');
 const decorPanel = document.getElementById('decorPanel');
-const tabToys = document.getElementById('tabToys');
+const tabItems = document.getElementById('tabItems');
 const tabDecor = document.getElementById('tabDecor');
+const libraryHint = document.getElementById('libraryHint');
+const btnToggleLights = document.getElementById('btnToggleLights');
 const btnTidyProps = document.getElementById('btnTidyProps');
 const btnCloseToybox = document.getElementById('btnCloseToybox');
 
@@ -88,12 +87,12 @@ const studioPreview = document.getElementById('studioPreview');
 const studioPreviewCtx = studioPreview.getContext('2d');
 const studioName = document.getElementById('studioName');
 const studioControls = document.getElementById('studioControls');
+const btnAddPet = document.getElementById('btnAddPet');
 const btnAddChar = document.getElementById('btnAddChar');
 const btnRandomLook = document.getElementById('btnRandomLook');
 const btnRemoveChar = document.getElementById('btnRemoveChar');
 const btnCloseStudio = document.getElementById('btnCloseStudio');
 
-// Island & Multiplayer DOM refs
 const islandOverlay = document.getElementById('islandOverlay');
 const islandCanvas = document.getElementById('islandCanvas');
 const islandCtx = islandCanvas.getContext('2d');
@@ -120,31 +119,31 @@ const btnClosePlayer = document.getElementById('btnClosePlayer');
 // --- State & Camera ---
 let playerProfile = getPlayerProfile();
 const initialSlug = getActiveWorldSlug();
+const initialSlot = ISLAND_PLOT_SLOTS.find(s => s.defaultBuilt?.slug === initialSlug);
 const cachedLocal = loadLocalWorld(initialSlug);
 let state = cachedLocal
-  ? hydrateWorld(cachedLocal, initialSlug, cachedLocal.worldTitle || formatSlugTitle(initialSlug))
-  : createDefaultState(initialSlug, formatSlugTitle(initialSlug));
+  ? hydrateWorld(cachedLocal, initialSlug, cachedLocal.worldTitle || formatSlugTitle(initialSlug), initialSlot?.defaultBuilt?.venueType || 'villa')
+  : createDefaultState(initialSlug, formatSlugTitle(initialSlug), initialSlot?.defaultBuilt?.venueType || 'villa');
 
 let viewW = window.innerWidth;
 let viewH = window.innerHeight;
 
 const MIN_ZOOM = 0.92;
-const MAX_ZOOM = 2.8;
+const MAX_ZOOM = 4.2; // Supports true full-screen single-room zoom!
 const camera = { cx: WORLD_W / 2, cy: 500, zoom: 1.0 };
 const camTarget = { cx: WORLD_W / 2, cy: 500, zoom: 1.0 };
 let activeRoomView = 'town';
+let activeAssetCat = 'decor';
 let viewport = computeCameraTransform(viewW, viewH, camera);
 
 let lastTickerSeq = -1;
 let studioCharId = state.characters[0]?.id || null;
 
-// Multi-pointer + drag tracking
 const activePointers = new Map();
 let pinchStart = null;
 let drag = null;
 let lastPointerWorld = null;
 
-// Cloud & Multiplayer state
 let saveTimer = null;
 let syncState = 'idle';
 let lastSyncedTimestamp = cachedLocal?.updatedAt || 0;
@@ -154,23 +153,27 @@ let islandPlots = ISLAND_PLOT_SLOTS.map(s => ({ ...s, built: s.defaultBuilt ? { 
 let islandHitZones = [];
 let islandHoverSlot = null;
 let pendingBuildPlot = null;
-let pendingBuildRoof = 'coral';
+let pendingBuildRoof = 'mint';
 let pendingBuildStyle = 'villa';
 
 function formatSlugTitle(slug) {
-  if (slug === 'margot-house') return "Margot's Villa";
-  if (slug === 'manon-house')  return "Manon's Villa";
-  if (slug === 'mokka-town')   return 'Mokka Town & Café';
-  return slug.split('-').map(w => w ? w[0].toUpperCase() + w.slice(1) : '').join(' ');
+  const map = {
+    'margot-house': "Margot's House",
+    'manon-house': "Manon's Villa",
+    'mokka-academy': 'Mokka Academy',
+    'sunny-hospital': 'Sunny Hospital',
+    'mokka-park': 'Theme Park',
+    'haunted-manor': 'Haunted Manor',
+  };
+  return map[slug] || slug.split('-').map(w => w ? w[0].toUpperCase() + w.slice(1) : '').join(' ');
 }
 
 function updatePlayerPill() {
   playerEmoji.textContent = playerProfile.emoji || '✨';
   playerNameEl.textContent = playerProfile.name;
   const peersInHouse = onlinePlayers.filter(p => p.clientId !== CLIENT_ID && p.worldSlug === state.worldSlug);
-  const totalHere = peersInHouse.length + 1;
   if (peersInHouse.length > 0) {
-    onlineBadge.textContent = `● ${totalHere} here`;
+    onlineBadge.textContent = `● ${peersInHouse.length + 1} here`;
     onlineBadge.classList.remove('hidden');
   } else {
     onlineBadge.classList.add('hidden');
@@ -179,15 +182,23 @@ function updatePlayerPill() {
 
 function clampCamera(cam) {
   cam.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, cam.zoom));
-  const marginX = Math.max(180, 960 / cam.zoom);
-  const marginY = Math.max(160, 420 / cam.zoom);
-  cam.cx = Math.max(marginX - 180, Math.min(WORLD_W - marginX + 180, cam.cx));
-  cam.cy = Math.max(marginY - 40, Math.min(WORLD_H - marginY + 90, cam.cy));
+  cam.cx = Math.max(120, Math.min(WORLD_W - 120, cam.cx));
+  cam.cy = Math.max(180, Math.min(WORLD_H - 120, cam.cy));
 }
 
 function focusCameraView(viewId) {
-  const v = CAMERA_VIEWS.find(x => x.id === viewId) || CAMERA_VIEWS[0];
-  camTarget.cx = v.cx; camTarget.cy = v.cy; camTarget.zoom = v.zoom;
+  const views = getVenueCameraViews(getVenueConfig(state.venueType));
+  const v = views.find(x => x.id === viewId) || views[0];
+  if (v.fullWorld) {
+    camTarget.cx = WORLD_W / 2;
+    camTarget.cy = 500;
+    camTarget.zoom = 1.0;
+  } else if (v.rect) {
+    const fit = computeRoomFitCamera(v.rect, viewW, viewH);
+    camTarget.cx = fit.cx;
+    camTarget.cy = fit.cy;
+    camTarget.zoom = fit.zoom;
+  }
   clampCamera(camTarget);
   activeRoomView = v.id;
   updateCamButtons();
@@ -237,18 +248,15 @@ async function initCloudSync() {
       loadCloudWorld(state.worldSlug),
       loadIslandState().catch(() => null),
     ]);
-    if (isl) {
-      islandPlots = isl.plots;
-      onlinePlayers = isl.onlinePlayers;
-    }
+    if (isl) { islandPlots = isl.plots; onlinePlayers = isl.onlinePlayers; }
     if (cloudData) {
       const localTs = cachedLocal?.updatedAt || 0;
       const cloudTs = cloudData.updatedAt || 0;
       if (cloudTs >= localTs) {
-        state = hydrateWorld(cloudData, state.worldSlug, cloudData.worldTitle || state.worldTitle);
+        state = hydrateWorld(cloudData, state.worldSlug, cloudData.worldTitle || state.worldTitle, cloudData.venueType || state.venueType);
         lastSyncedTimestamp = cloudTs;
         worldLabel.textContent = state.worldTitle;
-        renderDecorPanel();
+        buildCamRooms(); renderDecorPanel();
         postTicker(state, '☁️', `Loaded ${state.worldTitle} from Mokka Island!`);
       }
       setSyncBadge('saved');
@@ -262,32 +270,26 @@ async function initCloudSync() {
   }
 }
 
-// Live Multiplayer Co-Op Heartbeat & Poll (every 2.4 seconds!)
 async function syncMultiplayerStep() {
   try {
     const cursor = lastPointerWorld
       ? { x: lastPointerWorld.x, y: lastPointerWorld.y, dragging: !!(drag && drag.moved && drag.type !== 'pan') }
       : null;
     await heartbeatPresence(playerProfile, state.worldSlug, state.worldTitle, cursor);
-
     const res = await pollMultiplayer(state.worldSlug);
     onlinePlayers = res.onlinePlayers || [];
     updatePlayerPill();
 
-    // Handle incoming island wave!
     if (res.wave && res.wave.id && res.wave.id !== lastSeenWaveId) {
       const fresh = (Date.now() - (res.wave.at || 0)) < 15000;
       lastSeenWaveId = res.wave.id;
       if (fresh && res.wave.fromClient !== CLIENT_ID) {
         sound.sparkle();
         postTicker(state, res.wave.emoji || '👋', `${res.wave.player} waved from ${res.wave.worldTitle}!`);
-        for (let i = 0; i < 8; i++) {
-          spawnParticle(state, camera.cx + (Math.random() - 0.5) * 260, camera.cy + (Math.random() - 0.5) * 140, 'heart', '#ff7eb6');
-        }
+        for (let i = 0; i < 8; i++) spawnParticle(state, camera.cx + (Math.random() - 0.5) * 260, camera.cy + (Math.random() - 0.5) * 140, 'heart', '#ff7eb6');
       }
     }
 
-    // Live co-op world merge if another player edited this same house!
     if (res.world && res.world.updatedAt && res.world.updatedAt > lastSyncedTimestamp && res.world.updatedBy !== CLIENT_ID) {
       lastSyncedTimestamp = res.world.updatedAt;
       mergeRemoteWorld(state, res.world, drag && drag.moved ? drag : null);
@@ -295,14 +297,12 @@ async function syncMultiplayerStep() {
       if (state.selectedId) updateInspectorUI();
     }
 
-    // Also refresh island map metadata if overlay is open
     if (!islandOverlay.classList.contains('hidden')) {
       const isl = await loadIslandState();
-      islandPlots = isl.plots;
-      onlinePlayers = isl.onlinePlayers;
+      islandPlots = isl.plots; onlinePlayers = isl.onlinePlayers;
       renderIslandOnlineBar();
     }
-  } catch { /* silent offline tolerance */ }
+  } catch { /* offline ok */ }
 }
 
 setInterval(syncMultiplayerStep, 2400);
@@ -311,15 +311,12 @@ setInterval(() => { if (state.speed > 0 && syncState !== 'saving') flushCloudSav
 // --- Canvas Sizing ---
 function resizeCanvases() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  viewW = window.innerWidth;
-  viewH = window.innerHeight;
-  canvas.width = Math.round(viewW * dpr);
-  canvas.height = Math.round(viewH * dpr);
+  viewW = window.innerWidth; viewH = window.innerHeight;
+  canvas.width = Math.round(viewW * dpr); canvas.height = Math.round(viewH * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   viewport = computeCameraTransform(viewW, viewH, camera);
 
-  islandCanvas.width = Math.round(viewW * dpr);
-  islandCanvas.height = Math.round(viewH * dpr);
+  islandCanvas.width = Math.round(viewW * dpr); islandCanvas.height = Math.round(viewH * dpr);
   islandCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 window.addEventListener('resize', resizeCanvases);
@@ -331,18 +328,15 @@ canvas.addEventListener('wheel', (e) => {
   const rect = canvas.getBoundingClientRect();
   const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
   const before = screenToWorld(sx, sy, viewport);
-  const factor = Math.exp(-e.deltaY * 0.0022);
-  camTarget.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, camTarget.zoom * factor));
+  camTarget.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, camTarget.zoom * Math.exp(-e.deltaY * 0.0022)));
   const nextVp = computeCameraTransform(viewW, viewH, { ...camTarget, cx: camera.cx, cy: camera.cy });
   const after = screenToWorld(sx, sy, nextVp);
-  camTarget.cx += (before.x - after.x);
-  camTarget.cy += (before.y - after.y);
+  camTarget.cx += (before.x - after.x); camTarget.cy += (before.y - after.y);
   clampCamera(camTarget);
-  activeRoomView = camTarget.zoom < 1.12 ? 'town' : '';
-  updateCamButtons();
+  activeRoomView = camTarget.zoom < 1.12 ? 'town' : ''; updateCamButtons();
 }, { passive: false });
 
-// --- Main House Stage Pointer / Multi-Touch Interaction ---
+// --- Main Stage Pointer / Multi-Touch Interaction ---
 canvas.addEventListener('pointerdown', (e) => {
   sound.ensure();
   canvas.setPointerCapture(e.pointerId);
@@ -351,14 +345,8 @@ canvas.addEventListener('pointerdown', (e) => {
   activePointers.set(e.pointerId, { sx, sy });
 
   if (activePointers.size === 2) {
-    if (drag?.type === 'char') {
-      const c = state.characters.find(x => x.id === drag.id);
-      if (c && c.state === 'dangling') { c.state = 'idle'; c.dangleAngle = 0; }
-    }
-    if (drag?.type === 'prop') {
-      const p = state.props.find(x => x.id === drag.id);
-      if (p) p.isDragged = false;
-    }
+    if (drag?.type === 'char') { const c = state.characters.find(x => x.id === drag.id); if (c && c.state === 'dangling') { c.state = 'idle'; c.dangleAngle = 0; } }
+    if (drag?.type === 'prop') { const p = state.props.find(x => x.id === drag.id); if (p) p.isDragged = false; }
     drag = null;
     const pts = [...activePointers.values()];
     pinchStart = {
@@ -372,36 +360,27 @@ canvas.addEventListener('pointerdown', (e) => {
   const pt = screenToWorld(sx, sy, viewport);
   lastPointerWorld = pt;
 
+  // 1. Props & Placed Home Designer Decor
   for (let i = state.props.length - 1; i >= 0; i--) {
     const p = state.props[i];
-    if (Math.hypot(pt.x - p.x, pt.y - (p.y - 4)) < 28) {
-      if (p.heldBy) {
-        const holder = state.characters.find(c => c.id === p.heldBy);
-        if (holder && holder.heldPropId === p.id) holder.heldPropId = null;
-        p.heldBy = null;
-      }
-      p.isDragged = true; p.vy = 0;
+    if (Math.hypot(pt.x - p.x, pt.y - (p.y - 12)) < 32) {
       drag = { pointerId: e.pointerId, type: 'prop', id: p.id, startX: pt.x, startY: pt.y, startSx: sx, startSy: sy, moved: false, offsetX: p.x - pt.x, offsetY: p.y - pt.y };
-      canvas.classList.add('dragging');
-      sound.pickup();
       return;
     }
   }
 
+  // 2. Characters & Pets
   for (let i = state.characters.length - 1; i >= 0; i--) {
     const c = state.characters[i];
     const hitY = c.isPet ? c.y - 20 : c.y - 44;
-    const hitR = c.isPet ? 34 : 44;
-    if (Math.hypot(pt.x - c.x, pt.y - hitY) < hitR) {
+    if (Math.hypot(pt.x - c.x, pt.y - hitY) < (c.isPet ? 34 : 44)) {
       drag = { pointerId: e.pointerId, type: 'char', id: c.id, startX: pt.x, startY: pt.y, startSx: sx, startSy: sy, moved: false, offsetX: c.x - pt.x, offsetY: c.y - pt.y };
       return;
     }
   }
 
-  drag = {
-    pointerId: e.pointerId, type: 'pan', startX: pt.x, startY: pt.y, startSx: sx, startSy: sy,
-    camStartCx: camTarget.cx, camStartCy: camTarget.cy, moved: false,
-  };
+  // 3. Pan / Station tap
+  drag = { pointerId: e.pointerId, type: 'pan', startX: pt.x, startY: pt.y, startSx: sx, startSy: sy, camStartCx: camTarget.cx, camStartCy: camTarget.cy, moved: false };
 });
 
 canvas.addEventListener('pointermove', (e) => {
@@ -418,18 +397,22 @@ canvas.addEventListener('pointermove', (e) => {
     camTarget.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinchStart.zoom * (dist / pinchStart.dist)));
     camTarget.cx = pinchStart.cx - (midX - pinchStart.midX) / viewport.scale;
     camTarget.cy = pinchStart.cy - (midY - pinchStart.midY) / viewport.scale;
-    clampCamera(camTarget);
-    activeRoomView = ''; updateCamButtons();
+    clampCamera(camTarget); activeRoomView = ''; updateCamButtons();
     return;
   }
 
   if (!drag || drag.pointerId !== e.pointerId) return;
   if (!drag.moved && Math.hypot(sx - drag.startSx, sy - drag.startSy) > 9) {
-    drag.moved = true;
-    canvas.classList.add('dragging');
+    drag.moved = true; canvas.classList.add('dragging');
     if (drag.type === 'char') {
       const c = state.characters.find(x => x.id === drag.id);
       if (c) { clearCurrentAction(c); c.state = 'dangling'; c.activityText = 'Wheee! Flying!'; sound.pickup(); }
+    } else if (drag.type === 'prop') {
+      const p = state.props.find(x => x.id === drag.id);
+      if (p) {
+        if (p.heldBy) { const h = state.characters.find(c => c.id === p.heldBy); if (h && h.heldPropId === p.id) h.heldPropId = null; p.heldBy = null; }
+        p.isDragged = true; p.vy = 0; sound.pickup();
+      }
     }
   }
   if (!drag.moved) return;
@@ -437,8 +420,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (drag.type === 'pan') {
     camTarget.cx = drag.camStartCx - (sx - drag.startSx) / viewport.scale;
     camTarget.cy = drag.camStartCy - (sy - drag.startSy) / viewport.scale;
-    clampCamera(camTarget);
-    activeRoomView = ''; updateCamButtons();
+    clampCamera(camTarget); activeRoomView = ''; updateCamButtons();
   } else if (drag.type === 'char') {
     const c = state.characters.find(x => x.id === drag.id);
     if (c) { const nx = pt.x + drag.offsetX; c.vx = (nx - c.x) * 30; c.x = nx; c.y = pt.y + drag.offsetY; }
@@ -452,18 +434,14 @@ function endPointer(e) {
   activePointers.delete(e.pointerId);
   if (activePointers.size < 2) pinchStart = null;
   if (!drag || drag.pointerId !== e.pointerId) return;
-  const d = drag;
-  drag = null;
-  canvas.classList.remove('dragging');
+  const d = drag; drag = null; canvas.classList.remove('dragging');
 
   if (d.type === 'pan') {
     if (!d.moved) {
-      for (const st of STATIONS) {
+      for (const st of getActiveStations(state)) {
         if (!st.tappable) continue;
-        if (Math.abs(d.startX - st.x) < st.w * 0.56 && d.startY <= st.y + 10 && d.startY >= st.y - st.h - 12) {
-          toggleStationByTap(state, st);
-          markDirtyAndScheduleSave();
-          return;
+        if (Math.abs(d.startX - st.x) < st.w * 0.56 && d.startY <= st.y + 12 && d.startY >= st.y - st.h - 14) {
+          toggleStationByTap(state, st); markDirtyAndScheduleSave(); return;
         }
       }
       state.selectedId = null; updateInspectorUI();
@@ -478,18 +456,15 @@ function endPointer(e) {
     if (!d.moved) {
       state.selectedId = c.id; toyboxDrawer.classList.add('hidden');
       if (c.isPet) sound.meow(); else sound.pop();
-      updateInspectorUI();
-      return;
+      updateInspectorUI(); return;
     }
     c.state = 'idle'; c.dangleAngle = 0;
     const dropFloor = getFloorForY(c.y - 24);
-    c.floor = dropFloor;
-    c.x = clampXForFloor(c.x, dropFloor, getBuildingAt(c.x));
-    c.y = getFloorY(dropFloor);
+    c.floor = dropFloor; c.x = clampXForFloor(c.x, dropFloor, getBuildingAt(c.x)); c.y = getFloorY(dropFloor);
     sound.drop();
 
-    let bestSt = null, bestDist = 78;
-    for (const st of STATIONS) {
+    let bestSt = null, bestDist = 82;
+    for (const st of getActiveStations(state)) {
       if (!st.action || st.capacity === 0 || st.floor !== dropFloor) continue;
       if (st.petOnly && !c.isPet) continue;
       if (c.isPet && !st.petFriendly) continue;
@@ -506,6 +481,11 @@ function endPointer(e) {
   } else if (d.type === 'prop') {
     const p = state.props.find(x => x.id === d.id);
     if (!p) return;
+    if (!d.moved) {
+      // Clean tap on a switchable decor item (Arc Lamp, Lava Lamp, Aquarium, Disco, Fairy Jar, Pumpkin)!
+      if (togglePropByTap(state, p)) markDirtyAndScheduleSave();
+      return;
+    }
     p.isDragged = false;
     p.floor = getFloorForY(p.y);
     p.x = clampXForFloor(p.x, p.floor, getBuildingAt(p.x));
@@ -519,31 +499,29 @@ function endPointer(e) {
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 
-// --- Mokka Island Map Overlay & Plot Building ---
+// --- Mokka Island Map Overlay ---
 async function openIslandMap() {
   sound.ensure(); sound.pop();
   islandOverlay.classList.remove('hidden');
   renderIslandOnlineBar();
   try {
     const isl = await loadIslandState();
-    islandPlots = isl.plots;
-    onlinePlayers = isl.onlinePlayers;
+    islandPlots = isl.plots; onlinePlayers = isl.onlinePlayers;
     renderIslandOnlineBar();
-  } catch { /* use cached plots */ }
+  } catch { /* cached ok */ }
 }
 
 function renderIslandOnlineBar() {
   islandOnlineBar.innerHTML = '';
-  const list = onlinePlayers.length
-    ? onlinePlayers
-    : [{ clientId: CLIENT_ID, player: playerProfile.name, worldSlug: state.worldSlug, worldTitle: state.worldTitle }];
+  const list = onlinePlayers.length ? onlinePlayers : [{ clientId: CLIENT_ID, player: playerProfile.name, worldSlug: state.worldSlug, worldTitle: state.worldTitle }];
   for (const p of list) {
     const btn = document.createElement('button');
     btn.className = 'online-chip';
     const isMe = p.clientId === CLIENT_ID;
     btn.innerHTML = `<span class="online-dot"></span><span><b>${escapeHtml(p.player)}</b> ${isMe ? '(you)' : ''} in ${escapeHtml(p.worldTitle || formatSlugTitle(p.worldSlug))}</span>`;
     btn.onclick = () => {
-      if (p.worldSlug) visitIslandHouse(p.worldSlug, p.worldTitle || formatSlugTitle(p.worldSlug));
+      const slot = islandPlots.find(pl => pl.built?.slug === p.worldSlug);
+      if (p.worldSlug) visitIslandHouse(p.worldSlug, p.worldTitle || formatSlugTitle(p.worldSlug), slot?.built?.roofTheme, slot?.built?.venueType || 'villa');
     };
     islandOnlineBar.appendChild(btn);
   }
@@ -551,8 +529,7 @@ function renderIslandOnlineBar() {
 
 islandCanvas.addEventListener('pointermove', (e) => {
   const rect = islandCanvas.getBoundingClientRect();
-  const x = e.clientX - rect.left, y = e.clientY - rect.top;
-  const hit = islandHitZones.find(z => Math.hypot(x - z.x, y - z.y) < z.r);
+  const hit = islandHitZones.find(z => Math.hypot(e.clientX - rect.left - z.x, e.clientY - rect.top - z.y) < z.r);
   islandHoverSlot = hit ? hit.slotId : null;
   islandCanvas.style.cursor = hit ? 'pointer' : 'default';
 });
@@ -560,19 +537,17 @@ islandCanvas.addEventListener('pointermove', (e) => {
 islandCanvas.addEventListener('pointerdown', (e) => {
   sound.ensure();
   const rect = islandCanvas.getBoundingClientRect();
-  const x = e.clientX - rect.left, y = e.clientY - rect.top;
-  const hit = islandHitZones.find(z => Math.hypot(x - z.x, y - z.y) < z.r);
+  const hit = islandHitZones.find(z => Math.hypot(e.clientX - rect.left - z.x, e.clientY - rect.top - z.y) < z.r);
   if (!hit) return;
   if (hit.plot.built) {
-    visitIslandHouse(hit.plot.built.slug, hit.plot.built.title, hit.plot.built.roofTheme);
+    visitIslandHouse(hit.plot.built.slug, hit.plot.built.title, hit.plot.built.roofTheme, hit.plot.built.venueType || hit.plot.built.style || 'villa');
   } else {
     openBuildPlotModal(hit.plot);
   }
 });
 
-async function visitIslandHouse(slug, title, defaultRoof = 'coral') {
+async function visitIslandHouse(slug, title, defaultRoof = 'coral', venueType = 'villa') {
   sound.sparkle();
-  // Save current house cleanly before hopping across the island!
   await flushCloudSave();
   const clean = setActiveWorldSlug(slug);
   islandOverlay.classList.add('hidden');
@@ -580,24 +555,24 @@ async function visitIslandHouse(slug, title, defaultRoof = 'coral') {
   try {
     const data = await loadCloudWorld(clean);
     if (data) {
-      state = hydrateWorld(data, clean, data.worldTitle || title);
+      state = hydrateWorld(data, clean, data.worldTitle || title, data.venueType || venueType);
       lastSyncedTimestamp = data.updatedAt || Date.now();
     } else {
       const local = loadLocalWorld(clean);
-      state = local ? hydrateWorld(local, clean, title) : createDefaultState(clean, title);
-      state.worldFlags.roofTheme = defaultRoof;
+      state = local ? hydrateWorld(local, clean, title, venueType) : createDefaultState(clean, title, venueType);
+      state.worldFlags.roofTheme = defaultRoof || state.worldFlags.roofTheme;
       await flushCloudSave();
     }
     worldLabel.textContent = state.worldTitle;
-    renderDecorPanel(); updateInspectorUI(); focusCameraView('town');
-    postTicker(state, '🏝️', `Arrived at ${state.worldTitle}!`);
+    buildCamRooms(); renderDecorPanel(); updateInspectorUI(); focusCameraView('town');
+    postTicker(state, '🏝️', `Arrived at ${state.worldTitle}! Tap any room to zoom in full-screen!`);
     setSyncBadge('saved');
     heartbeatPresence(playerProfile, state.worldSlug, state.worldTitle, null);
   } catch {
     const local = loadLocalWorld(clean);
-    state = local ? hydrateWorld(local, clean, title) : createDefaultState(clean, title);
+    state = local ? hydrateWorld(local, clean, title, venueType) : createDefaultState(clean, title, venueType);
     worldLabel.textContent = state.worldTitle;
-    renderDecorPanel(); focusCameraView('town');
+    buildCamRooms(); renderDecorPanel(); focusCameraView('town');
     setSyncBadge('offline');
   }
 }
@@ -616,38 +591,32 @@ function openBuildPlotModal(plot) {
     const sw = document.createElement('button');
     sw.className = 'swatch' + (r.id === pendingBuildRoof ? ' active' : '');
     sw.style.background = r.main; sw.title = r.name;
-    sw.onclick = () => {
-      pendingBuildRoof = r.id; sound.pop();
-      plotRoofSwatches.querySelectorAll('.swatch').forEach(b => b.classList.toggle('active', b === sw));
-    };
+    sw.onclick = () => { pendingBuildRoof = r.id; sound.pop(); plotRoofSwatches.querySelectorAll('.swatch').forEach(b => b.classList.toggle('active', b === sw)); };
     plotRoofSwatches.appendChild(sw);
   }
   plotStyleChips.querySelectorAll('.opt-chip').forEach(ch => {
     ch.classList.toggle('active', ch.dataset.pstyle === pendingBuildStyle);
-    ch.onclick = () => {
-      pendingBuildStyle = ch.dataset.pstyle; sound.pop();
-      plotStyleChips.querySelectorAll('.opt-chip').forEach(b => b.classList.toggle('active', b === ch));
-    };
+    ch.onclick = () => { pendingBuildStyle = ch.dataset.pstyle; sound.pop(); plotStyleChips.querySelectorAll('.opt-chip').forEach(b => b.classList.toggle('active', b === ch)); };
   });
   buildPlotModal.classList.remove('hidden');
 }
 
 btnConfirmBuildPlot.addEventListener('click', async () => {
   if (!pendingBuildPlot) return;
-  const title = plotHouseName.value.trim() || `${playerProfile.name}'s House`;
+  const title = plotHouseName.value.trim() || `${playerProfile.name}'s Place`;
   const slotId = pendingBuildPlot.slotId;
   buildPlotModal.classList.add('hidden');
   sound.sparkle();
   try {
     const rec = await claimIslandPlot(slotId, {
-      title, owner: playerProfile.name, roofTheme: pendingBuildRoof, style: pendingBuildStyle,
+      title, owner: playerProfile.name, roofTheme: pendingBuildRoof, style: pendingBuildStyle, venueType: pendingBuildStyle,
     });
     const slug = setActiveWorldSlug(rec.slug);
-    state = createDefaultState(slug, title);
+    state = createDefaultState(slug, title, pendingBuildStyle);
     state.worldFlags.roofTheme = pendingBuildRoof;
     state.stars += 10;
     worldLabel.textContent = state.worldTitle;
-    renderDecorPanel(); updateInspectorUI(); focusCameraView('town');
+    buildCamRooms(); renderDecorPanel(); updateInspectorUI(); focusCameraView('town');
     islandOverlay.classList.add('hidden');
     await flushCloudSave();
     postTicker(state, '🏡', `Built "${title}" on Mokka Island! Everyone can visit it now! (+10 ⭐)`);
@@ -659,19 +628,10 @@ btnConfirmBuildPlot.addEventListener('click', async () => {
 btnCloseBuildPlot.addEventListener('click', () => buildPlotModal.classList.add('hidden'));
 btnIsland.addEventListener('click', openIslandMap);
 btnCloseIsland.addEventListener('click', () => { sound.pop(); islandOverlay.classList.add('hidden'); });
-btnIslandSave.addEventListener('click', async () => {
-  sound.sparkle();
-  await flushCloudSave();
-  postTicker(state, '☁️', `Saved ${state.worldTitle} to Mokka Island!`);
-});
-btnWave.addEventListener('click', async () => {
-  sound.sparkle();
-  const w = await sendIslandWave(playerProfile, state.worldTitle, '👋');
-  lastSeenWaveId = w.id;
-  postTicker(state, '👋', `You waved across Mokka Island from ${state.worldTitle}!`);
-});
+btnIslandSave.addEventListener('click', async () => { sound.sparkle(); await flushCloudSave(); postTicker(state, '☁️', `Saved ${state.worldTitle}!`); });
+btnWave.addEventListener('click', async () => { sound.sparkle(); const w = await sendIslandWave(playerProfile, state.worldTitle, '👋'); lastSeenWaveId = w.id; postTicker(state, '👋', `Waved across Mokka Island!`); });
 
-// --- Player Identity Switcher ---
+// --- Player Switcher ---
 function openPlayerModal() {
   sound.ensure(); sound.pop();
   playerGrid.innerHTML = '';
@@ -680,11 +640,8 @@ function openPlayerModal() {
     b.className = 'player-choice' + (playerProfile.name === p.name ? ' active' : '');
     b.innerHTML = `<span class="big">${p.emoji}</span><span>${p.name}</span>`;
     b.onclick = () => {
-      playerProfile = setPlayerProfile(p.name);
-      updatePlayerPill();
-      playerModal.classList.add('hidden');
-      sound.sparkle();
-      heartbeatPresence(playerProfile, state.worldSlug, state.worldTitle, null);
+      playerProfile = setPlayerProfile(p.name); updatePlayerPill(); playerModal.classList.add('hidden');
+      sound.sparkle(); heartbeatPresence(playerProfile, state.worldSlug, state.worldTitle, null);
       postTicker(state, p.emoji, `Playing as ${p.name}!`);
     };
     playerGrid.appendChild(b);
@@ -692,24 +649,19 @@ function openPlayerModal() {
   customPlayerInput.value = '';
   playerModal.classList.remove('hidden');
 }
-
 btnPlayer.addEventListener('click', openPlayerModal);
 btnClosePlayer.addEventListener('click', () => playerModal.classList.add('hidden'));
 btnSetCustomPlayer.addEventListener('click', () => {
-  const n = customPlayerInput.value.trim();
-  if (!n) return;
-  playerProfile = setPlayerProfile(n);
-  updatePlayerPill();
-  playerModal.classList.add('hidden');
-  sound.sparkle();
-  heartbeatPresence(playerProfile, state.worldSlug, state.worldTitle, null);
-  postTicker(state, '✨', `Playing as ${playerProfile.name}!`);
+  const n = customPlayerInput.value.trim(); if (!n) return;
+  playerProfile = setPlayerProfile(n); updatePlayerPill(); playerModal.classList.add('hidden');
+  sound.sparkle(); heartbeatPresence(playerProfile, state.worldSlug, state.worldTitle, null);
 });
 
-// --- Camera Zoom & Room Dock ---
+// --- Camera Zoom & Dynamic Venue Room Dock ---
 function buildCamRooms() {
+  const views = getVenueCameraViews(getVenueConfig(state.venueType));
   camRooms.innerHTML = '';
-  for (const v of CAMERA_VIEWS) {
+  for (const v of views) {
     const b = document.createElement('button');
     b.className = 'cam-btn' + (v.id === activeRoomView ? ' active' : '');
     b.dataset.view = v.id;
@@ -722,7 +674,7 @@ btnZoomIn.addEventListener('click', () => { sound.pop(); camTarget.zoom = Math.m
 btnZoomOut.addEventListener('click', () => { sound.pop(); camTarget.zoom = Math.max(MIN_ZOOM, camTarget.zoom / 1.32); clampCamera(camTarget); activeRoomView = camTarget.zoom < 1.1 ? 'town' : ''; updateCamButtons(); });
 btnZoomFit.addEventListener('click', () => { sound.pop(); focusCameraView('town'); });
 
-// --- Top HUD Controls ---
+// --- Top HUD ---
 btnSky.addEventListener('click', () => {
   sound.ensure(); sound.switchClick(true);
   const h = state.timeHours;
@@ -743,18 +695,14 @@ document.querySelectorAll('.speed-group .seg').forEach(btn => {
 });
 
 btnWill.addEventListener('click', () => {
-  sound.ensure();
-  state.freeWill = !state.freeWill;
+  sound.ensure(); state.freeWill = !state.freeWill;
   btnWill.classList.toggle('active', state.freeWill);
   willLabel.textContent = state.freeWill ? 'Alive' : 'Static';
   sound.switchClick(state.freeWill);
 });
 
 btnSound.addEventListener('click', () => {
-  sound.ensure();
-  const nextMuted = !sound.muted;
-  sound.setMuted(nextMuted);
-  btnSound.textContent = nextMuted ? '🔇' : '🔊';
+  sound.ensure(); const m = !sound.muted; sound.setMuted(m); btnSound.textContent = m ? '🔇' : '🔊';
 });
 
 btnToybox.addEventListener('click', () => {
@@ -764,32 +712,49 @@ btnToybox.addEventListener('click', () => {
 });
 btnCloseToybox.addEventListener('click', () => { toyboxDrawer.classList.add('hidden'); updateCamDockVisibility(); });
 btnTidyProps.addEventListener('click', () => { sound.sparkle(); state.props = state.props.slice(0, 8); markDirtyAndScheduleSave(); });
+btnToggleLights.addEventListener('click', () => {
+  state.worldFlags.ceilingLightsOn = state.worldFlags.ceilingLightsOn === false;
+  state.worldFlags.lampOn = state.worldFlags.ceilingLightsOn;
+  sound.switchClick(state.worldFlags.ceilingLightsOn);
+  postTicker(state, '💡', state.worldFlags.ceilingLightsOn ? 'Room lights switched ON!' : 'Room lights dimmed.');
+  markDirtyAndScheduleSave();
+});
 
+// --- 4-Tab Home Designer Asset Library ---
 document.querySelectorAll('.drawer-tab').forEach(tab => {
   tab.addEventListener('click', () => {
     sound.pop();
     const which = tab.dataset.dtab;
     document.querySelectorAll('.drawer-tab').forEach(t => t.classList.toggle('active', t === tab));
-    tabToys.classList.toggle('hidden', which !== 'toys');
-    tabDecor.classList.toggle('hidden', which !== 'decor');
+    if (which === 'paint') {
+      tabItems.classList.add('hidden'); tabDecor.classList.remove('hidden');
+    } else {
+      tabItems.classList.remove('hidden'); tabDecor.classList.add('hidden');
+      activeAssetCat = which === 'decorItems' ? 'decor' : which;
+      libraryHint.textContent = activeAssetCat === 'decor'
+        ? 'Tap to place decor — tap placed lamps, lava lamps, tanks & disco balls to switch ON/OFF!'
+        : (activeAssetCat === 'food' ? 'Tap to drop snacks — drag onto any friend to feed them!' : 'Tap to drop toys — drag onto friends for them to hold and carry!');
+      renderToybox();
+    }
   });
 });
 
-// --- Toybox & Room Decor ---
 function renderToybox() {
   toyGrid.innerHTML = '';
-  for (const item of PROP_CATALOG) {
+  const items = PROP_CATALOG.filter(i => i.cat === activeAssetCat);
+  for (const item of items) {
     const btn = document.createElement('button');
     btn.className = 'toy-card';
     btn.innerHTML = `<span class="em">${item.emoji}</span><span>${item.name}</span>`;
     btn.addEventListener('click', () => {
       sound.ensure(); sound.pop();
-      if (state.props.length >= 30) state.props.shift();
+      if (state.props.length >= 36) state.props.shift();
       const dropFloor = camera.cy < 475 ? 1 : 0;
       const dropX = clampXForFloor(camera.cx + (Math.random() - 0.5) * 90, dropFloor);
-      const p = makeProp(item.kind, dropX, getFloorY(dropFloor) - 58, dropFloor);
+      const p = makeProp(item.kind, dropX, getFloorY(dropFloor) - 56, dropFloor, true);
       state.props.push(p);
       spawnParticle(state, p.x, p.y, 'sparkle', item.color);
+      postTicker(state, item.emoji, `Placed ${item.name} in the room!`);
       markDirtyAndScheduleSave();
     });
     toyGrid.appendChild(btn);
@@ -811,17 +776,10 @@ function renderDecorPanel() {
   }
   decorPanel.appendChild(roofRow);
 
-  const paintableRooms = [
-    { id: 'bedroom', label: '🛏️ Bedroom' },
-    { id: 'bath',    label: '🫧 Bath & Art' },
-    { id: 'kitchen', label: '🥞 Kitchen' },
-    { id: 'living',  label: '🛋️ Living Room' },
-    { id: 'cafe',    label: '☕ Mokka Café' },
-  ];
-  for (const rm of paintableRooms) {
-    const row = document.createElement('div');
-    row.className = 'decor-row';
-    row.innerHTML = `<label>${rm.label} Tint</label><div class="swatches"></div>`;
+  const venue = getVenueConfig(state.venueType);
+  for (const rm of venue.rooms.filter(r => r.wall && r.id !== 'stairs0' && r.id !== 'stairs1')) {
+    const row = document.createElement('div'); row.className = 'decor-row';
+    row.innerHTML = `<label>🎨 ${rm.name} Tint</label><div class="swatches"></div>`;
     const sw = row.querySelector('.swatches');
     const current = state.worldFlags.roomThemes?.[rm.id];
     for (const wt of WALL_THEMES) {
@@ -841,10 +799,8 @@ function renderDecorPanel() {
 
 // --- Sims Inspector ---
 const NEED_DEFS = [
-  { key: 'hunger', icon: '🥐', label: 'Tummy' },
-  { key: 'energy', icon: '🌙', label: 'Energy' },
-  { key: 'fun',    icon: '✨', label: 'Fun' },
-  { key: 'hygiene',icon: '🫧', label: 'Clean' },
+  { key: 'hunger', icon: '🥐', label: 'Tummy' }, { key: 'energy', icon: '🌙', label: 'Energy' },
+  { key: 'fun', icon: '✨', label: 'Fun' }, { key: 'hygiene', icon: '🫧', label: 'Clean' },
   { key: 'social', icon: '💕', label: 'Hearts' },
 ];
 
@@ -855,10 +811,10 @@ function updateInspectorUI() {
 
   const trait = TRAITS.find(t => t.id === c.trait);
   const mood = getMoodInfo(c);
-  inspBadge.textContent = c.isPet ? '🐱' : c.name.slice(0, 1).toUpperCase();
+  inspBadge.textContent = c.isPet ? '🐾' : c.name.slice(0, 1).toUpperCase();
   inspBadge.style.background = c.isPet ? 'linear-gradient(135deg, #ffbe76, #ff8fb1)' : `linear-gradient(135deg, ${c.look.outfitColor}, #ff85b3)`;
   inspName.textContent = c.name;
-  inspTrait.textContent = c.isPet ? '🐾 House Cat' : `${trait?.emoji || ''} ${trait?.label || c.trait}`;
+  inspTrait.textContent = c.isPet ? '🐾 Pet' : `${trait?.emoji || ''} ${trait?.label || c.trait}`;
   inspMood.textContent = `${mood.emoji} ${mood.label}`;
   inspActivity.textContent = c.activityText || 'Relaxing';
   btnEditSelected.classList.toggle('hidden', c.isPet);
@@ -867,39 +823,27 @@ function updateInspectorUI() {
   for (const nd of NEED_DEFS) {
     const val = Math.round(c.needs[nd.key]);
     const barCol = val > 62 ? '#45d19e' : (val > 34 ? '#ffd166' : '#ff7a90');
-    const div = document.createElement('div');
-    div.className = 'need-item';
+    const div = document.createElement('div'); div.className = 'need-item';
     div.innerHTML = `<div class="need-label"><span>${nd.icon} ${nd.label}</span><span>${val}%</span></div><div class="need-track"><div class="need-fill" style="width:${val}%;background:${barCol}"></div></div>`;
     inspNeeds.appendChild(div);
   }
 
   inspActions.innerHTML = '';
-  const quickCommands = c.isPet
-    ? [
-        { emoji: '🐾', label: 'Cat Tower',  fn: () => commandToStation(state, c, 'catTree') },
-        { emoji: '🛋️', label: 'Sofa Nap',   fn: () => commandToStation(state, c, 'sofa') },
-        { emoji: '⛱️', label: 'Sky Lounge', fn: () => commandToStation(state, c, 'lounger') },
-        { emoji: '🛏️', label: 'Bed Nap',    fn: () => commandToStation(state, c, 'bed') },
-      ]
-    : [
-        { emoji: '☕', label: 'Make Latte', fn: () => commandToStation(state, c, 'espresso') },
-        { emoji: '🧁', label: 'Bakery',     fn: () => commandToStation(state, c, 'bakery') },
-        { emoji: '🔭', label: 'Stargaze',   fn: () => commandToStation(state, c, 'telescope') },
-        { emoji: '🥞', label: 'Cook',       fn: () => commandToStation(state, c, 'stove') },
-        { emoji: '📺', label: 'Watch TV',   fn: () => commandToStation(state, c, 'tv') },
-        { emoji: '🫧', label: 'Bubble Bath',fn: () => commandToStation(state, c, 'bath') },
-        { emoji: '🎨', label: 'Paint',      fn: () => commandToStation(state, c, 'easel') },
-        { emoji: '🌿', label: 'Swing',      fn: () => commandToStation(state, c, 'swing') },
-        { emoji: '🛏️', label: 'Nap',        fn: () => commandToStation(state, c, 'bed') },
-      ];
-  quickCommands.unshift({
-    emoji: '🔍', label: 'Zoom In',
-    fn: () => { camTarget.cx = c.x; camTarget.cy = c.y - 50; camTarget.zoom = 2.15; clampCamera(camTarget); activeRoomView = ''; updateCamButtons(); },
-  });
+  const cmds = [{
+    emoji: '🔍', label: 'Follow',
+    fn: () => { camTarget.cx = c.x; camTarget.cy = c.y - 50; camTarget.zoom = 2.8; clampCamera(camTarget); activeRoomView = ''; updateCamButtons(); },
+  }];
   const other = state.characters.find(o => o.id !== c.id);
-  if (other) quickCommands.splice(1, 0, { emoji: other.isPet ? '🐱' : '💬', label: other.isPet ? `Pet ${other.name}` : `Chat ${other.name}`, fn: () => commandChat(state, c, other) });
+  if (other) cmds.push({ emoji: other.isPet ? '🐾' : '💬', label: other.isPet ? `Pet ${other.name}` : `Chat ${other.name}`, fn: () => commandChat(state, c, other) });
 
-  for (const cmd of quickCommands) {
+  for (const st of getActiveStations(state)) {
+    if (!st.action || st.capacity === 0) continue;
+    if (st.petOnly && !c.isPet) continue;
+    if (c.isPet && !st.petFriendly) continue;
+    cmds.push({ emoji: st.emoji, label: st.name.split(' ')[0], fn: () => commandToStation(state, c, st.id) });
+  }
+
+  for (const cmd of cmds.slice(0, 11)) {
     const b = document.createElement('button');
     b.className = 'act-chip'; b.textContent = `${cmd.emoji} ${cmd.label}`;
     b.onclick = () => { sound.ensure(); sound.pop(); cmd.fn(); updateInspectorUI(); markDirtyAndScheduleSave(); };
@@ -910,7 +854,7 @@ function updateInspectorUI() {
 btnCloseInsp.addEventListener('click', () => { state.selectedId = null; updateInspectorUI(); });
 btnEditSelected.addEventListener('click', () => { if (state.selectedId) openStudio(state.selectedId); });
 
-// --- Character Studio ---
+// --- Expanded Character & Pet Studio ---
 function openStudio(charId = null) {
   const humans = state.characters.filter(c => !c.isPet);
   studioCharId = (charId && humans.some(h => h.id === charId)) ? charId : humans[0]?.id;
@@ -920,18 +864,30 @@ function openStudio(charId = null) {
 btnStudio.addEventListener('click', () => { sound.ensure(); sound.pop(); openStudio(state.selectedId); });
 btnCloseStudio.addEventListener('click', () => { studioModal.classList.add('hidden'); markDirtyAndScheduleSave(true); });
 
+btnAddPet.addEventListener('click', () => {
+  const pets = state.characters.filter(c => c.isPet);
+  if (pets.length >= 4) { postTicker(state, '🐾', 'Already 4 adorable pets here!'); return; }
+  const nextSp = PET_SPECIES[pets.length % PET_SPECIES.length];
+  const pet = makePet({ species: nextSp.id, name: nextSp.name, floor: 0, x: clampXForFloor(camera.cx, 0) });
+  state.characters.push(pet);
+  sound.meow();
+  postTicker(state, nextSp.emoji, `Adopted ${nextSp.name} into ${state.worldTitle}!`);
+  markDirtyAndScheduleSave();
+});
+
 btnAddChar.addEventListener('click', () => {
   const humans = state.characters.filter(c => !c.isPet);
   if (humans.length >= 8) return;
   const names = ['Coco', 'Milo', 'Zoe', 'Kiki', 'Nora', 'Toby', 'Cleo', 'Otto'];
   const unused = names.find(n => !state.characters.some(c => c.name === n)) || `Friend ${humans.length + 1}`;
   const nc = makeCharacter({
-    name: unused, floor: 0, x: 1240 + (Math.random() - 0.5) * 180,
+    name: unused, floor: 0, x: clampXForFloor(camera.cx, 0),
     skin: SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)],
     hairColor: HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)],
     hairStyle: HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)],
+    outfitStyle: OUTFIT_STYLES[Math.floor(Math.random() * OUTFIT_STYLES.length)].id,
     outfitColor: OUTFIT_COLORS[Math.floor(Math.random() * OUTFIT_COLORS.length)],
-    hat: HATS[Math.floor(Math.random() * HATS.length)],
+    hat: HATS[Math.floor(Math.random() * HATS.length)].id,
   });
   state.characters.push(nc); studioCharId = nc.id;
   sound.sparkle(); renderStudio(); markDirtyAndScheduleSave();
@@ -943,9 +899,10 @@ btnRandomLook.addEventListener('click', () => {
   c.look.skin = SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)];
   c.look.hairColor = HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)];
   c.look.hairStyle = HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)];
+  c.look.outfitStyle = OUTFIT_STYLES[Math.floor(Math.random() * OUTFIT_STYLES.length)].id;
   c.look.outfitColor = OUTFIT_COLORS[Math.floor(Math.random() * OUTFIT_COLORS.length)];
-  c.look.hat = HATS[Math.floor(Math.random() * HATS.length)];
-  c.look.glasses = Math.random() < 0.3;
+  c.look.hat = HATS[Math.floor(Math.random() * HATS.length)].id;
+  c.look.eyewear = EYEWEAR[Math.floor(Math.random() * EYEWEAR.length)].id;
   sound.sparkle(); renderStudio(); markDirtyAndScheduleSave();
 });
 
@@ -962,8 +919,7 @@ btnRemoveChar.addEventListener('click', () => {
 });
 
 studioName.addEventListener('input', () => {
-  const c = state.characters.find(x => x.id === studioCharId);
-  if (!c) return;
+  const c = state.characters.find(x => x.id === studioCharId); if (!c) return;
   c.name = studioName.value.trim() || 'Friend';
   renderStudioTabs(); updateInspectorUI(); markDirtyAndScheduleSave();
 });
@@ -981,10 +937,9 @@ function renderStudioTabs() {
 
 function renderStudio() {
   renderStudioTabs();
-  const c = state.characters.find(x => x.id === studioCharId);
-  if (!c) return;
+  const c = state.characters.find(x => x.id === studioCharId); if (!c) return;
   studioName.value = c.name;
-  btnRemoveChar.disabled = state.characters.filter(x => !x.isPet).length <= 1;
+  btnRemoveChar.disabled = state.characters.filter(x => !c.isPet).length <= 1;
   drawCharacterPortrait(studioPreviewCtx, c, studioPreview.width, studioPreview.height);
 
   studioControls.innerHTML = '';
@@ -1016,14 +971,12 @@ function renderStudio() {
   };
 
   addSwatches('Skin Tone', SKIN_TONES, c.look.skin, v => { c.look.skin = v; });
-  addSwatches('Hair Colour', HAIR_COLORS, c.look.hairColor, v => { c.look.hairColor = v; });
-  addChips('Hair Style', HAIR_STYLES.map(s => ({ val: s, label: s[0].toUpperCase() + s.slice(1) })), c.look.hairStyle, v => { c.look.hairStyle = v; });
-  addSwatches('Outfit Colour', OUTFIT_COLORS, c.look.outfitColor, v => { c.look.outfitColor = v; });
-  addChips('Hat / Accessory', [
-    { val: 'none', label: 'None' }, { val: 'bow', label: '🎀 Bow' }, { val: 'crown', label: '👑 Crown' },
-    { val: 'beanie', label: '🧶 Beanie' }, { val: 'catEars', label: '🐱 Cat Ears' }, { val: 'flower', label: '🌸 Flower' },
-  ], c.look.hat, v => { c.look.hat = v; });
-  addChips('Glasses', [{ val: false, label: 'No Glasses' }, { val: true, label: '👓 Round Glasses' }], c.look.glasses, v => { c.look.glasses = v; });
+  addSwatches('Hair Colour (12)', HAIR_COLORS, c.look.hairColor, v => { c.look.hairColor = v; });
+  addChips('Hair Style (10)', HAIR_STYLES.map(s => ({ val: s, label: s[0].toUpperCase() + s.slice(1) })), c.look.hairStyle, v => { c.look.hairStyle = v; });
+  addChips('Outfit Style (8)', OUTFIT_STYLES.map(o => ({ val: o.id, label: o.label })), c.look.outfitStyle || 'jumper', v => { c.look.outfitStyle = v; });
+  addSwatches('Outfit Colour (12)', OUTFIT_COLORS, c.look.outfitColor, v => { c.look.outfitColor = v; });
+  addChips('Hats & Accessories (11)', HATS.map(h => ({ val: h.id, label: h.label })), c.look.hat, v => { c.look.hat = v; });
+  addChips('Eyewear', EYEWEAR.map(e => ({ val: e.id, label: e.label })), c.look.eyewear || 'none', v => { c.look.eyewear = v; c.look.glasses = v !== 'none'; });
   addChips('Personality', TRAITS.map(t => ({ val: t.id, label: `${t.emoji} ${t.label}` })), c.trait, v => { c.trait = v; updateInspectorUI(); });
 }
 
@@ -1050,7 +1003,6 @@ function tick(now) {
   const remotePeersInHouse = onlinePlayers.filter(p => p.clientId !== CLIENT_ID && p.worldSlug === state.worldSlug);
   viewport = renderWorld(ctx, state, viewW, viewH, nowSec, camera, drag && drag.moved ? drag : null, remotePeersInHouse);
 
-  // Animate Mokka Island overlay smoothly whenever open!
   if (!islandOverlay.classList.contains('hidden')) {
     islandHitZones = renderIslandMap(islandCtx, viewW, viewH, nowSec, islandPlots, onlinePlayers, state.worldSlug, islandHoverSlot);
   }
@@ -1074,7 +1026,6 @@ function tick(now) {
     }
     if (state.selectedId) updateInspectorUI();
   }
-
   requestAnimationFrame(tick);
 }
 

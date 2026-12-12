@@ -104,20 +104,23 @@
     <div class="insp-actions" id="inspActions"></div>
   </section>
 
-  <!-- Collapsible Toybox & House Builder drawer -->
-  <aside class="drawer hidden" id="toyboxDrawer" aria-label="Items and House Builder">
+  <!-- Collapsible Home Designer Asset Library drawer -->
+  <aside class="drawer hidden" id="toyboxDrawer" aria-label="Home Designer Asset Library">
     <div class="drawer-head">
       <div class="drawer-tabs">
-        <button class="drawer-tab active" data-dtab="toys">🧸 Treats &amp; Toys</button>
-        <button class="drawer-tab" data-dtab="decor">🏠 Paint Rooms</button>
+        <button class="drawer-tab active" data-dtab="decorItems">🛋️ Decor</button>
+        <button class="drawer-tab" data-dtab="food">🥐 Food</button>
+        <button class="drawer-tab" data-dtab="toys">🧸 Toys</button>
+        <button class="drawer-tab" data-dtab="paint">🎨 Paint</button>
       </div>
       <div class="drawer-head-right">
+        <button class="mini-btn" id="btnToggleLights" title="Switch room ceiling lights on/off">💡 Lights</button>
         <button class="mini-btn" id="btnTidyProps" title="Tidy extra items">🧹 Tidy</button>
         <button class="mini-btn close-btn" id="btnCloseToybox">✕</button>
       </div>
     </div>
-    <div id="tabToys">
-      <div class="drawer-hint" style="margin-bottom:8px;">Tap any item to drop it in the house — drag snacks onto anyone to feed them!</div>
+    <div id="tabItems">
+      <div class="drawer-hint" id="libraryHint" style="margin-bottom:8px;">Tap any item to place it in the room — tap placed lamps/tanks to switch ON/OFF!</div>
       <div class="toy-grid" id="toyGrid"></div>
     </div>
     <div id="tabDecor" class="hidden">
@@ -160,10 +163,13 @@
         <div class="swatches" id="plotRoofSwatches"></div>
       </div>
       <div class="ctrl-row" style="margin-bottom:14px;">
-        <label>House Style</label>
+        <label>Building Type</label>
         <div class="chip-row" id="plotStyleChips">
-          <button class="opt-chip active" data-pstyle="villa">🏡 Storybook Villa</button>
-          <button class="opt-chip" data-pstyle="cafe">☕ Café &amp; Bakery</button>
+          <button class="opt-chip active" data-pstyle="villa">🏡 Villa</button>
+          <button class="opt-chip" data-pstyle="school">🏫 School</button>
+          <button class="opt-chip" data-pstyle="hospital">🏥 Hospital</button>
+          <button class="opt-chip" data-pstyle="park">🎡 Theme Park</button>
+          <button class="opt-chip" data-pstyle="haunted">👻 Haunted</button>
         </div>
       </div>
       <div class="worlds-foot">
@@ -195,6 +201,7 @@
       <div class="modal-head">
         <strong>🎨 Character Studio</strong>
         <div class="modal-head-right">
+          <button class="mini-btn" id="btnAddPet" title="Adopt a cute pet">🐾 + Pet</button>
           <button class="mini-btn accent-mint" id="btnAddChar">＋ New Friend</button>
           <button class="mini-btn close-btn" id="btnCloseStudio">✕</button>
         </div>

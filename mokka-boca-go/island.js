@@ -70,21 +70,23 @@ export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, current
   ctx.ellipse(cx, cy - ry * 0.38, rx * 0.54, ry * 0.34, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Winding cream sandstone footpaths connecting all 6 plots!
+  // Winding cream sandstone footpaths connecting all 8 island plots!
   ctx.save();
   ctx.strokeStyle = '#f5e4c3';
-  ctx.lineWidth = Math.max(12, w * 0.017);
+  ctx.lineWidth = Math.max(11, w * 0.015);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   ctx.beginPath();
-  ctx.moveTo(w * 0.25, h * 0.46);
-  ctx.quadraticCurveTo(w * 0.38, h * 0.39, w * 0.50, h * 0.37);
-  ctx.quadraticCurveTo(w * 0.62, h * 0.40, w * 0.74, h * 0.48);
-  ctx.moveTo(w * 0.50, h * 0.37);
-  ctx.quadraticCurveTo(w * 0.52, h * 0.54, w * 0.54, h * 0.69);
-  ctx.moveTo(w * 0.31, h * 0.72);
-  ctx.quadraticCurveTo(w * 0.43, h * 0.71, w * 0.54, h * 0.69);
-  ctx.quadraticCurveTo(w * 0.66, h * 0.71, w * 0.76, h * 0.73);
+  ctx.moveTo(w * 0.22, h * 0.42);
+  ctx.quadraticCurveTo(w * 0.32, h * 0.34, w * 0.43, h * 0.32);
+  ctx.quadraticCurveTo(w * 0.54, h * 0.29, w * 0.65, h * 0.33);
+  ctx.quadraticCurveTo(w * 0.74, h * 0.38, w * 0.80, h * 0.48);
+  ctx.moveTo(w * 0.43, h * 0.32);
+  ctx.quadraticCurveTo(w * 0.50, h * 0.44, w * 0.56, h * 0.57);
+  ctx.quadraticCurveTo(w * 0.66, h * 0.65, w * 0.75, h * 0.73);
+  ctx.moveTo(w * 0.25, h * 0.71);
+  ctx.quadraticCurveTo(w * 0.36, h * 0.73, w * 0.47, h * 0.75);
+  ctx.quadraticCurveTo(w * 0.52, h * 0.66, w * 0.56, h * 0.57);
   ctx.stroke();
   ctx.restore();
 
@@ -206,41 +208,58 @@ function drawBuiltPlot(ctx, x, y, plot, isCurrent, isHover, visitors, nowSec) {
 
   ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
 
-  // Mini 3/4 Storybook House!
-  // Extruded right side wall
-  ctx.fillStyle = '#ebd7bf';
-  ctx.beginPath();
-  ctx.moveTo(32, -26); ctx.lineTo(46, -18); ctx.lineTo(46, 8); ctx.lineTo(32, 12);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-
-  // Front cream wall
-  ctx.fillStyle = '#fff9ee';
-  roundRect(ctx, -34, -28, 68, 40, 6); ctx.fill(); ctx.stroke();
-
-  // Cute wooden door + glowing sunny windows
-  ctx.fillStyle = roof.main;
-  roundRect(ctx, -8, -10, 16, 22, 6); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffe99e';
-  roundRect(ctx, -26, -20, 12, 13, 3); ctx.fill(); ctx.stroke();
-  roundRect(ctx, 14, -20, 12, 13, 3);  ctx.fill(); ctx.stroke();
-
-  // Pitched 3/4 roof (or striped café awning roof!)
-  if (b.style === 'cafe') {
-    ctx.fillStyle = roof.main;
-    roundRect(ctx, -40, -40, 82, 16, 6); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fff9ee';
-    for (let s = -32; s <= 28; s += 16) ctx.fillRect(s, -39, 8, 14);
-    ctx.fillStyle = '#ffd166';
-    roundRect(ctx, -18, -52, 36, 13, 5); ctx.fill(); ctx.stroke();
-    ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('☕', 0, -42);
+  // Venue-distinct Mini 3/4 Building Art on Mokka Island!
+  const vtype = b.venueType || b.style || 'villa';
+  if (vtype === 'park') {
+    // Rotating pastel miniature Ferris Wheel!
+    ctx.strokeStyle = '#ff7eb6'; ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.arc(0, -34, 24, 0, Math.PI * 2); ctx.stroke();
+    ctx.strokeStyle = INK; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(-16, 10); ctx.lineTo(0, -34); ctx.lineTo(16, 10); ctx.stroke();
+    const cols = ['#ff7eb6', '#ffd166', '#7ce2c3', '#6ec6ff', '#b392ff', '#ff9a76'];
+    for (let i = 0; i < 6; i++) {
+      const a = nowSec * 0.9 + (i / 6) * Math.PI * 2;
+      ctx.fillStyle = cols[i];
+      ctx.beginPath(); ctx.arc(Math.cos(a) * 24, -34 + Math.sin(a) * 24, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
   } else {
-    ctx.fillStyle = roof.shade;
-    ctx.beginPath(); ctx.moveTo(0, -60); ctx.lineTo(48, -22); ctx.lineTo(36, -26); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = roof.main;
-    ctx.beginPath(); ctx.moveTo(-42, -25); ctx.lineTo(0, -62); ctx.lineTo(42, -25); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fff9ee';
-    ctx.beginPath(); ctx.arc(0, -39, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Extruded right side wall
+    ctx.fillStyle = vtype === 'haunted' ? '#51416b' : '#ebd7bf';
+    ctx.beginPath(); ctx.moveTo(32, -26); ctx.lineTo(46, -18); ctx.lineTo(46, 8); ctx.lineTo(32, 12); ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Front wall
+    ctx.fillStyle = vtype === 'haunted' ? '#3d3054' : (vtype === 'hospital' ? '#f5fbff' : '#fff9ee');
+    roundRect(ctx, -34, -28, 68, 40, 6); ctx.fill(); ctx.stroke();
+
+    // Door & glowing windows
+    ctx.fillStyle = vtype === 'hospital' ? '#64a6e6' : roof.main;
+    roundRect(ctx, -8, -10, 16, 22, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = vtype === 'haunted' ? '#c78cff' : '#ffe99e';
+    roundRect(ctx, -26, -20, 12, 13, 3); ctx.fill(); ctx.stroke();
+    roundRect(ctx, 14, -20, 12, 13, 3);  ctx.fill(); ctx.stroke();
+
+    if (vtype === 'hospital') {
+      ctx.fillStyle = '#64a6e6'; roundRect(ctx, -38, -42, 76, 16, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(0, -44, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff5e6c'; ctx.fillRect(-6, -46, 12, 4); ctx.fillRect(-2, -50, 4, 12);
+    } else if (vtype === 'school') {
+      ctx.fillStyle = roof.main;
+      ctx.beginPath(); ctx.moveTo(-40, -25); ctx.lineTo(0, -56); ctx.lineTo(40, -25); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff9ee'; roundRect(ctx, -11, -68, 22, 20, 4); ctx.fill(); ctx.stroke();
+      ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🕒', 0, -54);
+    } else if (vtype === 'haunted') {
+      ctx.fillStyle = '#5e4394';
+      ctx.beginPath(); ctx.moveTo(-40, -25); ctx.lineTo(-24, -64); ctx.lineTo(-8, -25); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(8, -25); ctx.lineTo(24, -64); ctx.lineTo(40, -25); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-18, -25); ctx.lineTo(0, -54); ctx.lineTo(18, -25); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👻', 0, -34);
+    } else {
+      ctx.fillStyle = roof.shade;
+      ctx.beginPath(); ctx.moveTo(0, -60); ctx.lineTo(48, -22); ctx.lineTo(36, -26); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = roof.main;
+      ctx.beginPath(); ctx.moveTo(-42, -25); ctx.lineTo(0, -62); ctx.lineTo(42, -25); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff9ee'; ctx.beginPath(); ctx.arc(0, -39, 7, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
   }
 
   // Name & stats pill underneath house
