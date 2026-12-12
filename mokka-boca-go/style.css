@@ -58,13 +58,44 @@ html, body {
   top: max(10px, env(safe-area-inset-top));
   left: max(12px, env(safe-area-inset-left));
   right: max(12px, env(safe-area-inset-right));
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   pointer-events: none;
   z-index: 20;
-  flex-wrap: wrap;
+}
+.clickable-pill { cursor: pointer; pointer-events: auto; }
+.clickable-pill:hover { transform: translateY(-1px); }
+.town-life-pop {
+  position: fixed;
+  top: 62px; left: max(16px, min(280px, 20vw));
+  width: min(360px, 92vw);
+  max-height: 62vh;
+  overflow-y: auto;
+  background: rgba(255, 252, 246, 0.97);
+  border: 2px solid rgba(122, 89, 72, 0.22);
+  border-radius: 20px;
+  padding: 12px 14px;
+  box-shadow: 0 14px 36px rgba(48, 30, 58, 0.22);
+  z-index: 32;
+  backdrop-filter: blur(10px);
+}
+.town-life-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; color: #4a3326; }
+.town-life-list { display: flex; flex-direction: column; gap: 7px; }
+.tl-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 7px 10px; border-radius: 13px; background: #fff7ee;
+  border: 1px solid rgba(122, 89, 72, 0.14); cursor: pointer; text-align: left;
+  font-family: inherit; width: 100%;
+}
+.tl-row:hover { background: #ffeedc; }
+.tl-dots { display: flex; gap: 4px; align-items: center; }
+.tl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.tl-sub { font-size: 11px; color: #7a5948; }
+@media (max-width: 1320px) {
+  .hud-top .pill { padding: 0 8px; font-size: 12px; height: 36px; gap: 4px; }
 }
 
 .hud-group {

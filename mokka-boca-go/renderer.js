@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette, getFloorY
-} from './world.js?v=21';
-import { getVenueConfig } from './venues.js?v=21';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=21';
+} from './world.js?v=22';
+import { getVenueConfig } from './venues.js?v=22';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=22';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -138,10 +138,12 @@ export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo =
   // True 2.5D Painter's Depth Sort: interleave Characters, Pets & Visible Props by Y-depth!
   const polterActive = (state.venueType === 'haunted' || state.venueType === 'dracula') && (state.worldFlags.poltergeistTimer || 0) > 0;
   const charsOrdered = [...state.characters].sort((a, b) => a.y - b.y);
+  const isNightTime = state.timeHours >= 20.5 || state.timeHours < 6.0;
   const visibleProps = state.props.filter(p => {
     if (p.isDragged) return true;
     if (p.storedIn === 'fridge' && !state.worldFlags.fridgeOpen) return false;
     if (p.storedIn === 'wardrobe' && !state.worldFlags.wardrobeOpen) return false;
+    if ((p.kind === 'honeyBee' || p.kind === 'butterfly') && (isNightTime || weather === 'snow')) return false;
     return true;
   });
   const depthQueue = [
@@ -1616,26 +1618,41 @@ function drawWingStructure(ctx, state, venue, sky, nowSec, activeRoomId = 'town'
   ctx.fillStyle = isHaunted ? '#624f7d' : '#d9ab80'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
   roundRect(ctx, CAFE_LEFT - 16, FLOOR_1_Y - 12, CAFE_RIGHT - CAFE_LEFT + 32, 24, 8); ctx.fill(); ctx.stroke();
 
-  const stripeA = { villa: '#f07c6e', school: '#f0b84a', hospital: '#64b2f0', park: '#ff7eb6', haunted: '#7c5cbf' }[venue.id] || '#f07c6e';
-  const sw = (CAFE_RIGHT - CAFE_LEFT + 24) / 11;
-  for (let i = 0; i < 11; i++) {
-    const sx = CAFE_LEFT - 12 + i * sw;
-    ctx.fillStyle = i % 2 === 0 ? stripeA : '#fff8ec';
-    ctx.beginPath(); ctx.moveTo(sx, FLOOR_1_Y + 10); ctx.lineTo(sx + sw, FLOOR_1_Y + 10);
-    ctx.lineTo(sx + sw, FLOOR_1_Y + 36); ctx.arc(sx + sw / 2, FLOOR_1_Y + 36, sw / 2, 0, Math.PI);
-    ctx.closePath(); ctx.fill();
+  if (isHaunted) {
+    // Dedicated Gothic Purple-Slate Moon Tower Turret Roof & Crescent Finial (NO red café stripes!)
+    ctx.fillStyle = '#3d2c5e'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(CAFE_LEFT - 24, FLOOR_1_Y - 150);
+    ctx.lineTo((CAFE_LEFT + CAFE_RIGHT) / 2, FLOOR_1_Y - 242);
+    ctx.lineTo(CAFE_RIGHT + 24, FLOOR_1_Y - 150);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#5a4382';
+    roundRect(ctx, CAFE_LEFT - 16, FLOOR_1_Y - 164, CAFE_RIGHT - CAFE_LEFT + 32, 16, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd166'; ctx.font = '20px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('🌙', (CAFE_LEFT + CAFE_RIGHT) / 2, FLOOR_1_Y - 252);
+    ctx.fillStyle = '#473666'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+    roundRect(ctx, CAFE_LEFT + 4, FLOOR_1_Y - 150, 14, 142, 5); ctx.fill(); ctx.stroke();
+    roundRect(ctx, CAFE_RIGHT - 18, FLOOR_1_Y - 150, 14, 142, 5); ctx.fill(); ctx.stroke();
+  } else {
+    const stripeA = { villa: '#f07c6e', school: '#f0b84a', hospital: '#64b2f0', park: '#ff7eb6' }[venue.id] || '#f07c6e';
+    const sw = (CAFE_RIGHT - CAFE_LEFT + 24) / 11;
+    for (let i = 0; i < 11; i++) {
+      const sx = CAFE_LEFT - 12 + i * sw;
+      ctx.fillStyle = i % 2 === 0 ? stripeA : '#fff8ec';
+      ctx.beginPath(); ctx.moveTo(sx, FLOOR_1_Y + 10); ctx.lineTo(sx + sw, FLOOR_1_Y + 10);
+      ctx.lineTo(sx + sw, FLOOR_1_Y + 36); ctx.arc(sx + sw / 2, FLOOR_1_Y + 36, sw / 2, 0, Math.PI);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#bd895c'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+    roundRect(ctx, CAFE_LEFT + 4, FLOOR_1_Y - 154, 14, 146, 5); ctx.fill(); ctx.stroke();
+    roundRect(ctx, CAFE_RIGHT - 18, FLOOR_1_Y - 154, 14, 146, 5); ctx.fill(); ctx.stroke();
+    roundRect(ctx, CAFE_LEFT - 10, FLOOR_1_Y - 164, CAFE_RIGHT - CAFE_LEFT + 20, 16, 6); ctx.fill(); ctx.stroke();
   }
 
-  ctx.fillStyle = isHaunted ? '#5a4678' : '#bd895c'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
-  roundRect(ctx, CAFE_LEFT + 4, FLOOR_1_Y - 154, 14, 146, 5); ctx.fill(); ctx.stroke();
-  roundRect(ctx, CAFE_RIGHT - 18, FLOOR_1_Y - 154, 14, 146, 5); ctx.fill(); ctx.stroke();
-  roundRect(ctx, CAFE_LEFT - 10, FLOOR_1_Y - 164, CAFE_RIGHT - CAFE_LEFT + 20, 16, 6); ctx.fill(); ctx.stroke();
-
-  ctx.fillStyle = '#423034';
-  roundRect(ctx, CAFE_LEFT + 110, FLOOR_1_Y - 196, 280, 38, 12); ctx.fill();
-  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.4; ctx.stroke();
-  ctx.fillStyle = '#fff5d6'; ctx.font = '700 17px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(venue.wingSign || '☕ MOKKA CAFÉ 🥐', CAFE_LEFT + 250, FLOOR_1_Y - 177);
+  ctx.fillStyle = isHaunted ? '#362252' : '#fff6e4';
+  roundRect(ctx, CAFE_LEFT + 110, FLOOR_1_Y - 196, 280, 34, 11); ctx.fill();
+  ctx.strokeStyle = isHaunted ? '#c78cff' : '#c9975b'; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.fillStyle = isHaunted ? '#f5eaff' : '#4a3326'; ctx.font = '700 15px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(venue.wingSign || '☕ MOKKA CAFÉ 🥐', CAFE_LEFT + 250, FLOOR_1_Y - 179);
   ctx.restore();
 }
 
@@ -1970,18 +1987,20 @@ function drawStation3D(ctx, st, state, nowSec) {
         ctx.strokeStyle = '#deb452'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + 2, y - 58); ctx.lineTo(x + 2, y - 70); ctx.lineTo(x + 9, y - 70); ctx.stroke();
       }
       if (running) {
-        // Soft tapered translucent faucet water stream + delicate basin ripples!
-        const wg = ctx.createLinearGradient(x, y - 66, x, y - 46);
-        wg.addColorStop(0, 'rgba(148, 232, 255, 0.72)'); wg.addColorStop(1, 'rgba(116, 214, 255, 0.34)');
+        // Soft stroke-free translucent faucet stream + pearlescent radial basin shimmer!
+        const wg = ctx.createLinearGradient(x, y - 66, x, y - 47);
+        wg.addColorStop(0, 'rgba(235, 250, 255, 0.78)'); wg.addColorStop(1, 'rgba(176, 224, 240, 0.32)');
         ctx.fillStyle = wg;
-        const wob = Math.sin(nowSec * 20) * 0.9;
+        const wob = Math.sin(nowSec * 18) * 0.7;
         ctx.beginPath();
-        ctx.moveTo(x - 1.5, y - 66); ctx.lineTo(x + 1.5, y - 66);
-        ctx.lineTo(x + 3.2 + wob, y - 47); ctx.lineTo(x - 3.2 + wob, y - 47);
+        ctx.moveTo(x - 1.2, y - 66); ctx.lineTo(x + 1.2, y - 66);
+        ctx.lineTo(x + 2.6 + wob, y - 47); ctx.lineTo(x - 2.6 + wob, y - 47);
         ctx.closePath(); ctx.fill();
-        ctx.strokeStyle = 'rgba(140, 228, 255, 0.65)'; ctx.lineWidth = 1.3;
-        const rr = 5 + ((nowSec * 16) % 9);
-        ctx.beginPath(); ctx.ellipse(x, y - 47, rr, rr * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
+        const rr = 6 + ((nowSec * 14) % 9);
+        const rg = ctx.createRadialGradient(x, y - 47, 1, x, y - 47, rr);
+        rg.addColorStop(0, 'rgba(255, 255, 255, 0.55)'); rg.addColorStop(1, 'rgba(176, 224, 240, 0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.ellipse(x, y - 47, rr, rr * 0.34, 0, 0, Math.PI * 2); ctx.fill();
       }
       break;
     }
@@ -1997,28 +2016,19 @@ function drawStation3D(ctx, st, state, nowSec) {
         ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(x + 2, y - 28, 22, 12, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         roundRect(ctx, x - 12, y - 20, 24, 20, 6); ctx.fill(); ctx.stroke();
       }
-      // Interactive chrome flush lever on tank (dips down when flushing!)
-      ctx.save();
-      ctx.strokeStyle = '#9aa8b8'; ctx.lineWidth = 3; ctx.lineCap = 'round';
-      const leverDip = flushing ? 0.45 : 0;
-      ctx.translate(x - 16, y - 62);
-      ctx.rotate(leverDip);
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-9, 0); ctx.stroke();
-      ctx.fillStyle = '#dfe8f0'; ctx.beginPath(); ctx.arc(-9, 0, 3, 0, Math.PI * 2); ctx.fill();
-      ctx.restore();
-      // Open lid + blue water bowl / soft swirling flush clipped INSIDE porcelain bowl!
+      // Clean soft swirling flush strictly clipped INSIDE the porcelain toilet bowl!
       if (lidOpen) {
         ctx.save();
-        ctx.fillStyle = '#ffffff'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
-        ctx.beginPath(); ctx.ellipse(x - 10, y - 48, 6, 15, -0.25, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-        ctx.beginPath(); ctx.ellipse(x + 4, y - 32, 14, 5.5, 0, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(130, 224, 248, 0.55)'; ctx.fill();
+        ctx.beginPath(); ctx.ellipse(x + 2, y - 35, 13, 4.8, 0, 0, Math.PI * 2);
+        const bg = ctx.createRadialGradient(x + 2, y - 35, 1, x + 2, y - 35, 13);
+        bg.addColorStop(0, 'rgba(210, 244, 252, 0.72)'); bg.addColorStop(1, 'rgba(148, 212, 232, 0.35)');
+        ctx.fillStyle = bg; ctx.fill();
         ctx.clip();
         if (flushing) {
-          ctx.strokeStyle = 'rgba(255, 255, 255, 0.82)'; ctx.lineWidth = 1.6;
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)'; ctx.lineWidth = 1.5;
           for (let s = 0; s < 3; s++) {
             const a = nowSec * 11 + s * 2.1;
-            ctx.beginPath(); ctx.arc(x + 4, y - 32, 3.5 + s * 3.0, a, a + 1.4); ctx.stroke();
+            ctx.beginPath(); ctx.arc(x + 2, y - 35, 3 + s * 2.8, a, a + 1.3); ctx.stroke();
           }
         }
         ctx.restore();
@@ -2400,18 +2410,26 @@ function drawStation3D(ctx, st, state, nowSec) {
           });
           ctx.stroke();
         }
-        // Written chalk text auto-fitted to blackboard width!
+        // Written chalk text auto-wrapped & auto-fitted strictly inside blackboard width!
         const txt = wf.chalkText || ['2 + 2 = 4 ✨', '🪐 ☀️ 🌍 🌙', '🌈 Art Day!', '🎵 Do Re Mi'][(wf.chalkLesson || 0) % 4];
         if (txt) {
           ctx.fillStyle = '#fff9ee';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          const lines = String(txt).split('\n').slice(0, 3);
+          const fs = 9.5;
+          ctx.font = `700 ${fs}px Fredoka, sans-serif`;
+          const words = String(txt).replace(/\n/g, ' \n ').split(' ');
+          const wrapped = [];
+          let cur = '';
+          for (const w of words) {
+            if (w === '\n') { if (cur) wrapped.push(cur); cur = ''; continue; }
+            const cand = cur ? `${cur} ${w}` : w;
+            if (ctx.measureText(cand).width > bw - 10 && cur) { wrapped.push(cur); cur = w; }
+            else cur = cand;
+          }
+          if (cur) wrapped.push(cur);
+          const lines = wrapped.slice(0, 3);
           lines.forEach((ln, idx) => {
-            const clean = ln.slice(0, 24);
-            let fs = 12;
-            ctx.font = `700 ${fs}px Fredoka, sans-serif`;
-            while (fs > 8 && ctx.measureText(clean).width > bw - 8) { fs -= 1; ctx.font = `700 ${fs}px Fredoka, sans-serif`; }
-            ctx.fillText(clean, bx + bw / 2, by + bh / 2 + (idx - (lines.length - 1) / 2) * (fs + 3));
+            ctx.fillText(ln, bx + bw / 2, by + bh / 2 + (idx - (lines.length - 1) / 2) * (fs + 3.5));
           });
         }
         ctx.restore();
@@ -3002,9 +3020,11 @@ function drawStation3D(ctx, st, state, nowSec) {
         ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(gx, gy - 26); ctx.stroke();
         ctx.fillStyle = col; ctx.fillRect(gx, gy - 25, 13, 8);
       });
-      // Snow jump kicker lip
-      ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#8cb6d9'; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.moveTo(x - 24, y - 120); ctx.quadraticCurveTo(x - 6, y - 134, x + 8, y - 144); ctx.lineTo(x + 8, y - 122); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Soft shaded snow jump mound (watercolour soft curve, NO harsh triangle outline!)
+      const jmpG = ctx.createLinearGradient(x - 24, y - 142, x + 12, y - 116);
+      jmpG.addColorStop(0, '#ffffff'); jmpG.addColorStop(1, '#d6eaf8');
+      ctx.fillStyle = jmpG;
+      ctx.beginPath(); ctx.moveTo(x - 28, y - 118); ctx.quadraticCurveTo(x - 4, y - 138, x + 14, y - 138); ctx.quadraticCurveTo(x + 18, y - 122, x + 10, y - 116); ctx.closePath(); ctx.fill();
 
       // 2. Overhead St. Anton Aerial Chairlift Cable + Towers + Animated Moving Red Chairs!
       const p1x = sLeft + 22, p1y = y - 168;
@@ -3033,16 +3053,16 @@ function drawStation3D(ctx, st, state, nowSec) {
         ctx.restore();
       }
 
-      // 3. Lively Ambient Animated Skiers & Snowboarders carving S-turns + powder spray + jump air!
+      // 3. Lively Separated Skiers & Snowboarders in 3 distinct lanes (never overlapping!)
       const riders = [
-        { type: 'skier',     speed: 0.24, offset: 0.05, jacket: '#ff5e9c', hat: '#ffd166', board: '#ff5e9c' },
-        { type: 'snowboard', speed: 0.21, offset: 0.42, jacket: '#3b82f6', hat: '#ff85b3', board: '#ffd166' },
-        { type: 'skier',     speed: 0.27, offset: 0.76, jacket: '#2ec4b6', hat: '#ffffff', board: '#6ec6ff' },
+        { type: 'skier',     speed: 0.23, offset: 0.04, laneOff: -14, jacket: '#ff5e9c', hat: '#ffd166', board: '#ff5e9c' },
+        { type: 'snowboard', speed: 0.23, offset: 0.38, laneOff: 6,   jacket: '#3b82f6', hat: '#ff85b3', board: '#ffd166' },
+        { type: 'skier',     speed: 0.23, offset: 0.72, laneOff: 22,  jacket: '#2ec4b6', hat: '#ffffff', board: '#6ec6ff' },
       ];
       for (const r of riders) {
         const t = ((nowSec * r.speed + r.offset) % 1);
         const rx = (sRight - 28) - t * 336;
-        const baseRy = (sTop + 54) + t * 280;
+        const baseRy = (sTop + 54) + t * 280 + (r.laneOff || 0);
         const carve = Math.sin(t * Math.PI * 5) * 18;
         // Catch joyful airtime right over the mid-slope jump kicker (t in 0.44..0.58)!
         const jumpAir = (t > 0.44 && t < 0.58) ? Math.sin(((t - 0.44) / 0.14) * Math.PI) * 28 : 0;
@@ -3308,20 +3328,22 @@ function drawStationOverlays(ctx, state, venue, nowSec) {
       ctx.restore();
     }
   }
-  // Translucent frosted glass shower screen clamped strictly inside shower width!
+  // Soft frosted glass shower door anchored cleanly to wall with brass hinge bar + steam clipped INSIDE!
   const shower = venue.stations.find(s => s.id === 'shower');
   if (shower) {
     ctx.save();
-    ctx.fillStyle = state.worldFlags.showerOn ? 'rgba(215, 248, 255, 0.28)' : 'rgba(220, 245, 255, 0.18)';
-    ctx.strokeStyle = 'rgba(120, 185, 198, 0.55)'; ctx.lineWidth = 1.6;
-    roundRect(ctx, shower.x - 27, shower.y - 146, 36, 136, 6); ctx.fill(); ctx.stroke();
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.44)'; ctx.lineWidth = 2.4;
-    ctx.beginPath(); ctx.moveTo(shower.x - 20, shower.y - 126); ctx.lineTo(shower.x - 2, shower.y - 98); ctx.stroke();
+    ctx.fillStyle = state.worldFlags.showerOn ? 'rgba(218, 240, 246, 0.20)' : 'rgba(218, 240, 246, 0.14)';
+    ctx.strokeStyle = 'rgba(182, 148, 92, 0.62)'; ctx.lineWidth = 1.6;
+    roundRect(ctx, shower.x - 27, shower.y - 146, 36, 134, 5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#d4ab55'; ctx.fillRect(shower.x + 25, shower.y - 146, 3, 134);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(shower.x - 18, shower.y - 124); ctx.lineTo(shower.x - 3, shower.y - 98); ctx.stroke();
     if (state.worldFlags.showerOn) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+      ctx.beginPath(); roundRect(ctx, shower.x - 26, shower.y - 146, 52, 134, 5); ctx.clip();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.34)';
       for (let i = 0; i < 4; i++) {
-        const sy = shower.y - 144 - ((nowSec * 14 + i * 11) % 24);
-        ctx.beginPath(); ctx.arc(shower.x - 12 + i * 8, sy, 5 + (i % 2) * 2, 0, Math.PI * 2); ctx.fill();
+        const sy = shower.y - 126 - ((nowSec * 12 + i * 9) % 20);
+        ctx.beginPath(); ctx.arc(shower.x - 10 + i * 7, sy, 4.5 + (i % 2) * 2, 0, Math.PI * 2); ctx.fill();
       }
     }
     ctx.restore();
@@ -3796,6 +3818,16 @@ function drawCharacterMoodOverlay(ctx, c, isEating, isSleeping, nowSec) {
   if (c.role === 'priest') {
     ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#2c303e'; ctx.lineWidth = 1.2;
     roundRect(ctx, -6, -45, 12, 6, 2); ctx.fill(); ctx.stroke();
+  }
+  // Visual Sims Hygiene cue: subtle green wiggly stink wisps when a human character needs a bath/shower!
+  if (!c.isPet && (n.hygiene ?? 80) < 28) {
+    ctx.strokeStyle = 'rgba(122, 196, 98, 0.72)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    for (let w = -1; w <= 1; w += 2) {
+      ctx.beginPath();
+      ctx.moveTo(w * 16, -64);
+      ctx.quadraticCurveTo(w * 16 + Math.sin(nowSec * 5 + w) * 6, -78, w * 16, -92);
+      ctx.stroke();
+    }
   }
 
   // Too many sweets — Feeling Sick / Queasy face (pale green cheeks + dizzy swirl + wavy grimace!)

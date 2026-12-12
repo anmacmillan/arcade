@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, PROP_BY_KIND, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=21';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=21';
+} from './world.js?v=22';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=22';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -14,20 +14,20 @@ import {
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   snapPropToSurface, useToolOnTarget, useHeldTool, triggerCauldronStir,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=21';
+} from './sim.js?v=22';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=21';
-import { loadRoomAssets } from './assets.js?v=21';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=21';
+} from './renderer.js?v=22';
+import { loadRoomAssets } from './assets.js?v=22';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=22';
 import {
   CLIENT_ID, PLAYER_PRESETS, ARCHIPELAGO_ISLANDS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=21';
-import { sound } from './audio.js?v=21';
+} from './cloud.js?v=22';
+import { sound } from './audio.js?v=22';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -56,6 +56,10 @@ const playerNameEl = document.getElementById('playerName');
 const onlineBadge = document.getElementById('onlineBadge');
 const starsCount = document.getElementById('starsCount');
 const happyPct = document.getElementById('happyPct');
+const townStats = document.getElementById('townStats');
+const townLifePop = document.getElementById('townLifePop');
+const townLifeList = document.getElementById('townLifeList');
+const btnCloseTownLife = document.getElementById('btnCloseTownLife');
 
 const tickerEl = document.getElementById('ticker');
 const tickerEmoji = document.getElementById('tickerEmoji');
@@ -275,7 +279,8 @@ function updateCamDockVisibility() {
 function setSyncBadge(mode) {
   syncState = mode;
   syncDot.className = 'brand-dot ' + mode;
-  cloudTag.textContent = mode === 'saving' ? '⏳' : (mode === 'offline' ? '📱' : '☁️');
+  // Never leave a confusing permanent cloud icon on the title pill — show ⏳ only while saving!
+  cloudTag.textContent = mode === 'saving' ? '⏳' : (mode === 'offline' ? '📱' : '');
 }
 
 function markDirtyAndScheduleSave(immediate = false) {
@@ -456,7 +461,17 @@ canvas.addEventListener('pointerdown', (e) => {
   const propHitR = Math.max(26, Math.min(44, 30 / sc));
   const charHitR = (c) => Math.max(c.isPet ? 34 : 46, Math.min(c.isPet ? 56 : 74, (c.isPet ? 36 : 48) / sc));
 
-  // 1. Free Props & Placed Home Designer Decor (skip items hidden in closed cupboards OR held in a character's hand, and let oven/cauldron taps through!)
+  // 1. Direct Character body hit check first when close so dragging a tool-holding character NEVER grabs a floor flower beneath their shoes!
+  for (let i = state.characters.length - 1; i >= 0; i--) {
+    const c = state.characters[i];
+    const hitY = c.isPet ? c.y - 22 : c.y - 46;
+    if (Math.hypot(pt.x - c.x, pt.y - hitY) < (c.isPet ? 28 : 38)) {
+      drag = { pointerId: e.pointerId, type: 'char', id: c.id, startX: pt.x, startY: pt.y, startSx: sx, startSy: sy, screenX: sx, screenY: sy, moved: false, offsetX: c.x - pt.x, offsetY: c.y - pt.y };
+      return;
+    }
+  }
+
+  // 2. Free Props & Placed Home Designer Decor (skip items hidden in closed cupboards OR held in a character's hand, and let oven/cauldron taps through!)
   const stationPriorityHit = getActiveStations(state).find(st =>
     (st.id === 'stove' && Math.abs(pt.x - st.x) < 38 && pt.y <= st.y - 6 && pt.y >= st.y - 58) ||
     (st.id === 'cauldron' && Math.abs(pt.x - st.x) < 64 && pt.y <= st.y + 4 && pt.y >= st.y - 115)
@@ -1032,15 +1047,56 @@ document.querySelectorAll('.speed-group .seg').forEach(btn => {
 btnWill.addEventListener('click', () => {
   sound.ensure(); state.freeWill = !state.freeWill;
   btnWill.classList.toggle('active', state.freeWill);
-  willLabel.textContent = state.freeWill ? 'Alive' : 'Static';
+  willLabel.textContent = state.freeWill ? 'Life ▶' : 'Static ⏸';
   sound.switchClick(state.freeWill);
   if (!state.freeWill) {
     freezeAllCharacters(state);
-    postTicker(state, '🧸', 'Static mode ON — everyone froze right where they are!');
+    postTicker(state, '🧸', 'Static Dollhouse mode ON — everyone froze right where they are!');
   } else {
-    postTicker(state, '✨', 'Alive mode ON — everyone is thinking, walking & chatting again!');
+    postTicker(state, '✨', 'Sims Life mode ON — everyone is thinking, walking & chatting again!');
   }
 });
+
+// --- Sims Town Moods, Needs & Friendships Popover (tap ⭐·😊 pill!) ---
+function renderTownLifePopover() {
+  if (!townLifeList) return;
+  townLifeList.innerHTML = '';
+  for (const c of state.characters) {
+    const mood = getMoodInfo(c);
+    const n = c.needs || {};
+    const needKeys = [['hunger', '🥐'], ['energy', '🌙'], ['fun', '✨'], ['hygiene', '🫧'], ['social', '💕']];
+    const dots = needKeys.map(([k, ic]) => {
+      const v = n[k] ?? 80;
+      const col = v > 60 ? '#45d19e' : (v > 32 ? '#ffd166' : '#ff6b81');
+      return `<span class="tl-dot" style="background:${col}" title="${ic} ${Math.round(v)}%"></span>`;
+    }).join('');
+    // Find best friend!
+    let bestFriend = '';
+    const entries = Object.entries(c.friendships || {}).sort((a, b) => b[1] - a[1]);
+    if (entries.length) {
+      const fr = state.characters.find(x => x.id === entries[0][0]);
+      if (fr) bestFriend = ` · 💕 ${fr.name} (${entries[0][1]}%)`;
+    }
+    const row = document.createElement('button');
+    row.className = 'tl-row';
+    row.innerHTML = `<div><div><strong>${mood.emoji} ${escapeHtml(c.name)}</strong> <span class="tl-sub">${mood.label}${bestFriend}</span></div><div class="tl-sub">${escapeHtml(c.activityText || 'Relaxing')}</div></div><div class="tl-dots">${dots}</div>`;
+    row.onclick = () => {
+      sound.pop();
+      state.selectedId = c.id;
+      camTarget.cx = c.x; camTarget.cy = c.y - 44; camTarget.zoom = 2.6; clampCamera(camTarget);
+      townLifePop.classList.add('hidden');
+      updateInspectorUI();
+    };
+    townLifeList.appendChild(row);
+  }
+}
+townStats?.addEventListener('click', () => {
+  sound.ensure(); sound.pop();
+  const willShow = townLifePop.classList.contains('hidden');
+  townLifePop.classList.toggle('hidden', !willShow);
+  if (willShow) renderTownLifePopover();
+});
+btnCloseTownLife?.addEventListener('click', () => townLifePop.classList.add('hidden'));
 
 btnSound.addEventListener('click', () => {
   sound.ensure(); const m = !sound.muted; sound.setMuted(m); btnSound.textContent = m ? '🔇' : '🔊';

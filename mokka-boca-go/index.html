@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=21">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <div id="app">
@@ -34,7 +34,7 @@
         <span id="playerName">Margot</span>
         <span class="online-badge hidden" id="onlineBadge">● 2</span>
       </button>
-      <div class="pill town-stats" id="townStats" title="Mokka Town Stars &amp; Happiness">
+      <div class="pill town-stats clickable-pill" id="townStats" role="button" tabindex="0" title="Tap to inspect everyone's Sims Needs, Moods & Friendships!">
         <span>⭐ <b id="starsCount">25</b></span>
         <span class="stat-sep">·</span>
         <span>😊 <b id="happyPct">78%</b></span>
@@ -58,9 +58,9 @@
         <button class="seg" data-speed="2" title="Fast silly speed">2×</button>
       </div>
 
-      <button class="pill btn-will active" id="btnWill" title="Toggle Sims autonomy (Free Will)">
+      <button class="pill btn-will active" id="btnWill" title="Toggle Sims Life Autonomy (Play vs Static Dollhouse)">
         <span class="will-led"></span>
-        <span id="willLabel">Alive</span>
+        <span id="willLabel">Life ▶</span>
       </button>
     </div>
 
@@ -70,6 +70,15 @@
       <button class="pill accent-mint" id="btnToybox" title="Items &amp; house builder">🏠 Build</button>
     </div>
   </header>
+
+  <!-- Sims Town Moods, Needs & Relationships Popover (tap ⭐·😊 pill!) -->
+  <section class="town-life-pop hidden" id="townLifePop" aria-label="Town Moods and Relationships">
+    <div class="town-life-head">
+      <strong>💕 Everyone's Moods &amp; Needs</strong>
+      <button class="mini-btn close-btn" id="btnCloseTownLife">✕</button>
+    </div>
+    <div class="town-life-list" id="townLifeList"></div>
+  </section>
 
   <!-- Subtle life ticker -->
   <div class="ticker" id="ticker" aria-live="polite">
@@ -313,6 +322,6 @@
     </div>
   </div>
 
-<script type="module" src="main.js?v=21"></script>
+<script type="module" src="main.js?v=22"></script>
 </body>
 </html>

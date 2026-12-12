@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=21';
-import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=21';
-import { sound } from './audio.js?v=21';
+} from './world.js?v=22';
+import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=22';
+import { sound } from './audio.js?v=22';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -195,17 +195,22 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
     );
   }
 
-  // St. Mokka Village Church — Purpose-Staged Priest, Choir & Congregation!
+  // St. Mokka Village Church — Purpose-Staged Priest, Choir & Congregation actively holding service!
   if (venueType === 'church') {
     chars.length = 0;
-    chars.push(
-      makeCharacter({ id: 'priest',  name: 'Father Thomas', trait: 'social',   role: 'priest', floor: 0, x: 1240, pitch: 0.84, skin: '#f5cfa8', hairColor: '#c9c4be', hairStyle: 'short',   outfitStyle: 'suit',   outfitColor: '#2c303e', hat: 'none',   eyewear: 'round' }),
-      makeCharacter({ id: 'choir1',  name: 'Clara',         trait: 'creative', role: 'choir',  floor: 1, x: 224,  pitch: 1.24, skin: '#ffe0c4', hairColor: '#e6b85c', hairStyle: 'waves',   outfitStyle: 'dress',  outfitColor: '#8e2d4a', hat: 'bow',    eyewear: 'none' }),
-      makeCharacter({ id: 'choir2',  name: 'Oliver',        trait: 'creative', role: 'choir',  floor: 1, x: 294,  pitch: 1.06, skin: '#d89b72', hairColor: '#3a251c', hairStyle: 'curly',   outfitStyle: 'dress',  outfitColor: '#8e2d4a', hat: 'none',   eyewear: 'none' }),
-      makeCharacter({ id: 'organist',name: 'Sophie',        trait: 'creative', role: 'organ',  floor: 1, x: 750,  pitch: 1.15, skin: '#ffe4ce', hairColor: '#b5563c', hairStyle: 'bob',     outfitStyle: 'dress',  outfitColor: '#3c5a78', hat: 'beret',  eyewear: 'round' }),
-      makeCharacter({ id: 'cong1',   name: 'Mrs. Bell',     trait: 'cosy',     role: 'attend', floor: 0, x: 320,  pitch: 1.08, skin: '#f2c6a0', hairColor: '#d9d5d0', hairStyle: 'bun',     outfitStyle: 'jumper', outfitColor: '#6b9ac4', hat: 'flower', eyewear: 'round' }),
-      makeCharacter({ id: 'cong2',   name: 'Pippa',         trait: 'social',   role: 'attend', floor: 0, x: 780,  pitch: 1.16, skin: '#e5ab80', hairColor: '#4c2e22', hairStyle: 'pigtails',outfitStyle: 'dress',  outfitColor: '#f28eb2', hat: 'bow',    eyewear: 'none' }),
-    );
+    const priest = makeCharacter({ id: 'priest',  name: 'Father Thomas', trait: 'social',   role: 'priest', floor: 0, x: 1240, pitch: 0.84, skin: '#f5cfa8', hairColor: '#c9c4be', hairStyle: 'short',   outfitStyle: 'suit',   outfitColor: '#2c303e', hat: 'none',   eyewear: 'round' });
+    priest.state = 'acting'; priest.targetStationId = 'lectern'; priest.actionTimer = 14; priest.activityText = 'Delivering a warm village sermon!';
+    const ch1 = makeCharacter({ id: 'choir1',  name: 'Clara',         trait: 'creative', role: 'choir',  floor: 1, x: 224,  pitch: 1.24, skin: '#ffe0c4', hairColor: '#e6b85c', hairStyle: 'waves',   outfitStyle: 'dress',  outfitColor: '#8e2d4a', hat: 'bow',    eyewear: 'none' });
+    ch1.state = 'acting'; ch1.targetStationId = 'stageMic'; ch1.actionTimer = 14; ch1.activityText = 'Singing choir harmonies ♪♫';
+    const ch2 = makeCharacter({ id: 'choir2',  name: 'Oliver',        trait: 'creative', role: 'choir',  floor: 1, x: 294,  pitch: 1.06, skin: '#d89b72', hairColor: '#3a251c', hairStyle: 'curly',   outfitStyle: 'dress',  outfitColor: '#8e2d4a', hat: 'none',   eyewear: 'none' });
+    ch2.state = 'acting'; ch2.targetStationId = 'stageMic'; ch2.actionTimer = 14; ch2.activityText = 'Singing choir harmonies ♪♫';
+    const org = makeCharacter({ id: 'organist',name: 'Sophie',        trait: 'creative', role: 'organ',  floor: 1, x: 750,  pitch: 1.15, skin: '#ffe4ce', hairColor: '#b5563c', hairStyle: 'bob',     outfitStyle: 'dress',  outfitColor: '#3c5a78', hat: 'beret',  eyewear: 'round' });
+    org.state = 'acting'; org.targetStationId = 'organ'; org.actionTimer = 14; org.activityText = 'Playing soaring Bach cathedral organ!';
+    const c1 = makeCharacter({ id: 'cong1',   name: 'Mrs. Bell',     trait: 'cosy',     role: 'attend', floor: 0, x: 280,  pitch: 1.08, skin: '#f2c6a0', hairColor: '#d9d5d0', hairStyle: 'bun',     outfitStyle: 'jumper', outfitColor: '#6b9ac4', hat: 'flower', eyewear: 'round' });
+    c1.state = 'acting'; c1.targetStationId = 'altarPews'; c1.actionTimer = 14; c1.activityText = 'Attending Sunday service in the pews';
+    const c2 = makeCharacter({ id: 'cong2',   name: 'Pippa',         trait: 'social',   role: 'attend', floor: 0, x: 650,  pitch: 1.16, skin: '#e5ab80', hairColor: '#4c2e22', hairStyle: 'pigtails',outfitStyle: 'dress',  outfitColor: '#f28eb2', hat: 'bow',    eyewear: 'none' });
+    c2.state = 'acting'; c2.targetStationId = 'pewBench'; c2.actionTimer = 14; c2.activityText = 'Listening peacefully to the choir';
+    chars.push(priest, ch1, ch2, org, c1, c2);
   }
 
   // Historic Eddystone Lighthouse — Lighthouse Keeper & Maritime Crew!
@@ -531,19 +536,22 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
     const skiAllowed = new Set(['sled', 'skiGoggles', 'snowball', 'cowbell', 'camera', 'balloonToy', 'confettiPop', 'sunglasses', 'snowGlobe', 'duck']);
     // Deduplicate stale/spammed props from old cloud saves (max 2 of any kind per room, strip off-theme ski slope items!)
     const seenPerRoomKind = new Map();
+    const seenPerVenueKind = new Map();
     const cleanedSaved = [];
+    const gothicBan = new Set(['ball', 'gamepad', 'skateboard']);
     for (const sp of snapshot.props) {
       const f = venueType === 'park' ? 0 : (sp.floor ?? 0);
       const cx = clampXForFloor(sp.x, f, null, layout);
       const cy = Math.min(getFloorY(f) + 6, sp.y);
       const rm = vCfg.rooms.find(r => r.floor === f && cx >= r.x1 && cx <= r.x2);
       if (rm?.id === 'sk_slope' && !skiAllowed.has(sp.kind)) continue;
-      if (rm?.id === 'terrace') continue; // No floating clutter on cafe sky terrace!
+      if (rm?.id === 'terrace') continue;
+      if ((venueType === 'haunted' || venueType === 'dracula') && gothicBan.has(sp.kind)) continue;
       const rk = `${rm?.id || f}_${sp.kind}`;
-      const count = seenPerRoomKind.get(rk) || 0;
-      if (count >= 2) continue;
-      seenPerRoomKind.set(rk, count + 1);
-      // Keep ski slope props seated cleanly on the diagonal piste!
+      if ((seenPerRoomKind.get(rk) || 0) >= 1) continue; // Strict max 1 per kind per room!
+      if ((seenPerVenueKind.get(sp.kind) || 0) >= 2) continue; // Strict max 2 per kind per venue!
+      seenPerRoomKind.set(rk, 1);
+      seenPerVenueKind.set(sp.kind, (seenPerVenueKind.get(sp.kind) || 0) + 1);
       const finalY = rm?.id === 'sk_slope'
         ? Math.round(getFloorY(0) - 18 - Math.max(0, Math.min(1, (cx - rm.x1) / Math.max(1, rm.x2 - rm.x1))) * 180)
         : cy;
@@ -559,15 +567,16 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
       return p;
     });
   }
-  // If arriving during deep night (22:30..06:15), tuck available characters naturally into free beds so night scenes look authentically asleep!
-  if (base.timeHours >= 22.5 || base.timeHours < 6.2) {
-    const beds = getActiveStations(base).filter(s => s.id === 'bed' || s.id === 'examBed');
-    beds.forEach((b, idx) => {
-      const ch = base.characters.filter(c => !c.isPet)[idx];
-      if (ch) {
-        ch.floor = b.floor; ch.x = b.x; ch.y = getFloorY(b.floor);
-        ch.targetStationId = b.id; ch.state = 'acting'; ch.actionTimer = 18;
-        ch.activityText = 'Sleeping peacefully';
+  // If arriving during deep night (22:00..06:15), tuck non-nocturnal characters naturally into beds & sofas!
+  if (base.timeHours >= 22.0 || base.timeHours < 6.2) {
+    const sleepSlots = getActiveStations(base).filter(s => s.id === 'bed' || s.id === 'examBed' || s.id === 'sofa' || s.id === 'bauhausSofa' || s.id === 'hammock');
+    const humans = base.characters.filter(c => !c.isPet && c.look?.spriteKey !== 'char_skeleton');
+    humans.forEach((ch, idx) => {
+      const slot = sleepSlots[idx % Math.max(1, sleepSlots.length)];
+      if (slot && idx < sleepSlots.length) {
+        ch.floor = slot.floor; ch.x = slot.x; ch.y = getFloorY(slot.floor);
+        ch.targetStationId = slot.id; ch.state = 'acting'; ch.actionTimer = 18;
+        ch.activityText = (slot.id === 'bed' || slot.id === 'examBed') ? 'Sleeping peacefully' : 'Napping cosily';
       }
     });
   }
@@ -2283,7 +2292,12 @@ function beginChat(state, a, b) {
   a.friendships[b.id] = Math.min(100, (a.friendships[b.id] || 20) + 12);
   b.friendships[a.id] = Math.min(100, (b.friendships[a.id] || 20) + 12);
   state.stars += 2;
-  postTicker(state, b.isPet ? '🐱' : topic, b.isPet ? `${a.name} is cuddling ${b.name}!` : `${a.name} and ${b.name} are chatting about ${topic}!`);
+  const dramas = [
+    `${a.name} and ${b.name} are giggling over ${topic}!`,
+    `${a.name} shared a secret about ${topic} with ${b.name}! 💕`,
+    `${a.name} and ${b.name} had a playful debate about ${topic}!`,
+  ];
+  postTicker(state, b.isPet ? '🐱' : topic, b.isPet ? `${a.name} is cuddling ${b.name}!` : dramas[Math.floor(Math.random() * dramas.length)]);
 }
 
 function stepChatting(state, c, dt) {
@@ -2303,14 +2317,14 @@ function chooseNextAutonomousAction(state, c) {
     if (snack && Math.abs(snack.x - c.x) < 140) { givePropToCharacter(state, snack, c); c.thinkCooldown = 3.2; return; }
   }
 
-  // HARD CIRCADIAN SLEEP OVERRIDE (22:00..06:30 or Exhausted Energy < 26):
-  // Immediately route to an unclaimed bed (or cosy sofa/hammock if beds are full) — NEVER stand awake with a bed bubble!
+  // HARD CIRCADIAN SLEEP OVERRIDE (22:00..06:30 or Exhausted Energy < 26) — skips nocturnal ghosts & skeletons!
+  const isNocturnal = c.look?.species === 'ghost' || c.look?.spriteKey === 'char_skeleton';
   const h = state.timeHours;
   const bt = c.bedtimeHour ?? 21.5;
   const wt = c.wakeHour ?? 7.5;
   const pastBedtime = (bt < 24) ? (h >= bt || h < wt) : (h >= (bt - 24) && h < wt);
   const exhausted = c.needs.energy < 26;
-  if (!c.isPet && (pastBedtime || exhausted)) {
+  if (!c.isPet && !isNocturnal && (pastBedtime || exhausted)) {
     const stations = getActiveStations(state);
     const freeBed = stations.find(st => (st.id === 'bed' || st.id === 'examBed') && state.characters.filter(o => o.id !== c.id && o.targetStationId === st.id).length < (st.capacity || 1));
     if (freeBed) {
