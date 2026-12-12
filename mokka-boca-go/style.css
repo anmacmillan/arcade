@@ -1144,3 +1144,94 @@ button.pill:active, a.pill:active {
 }
 .idecor-btn.active { background: #ffd166; border-color: #d99b18; }
 .idecor-btn.danger { background: #ffe4ec; color: #b52b54; }
+
+/* Writable Chalkboard, TV Channels & Sweet Shop Pick-&-Mix Modals */
+#chalkCanvas {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  background: #27483a;
+  border: 6px solid #c9925e;
+  border-radius: 14px;
+  cursor: crosshair;
+  touch-action: none;
+  display: block;
+  box-shadow: inset 0 4px 16px rgba(0, 0, 0, 0.35);
+}
+.chalk-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.chalk-colors { display: flex; gap: 8px; align-items: center; }
+.chalk-dot {
+  width: 28px; height: 28px; border-radius: 50%;
+  border: 2.5px solid rgba(90, 63, 52, 0.35);
+  cursor: pointer; transition: transform 0.14s;
+}
+.chalk-dot.active { transform: scale(1.22); border-color: #322840; box-shadow: 0 0 0 3px #ffd166; }
+.chalk-btns { display: flex; gap: 8px; align-items: center; }
+
+.tv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.tv-ch-btn {
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 2px solid rgba(107, 78, 66, 0.16);
+  background: #fff;
+  font: 600 14px/1.2 "Fredoka", sans-serif;
+  color: #322840;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  transition: transform 0.12s, border-color 0.12s, background 0.12s;
+}
+.tv-ch-btn:hover { transform: translateY(-1px); background: #fff9ec; }
+.tv-ch-btn.active { background: #fff0bf; border-color: #eab330; box-shadow: 0 4px 12px rgba(234, 179, 48, 0.25); }
+
+.candy-who-bar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.candy-who-btn {
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1.8px solid rgba(107, 78, 66, 0.18);
+  background: #fff;
+  font: 600 12.5px/1.1 "Fredoka", sans-serif;
+  color: #322840;
+  cursor: pointer;
+}
+.candy-who-btn.active { background: #ffd6e8; border-color: #e85d92; }
+.candy-who-btn.sick { background: #e3f7d8; border-color: #5ca84c; color: #2b5e22; }
+.candy-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 8px;
+}
+.candy-card {
+  padding: 9px 8px;
+  border-radius: 16px;
+  border: 2px solid rgba(255, 133, 179, 0.28);
+  background: linear-gradient(180deg, #fff, #fff5f9);
+  font: 600 12.5px/1.2 "Fredoka", sans-serif;
+  color: #4a2d3c;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.candy-card:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(232, 93, 146, 0.18); }
+.candy-card span.candy-emo { font-size: 26px; line-height: 1.1; }

@@ -6,7 +6,7 @@
 export const ROOM_IMAGES = {};
 export const SPRITE_IMAGES = {};
 
-const ASSET_VER = '?v=12';
+const ASSET_VER = '?v=15';
 
 const ROOM_FILES = {
   // World Explorer Island Map
@@ -35,10 +35,21 @@ const ROOM_FILES = {
   sweets:            'assets/room_park_carousel.jpg',
   carousel:          'assets/room_park_carousel.jpg',
   tent:              'assets/room_park_carousel.jpg',
-  // Architectural Icon Interiors (Palladio, Hundertwasser, Bauhaus / Le Corbusier!)
+  // Architectural Icon Interiors (Palladio, Hundertwasser, Bauhaus, Buckingham, Dracula, Church, Panopticon, Botanique!)
   palladian:         'assets/room_palladian_salon.jpg',
   hundertwasser:     'assets/room_hundertwasser_room.jpg',
   bauhaus:           'assets/room_bauhaus_loft.jpg',
+  palace:            'assets/room_palace_throne.jpg',
+  dracula:           'assets/room_dracula_hall.jpg',
+  church:            'assets/room_church_nave.jpg',
+  panopticon:        'assets/room_panopticon.jpg',
+  botanique:         'assets/room_botanique.jpg',
+  trinity:           'assets/room_trinity_hall.jpg',
+  louvre:            'assets/room_louvre_gallery.jpg',
+  trianon:           'assets/room_petit_trianon.jpg',
+  sweetshop:         'assets/room_sweet_shop.jpg',
+  littleshop:        'assets/room_little_shop.jpg',
+  skichalet:         'assets/room_ski_chalet.jpg',
   // Haunted Manor (+ Underground Stone Basement Crypt!)
   attic:             'assets/room_haunted_attic.jpg',
   potion:            'assets/room_haunted_attic.jpg',
@@ -56,6 +67,10 @@ const SPRITE_FILES = {
   char_lulu:           'assets/sprites/char_lulu.png',
   char_sunny:          'assets/sprites/char_sunny.png',
   char_skeleton:       'assets/sprites/char_skeleton.png',
+  char_newton:         'assets/sprites/char_newton.png',
+  char_curie:          'assets/sprites/char_curie.png',
+  char_turing:         'assets/sprites/char_turing.png',
+  char_lovelace:       'assets/sprites/char_lovelace.png',
   // Adorable Pets & Phasing Ghost
   pet_cat:             'assets/sprites/pet_cat.png',
   pet_puppy:           'assets/sprites/pet_puppy.png',
@@ -71,9 +86,22 @@ const SPRITE_FILES = {
   map_palladian:       'assets/sprites/map_palladian.png',
   map_hundertwasser:   'assets/sprites/map_hundertwasser.png',
   map_bauhaus:         'assets/sprites/map_bauhaus.png',
+  map_dracula:         'assets/sprites/map_dracula.png',
+  map_palace:          'assets/sprites/map_palace.png',
+  map_church:          'assets/sprites/map_church.png',
+  map_panopticon:      'assets/sprites/map_panopticon.png',
+  map_botanique:       'assets/sprites/map_botanique.png',
+  map_trinity:         'assets/sprites/map_trinity.png',
+  map_louvre:          'assets/sprites/map_louvre.png',
+  map_trianon:         'assets/sprites/map_trianon.png',
+  map_sweetshop:       'assets/sprites/map_sweetshop.png',
+  map_littleshop:      'assets/sprites/map_littleshop.png',
+  map_skichalet:       'assets/sprites/map_skichalet.png',
   // Street Vehicles & Live Island Circuit Assets
   prop_scooter:        'assets/sprites/prop_scooter.png',
   prop_car:            'assets/sprites/prop_car.png',
+  prop_bus:            'assets/sprites/prop_bus.png',
+  prop_bike:           'assets/sprites/prop_bike.png',
   prop_train:          'assets/sprites/prop_train.png',
   prop_whale:          'assets/sprites/prop_whale.png',
   prop_dolphin:        'assets/sprites/prop_dolphin.png',
@@ -91,6 +119,22 @@ const SPRITE_FILES = {
   furn_harpsichord:    'assets/sprites/furn_harpsichord.png',
   furn_hundertwasser_tub:'assets/sprites/furn_hundertwasser_tub.png',
   furn_bauhaus_sofa:   'assets/sprites/furn_bauhaus_sofa.png',
+  // Vienna Riesenrad, Palace Throne, Church Altar, Panopticon Tower & Accurate Botanical Specimens!
+  furn_riesenrad:      'assets/sprites/furn_riesenrad.png',
+  furn_throne:         'assets/sprites/furn_throne.png',
+  furn_altar_pews:     'assets/sprites/furn_altar_pews.png',
+  furn_watchtower:     'assets/sprites/furn_watchtower.png',
+  furn_victoria_lily:  'assets/sprites/furn_victoria_lily.png',
+  furn_citrus_orangerie:'assets/sprites/furn_citrus_orangerie.png',
+  furn_monstera_palm:  'assets/sprites/furn_monstera_palm.png',
+  furn_orchid_terrarium:'assets/sprites/furn_orchid_terrarium.png',
+  furn_hammock:        'assets/sprites/furn_hammock.png',
+  furn_punt:           'assets/sprites/furn_punt.png',
+  furn_mona_lisa:      'assets/sprites/furn_mona_lisa.png',
+  furn_candy_counter:  'assets/sprites/furn_candy_counter.png',
+  furn_audrey2:        'assets/sprites/furn_audrey2.png',
+  furn_venus_trio:     'assets/sprites/furn_venus_trio.png',
+  furn_ski_lift:       'assets/sprites/furn_ski_lift.png',
   // Full Studio 3/4 Furniture & Vehicle Library
   furn_bed:            'assets/sprites/furn_bed.png',
   furn_exam_bed:       'assets/sprites/furn_exam_bed.png',

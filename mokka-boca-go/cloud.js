@@ -16,65 +16,135 @@ export const PLAYER_PRESETS = [
   { name: 'Daddy',  emoji: '☕', color: '#54bd9f' },
 ];
 
-// 9 scenic plots aligned to assets/island_world_map.jpg (1344x756) — 8 iconic built worlds + 1 open buildable cove plot!
+// 17 Grand Landmarks & Houses across Mokka Island (aligned to island_world_map.jpg)!
 export const ISLAND_PLOT_SLOTS = [
   {
-    slotId: 'plot_margot', x: 0.335, y: 0.415, zone: 'Hillside Lane',
+    slotId: 'plot_dracula', x: 0.235, y: 0.225, zone: 'Transylvania Peak',
     defaultBuilt: {
-      slug: 'margot-house', title: "Margot's House", owner: 'Margot',
-      roofTheme: 'coral', style: 'villa', venueType: 'villa',
+      slug: 'dracula-castle', title: "Dracula's Castle", owner: 'Town',
+      roofTheme: 'lavender', style: 'dracula', venueType: 'dracula',
     },
   },
   {
-    slotId: 'plot_manon', x: 0.468, y: 0.492, zone: 'Town Square',
+    slotId: 'plot_skichalet', x: 0.115, y: 0.285, zone: 'Arlberg Alpine Peak',
     defaultBuilt: {
-      slug: 'manon-house', title: "Manon's Palladio", owner: 'Manon',
-      roofTheme: 'coral', style: 'palladian', venueType: 'palladian',
+      slug: 'st-anton-chalet', title: 'St. Anton Ski', owner: 'Town',
+      roofTheme: 'coral', style: 'skichalet', venueType: 'skichalet',
     },
   },
   {
-    slotId: 'plot_school', x: 0.585, y: 0.405, zone: 'Academy Ridge',
+    slotId: 'plot_trinity', x: 0.415, y: 0.265, zone: 'Cambridge River',
     defaultBuilt: {
-      slug: 'mokka-academy', title: 'Mokka Academy', owner: 'Town',
-      roofTheme: 'gold', style: 'school', venueType: 'school',
+      slug: 'trinity-college', title: 'Trinity College', owner: 'Town',
+      roofTheme: 'gold', style: 'trinity', venueType: 'trinity',
     },
   },
   {
-    slotId: 'plot_hospital', x: 0.728, y: 0.478, zone: 'Lighthouse Clinic',
+    slotId: 'plot_hospital', x: 0.565, y: 0.275, zone: 'Sunny Ridge',
     defaultBuilt: {
       slug: 'sunny-hospital', title: 'Sunny Hospital', owner: 'Town',
       roofTheme: 'sky', style: 'hospital', venueType: 'hospital',
     },
   },
   {
-    slotId: 'plot_park', x: 0.305, y: 0.592, zone: 'Riverfront Park',
+    slotId: 'plot_church', x: 0.125, y: 0.415, zone: 'Riverbank Spire',
+    defaultBuilt: {
+      slug: 'mokka-church', title: 'Village Church', owner: 'Town',
+      roofTheme: 'coral', style: 'church', venueType: 'church',
+    },
+  },
+  {
+    slotId: 'plot_margot', x: 0.275, y: 0.415, zone: 'Hillside Lane',
+    defaultBuilt: {
+      slug: 'margot-house', title: "Margot's House", owner: 'Margot',
+      roofTheme: 'coral', style: 'villa', venueType: 'villa',
+    },
+  },
+  {
+    slotId: 'plot_manon', x: 0.425, y: 0.445, zone: 'Town Square',
+    defaultBuilt: {
+      slug: 'manon-house', title: "Manon's Palladio", owner: 'Manon',
+      roofTheme: 'coral', style: 'palladian', venueType: 'palladian',
+    },
+  },
+  {
+    slotId: 'plot_louvre', x: 0.585, y: 0.435, zone: 'Cour Napoléon',
+    defaultBuilt: {
+      slug: 'le-louvre', title: 'Le Louvre', owner: 'Town',
+      roofTheme: 'gold', style: 'louvre', venueType: 'louvre',
+    },
+  },
+  {
+    slotId: 'plot_palace', x: 0.745, y: 0.435, zone: 'Buckingham Terrace',
+    defaultBuilt: {
+      slug: 'royal-palace', title: 'Royal Palace', owner: 'Town',
+      roofTheme: 'gold', style: 'palace', venueType: 'palace',
+    },
+  },
+  {
+    slotId: 'plot_panopticon', x: 0.885, y: 0.535, zone: 'Lighthouse Rock',
+    defaultBuilt: {
+      slug: 'panopticon-prison', title: 'Panopticon', owner: 'Town',
+      roofTheme: 'coral', style: 'panopticon', venueType: 'panopticon',
+    },
+  },
+  {
+    slotId: 'plot_park', x: 0.235, y: 0.595, zone: 'Riverfront Park',
     defaultBuilt: {
       slug: 'mokka-park', title: 'Theme Park', owner: 'Town',
       roofTheme: 'berry', style: 'park', venueType: 'park',
     },
   },
   {
-    slotId: 'plot_haunted', x: 0.745, y: 0.692, zone: 'Whisper Court',
+    slotId: 'plot_sweetshop', x: 0.375, y: 0.585, zone: 'Candy Lane',
     defaultBuilt: {
-      slug: 'haunted-manor', title: 'Haunted Manor', owner: 'Town',
-      roofTheme: 'lavender', style: 'haunted', venueType: 'haunted',
+      slug: 'sweet-shop', title: 'Sweet Shop', owner: 'Town',
+      roofTheme: 'berry', style: 'sweetshop', venueType: 'sweetshop',
     },
   },
   {
-    slotId: 'plot_beach', x: 0.458, y: 0.698, zone: 'Sunny Beach',
+    slotId: 'plot_trianon', x: 0.535, y: 0.595, zone: 'Versailles Grove',
+    defaultBuilt: {
+      slug: 'petit-trianon', title: 'Petit Trianon', owner: 'Town',
+      roofTheme: 'mint', style: 'trianon', venueType: 'trianon',
+    },
+  },
+  {
+    slotId: 'plot_school', x: 0.685, y: 0.585, zone: 'Academy Lane',
+    defaultBuilt: {
+      slug: 'mokka-academy', title: 'Mokka Academy', owner: 'Town',
+      roofTheme: 'gold', style: 'school', venueType: 'school',
+    },
+  },
+  {
+    slotId: 'plot_beach', x: 0.445, y: 0.735, zone: 'Sunny Beach',
     defaultBuilt: {
       slug: 'bauhaus-villa', title: 'Bauhaus Villa', owner: 'Town',
       roofTheme: 'sky', style: 'bauhaus', venueType: 'bauhaus',
     },
   },
   {
-    slotId: 'plot_meadow', x: 0.605, y: 0.815, zone: 'Clover Plaza',
+    slotId: 'plot_botanique', x: 0.765, y: 0.705, zone: 'Botanical Terrace',
+    defaultBuilt: {
+      slug: 'jardin-botanique', title: 'Le Botanique', owner: 'Town',
+      roofTheme: 'mint', style: 'botanique', venueType: 'botanique',
+    },
+  },
+  {
+    slotId: 'plot_meadow', x: 0.615, y: 0.825, zone: 'Clover Plaza',
     defaultBuilt: {
       slug: 'hundertwasser-house', title: 'Hundertwasser', owner: 'Town',
       roofTheme: 'gold', style: 'hundertwasser', venueType: 'hundertwasser',
     },
   },
-  { slotId: 'plot_cove', x: 0.20, y: 0.78, zone: 'Cove Overlook', defaultBuilt: null },
+  {
+    slotId: 'plot_littleshop', x: 0.325, y: 0.725, zone: 'Skid Row Corner',
+    defaultBuilt: {
+      slug: 'little-shop', title: 'Little Shop', owner: 'Town',
+      roofTheme: 'mint', style: 'littleshop', venueType: 'littleshop',
+    },
+  },
+  { slotId: 'plot_cove', x: 0.185, y: 0.785, zone: 'Cove Overlook', defaultBuilt: null },
 ];
 
 export function slugifyWorld(name) {

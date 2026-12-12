@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=12';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=12';
+} from './world.js?v=15';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=15';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -13,20 +13,20 @@ import {
   stepSimulation, commandToStation, commandChat, clearCurrentAction, freezeAllCharacters,
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=12';
+} from './sim.js?v=15';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=12';
-import { loadRoomAssets } from './assets.js?v=12';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=12';
+} from './renderer.js?v=15';
+import { loadRoomAssets } from './assets.js?v=15';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=15';
 import {
   CLIENT_ID, PLAYER_PRESETS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=12';
-import { sound } from './audio.js?v=12';
+} from './cloud.js?v=15';
+import { sound } from './audio.js?v=15';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -122,6 +122,26 @@ const customPlayerInput = document.getElementById('customPlayerInput');
 const btnSetCustomPlayer = document.getElementById('btnSetCustomPlayer');
 const btnClosePlayer = document.getElementById('btnClosePlayer');
 
+const chalkboardModal = document.getElementById('chalkboardModal');
+const chalkTextInput = document.getElementById('chalkTextInput');
+const chalkCanvas = document.getElementById('chalkCanvas');
+const chalkCtx = chalkCanvas ? chalkCanvas.getContext('2d') : null;
+const chalkColors = document.getElementById('chalkColors');
+const btnClearChalk = document.getElementById('btnClearChalk');
+const btnSaveChalk = document.getElementById('btnSaveChalk');
+const btnCloseChalk = document.getElementById('btnCloseChalk');
+
+const tvModal = document.getElementById('tvModal');
+const tvChannelGrid = document.getElementById('tvChannelGrid');
+const tvStatusLabel = document.getElementById('tvStatusLabel');
+const btnTvPower = document.getElementById('btnTvPower');
+const btnCloseTv = document.getElementById('btnCloseTv');
+
+const candyModal = document.getElementById('candyModal');
+const candyWhoBar = document.getElementById('candyWhoBar');
+const candyGrid = document.getElementById('candyGrid');
+const btnCloseCandy = document.getElementById('btnCloseCandy');
+
 // --- State & Camera ---
 let playerProfile = getPlayerProfile();
 const initialSlug = getActiveWorldSlug();
@@ -171,6 +191,17 @@ function formatSlugTitle(slug) {
     'manon-house': "Manon's Palladio",
     'hundertwasser-house': 'Hundertwasser',
     'bauhaus-villa': 'Bauhaus Villa',
+    'royal-palace': 'Royal Palace',
+    'jardin-botanique': 'Le Botanique',
+    'trinity-college': 'Trinity College',
+    'le-louvre': 'Le Louvre',
+    'petit-trianon': 'Petit Trianon',
+    'sweet-shop': 'Sweet Shop',
+    'little-shop': 'Little Shop',
+    'st-anton-chalet': 'St. Anton Ski',
+    'dracula-castle': "Dracula's Castle",
+    'mokka-church': 'Village Church',
+    'panopticon-prison': 'Panopticon',
     'mokka-academy': 'Mokka Academy',
     'sunny-hospital': 'Sunny Hospital',
     'mokka-park': 'Theme Park',
@@ -484,6 +515,9 @@ function endPointer(e) {
       for (const st of getActiveStations(state)) {
         if (!st.tappable) continue;
         if (Math.abs(d.startX - st.x) < st.w * 0.56 && d.startY <= st.y + 12 && d.startY >= st.y - st.h - 14) {
+          if (st.id === 'chalkboard') { openChalkboardModal(); return; }
+          if (st.id === 'tv') { openTvModal(); return; }
+          if (st.id === 'candyCounter') { openCandyModal(st); return; }
           toggleStationByTap(state, st); markDirtyAndScheduleSave(); return;
         }
       }
@@ -542,9 +576,13 @@ function endPointer(e) {
       return;
     }
     p.isDragged = false;
-    const hasBasement = !!getVenueConfig(state.venueType).hasBasement;
-    p.floor = getFloorForY(p.y, hasBasement);
-    p.x = clampXForFloor(p.x, p.floor, getBuildingAt(p.x));
+    const vCfg = getVenueConfig(state.venueType);
+    const hasBasement = !!vCfg.hasBasement;
+    p.floor = vCfg.layout === 'openPark' ? 0 : getFloorForY(p.y, hasBasement);
+    p.x = clampXForFloor(p.x, p.floor, getBuildingAt(p.x), vCfg.layout || 'standard');
+    // Save exact 2.5D floor depth when dropped anywhere along the perspective floor!
+    const fy = getFloorY(p.floor);
+    p.depthY = (p.y >= fy - 54 && p.y <= fy + 10) ? Math.round(p.y) : null;
     if (dropPropOnStation(state, p)) {
       markDirtyAndScheduleSave();
       return;
@@ -1108,6 +1146,10 @@ function renderStudio() {
       { val: 'char_boba',  label: '🐱 Boba' },
       { val: 'char_lulu',  label: '🎧 Lulu' },
       { val: 'char_sunny', label: '👑 Sunny' },
+      { val: 'char_newton',   label: '🍎 Newton' },
+      { val: 'char_curie',    label: '🧪 Curie' },
+      { val: 'char_turing',   label: '⚙️ Turing' },
+      { val: 'char_lovelace', label: '📜 Lovelace' },
     ], usingStudio ? (c.look.spriteKey || 'custom') : 'custom', v => {
       if (v === 'custom') { c.look.customized = true; c.look.spriteKey = null; }
       else { c.look.customized = false; c.look.spriteKey = v; }
@@ -1172,6 +1214,204 @@ function tick(now) {
   }
   requestAnimationFrame(tick);
 }
+
+// --- Writable Chalkboard, Live Multi-Channel TV & Sweet Shop Pick-&-Mix Modals ---
+let chalkColor = '#fff9ee';
+let chalkDraftStrokes = [];
+let chalkDrawingNow = false;
+
+function redrawChalkCanvas() {
+  if (!chalkCtx || !chalkCanvas) return;
+  const w = chalkCanvas.width, h = chalkCanvas.height;
+  chalkCtx.fillStyle = '#27483a';
+  chalkCtx.fillRect(0, 0, w, h);
+  for (const s of chalkDraftStrokes) {
+    if (!Array.isArray(s.pts) || s.pts.length < 2) continue;
+    chalkCtx.strokeStyle = s.c || '#fff9ee';
+    chalkCtx.lineWidth = 4; chalkCtx.lineCap = 'round'; chalkCtx.lineJoin = 'round';
+    chalkCtx.beginPath();
+    s.pts.forEach(([px, py], i) => {
+      if (i === 0) chalkCtx.moveTo(px * w, py * h); else chalkCtx.lineTo(px * w, py * h);
+    });
+    chalkCtx.stroke();
+  }
+  const previewTxt = (chalkTextInput?.value || '').trim();
+  if (previewTxt) {
+    chalkCtx.fillStyle = 'rgba(255, 249, 238, 0.92)';
+    chalkCtx.font = '700 26px Fredoka, sans-serif';
+    chalkCtx.textAlign = 'center'; chalkCtx.textBaseline = 'middle';
+    chalkCtx.fillText(previewTxt, w / 2, h / 2);
+  }
+}
+
+function openChalkboardModal() {
+  if (!chalkboardModal) return;
+  sound.pop();
+  chalkTextInput.value = state.worldFlags.chalkText || '';
+  chalkDraftStrokes = (state.worldFlags.chalkDrawing || []).map(s => ({ c: s.c, pts: s.pts.map(p => [...p]) }));
+  chalkboardModal.classList.remove('hidden');
+  redrawChalkCanvas();
+}
+
+if (chalkCanvas) {
+  const getChalkPt = (e) => {
+    const r = chalkCanvas.getBoundingClientRect();
+    return [Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))];
+  };
+  chalkCanvas.addEventListener('pointerdown', (e) => {
+    chalkCanvas.setPointerCapture(e.pointerId);
+    chalkDrawingNow = true;
+    chalkDraftStrokes.push({ c: chalkColor, pts: [getChalkPt(e)] });
+    if (chalkDraftStrokes.length > 36) chalkDraftStrokes.shift();
+    redrawChalkCanvas();
+  });
+  chalkCanvas.addEventListener('pointermove', (e) => {
+    if (!chalkDrawingNow || !chalkDraftStrokes.length) return;
+    const cur = chalkDraftStrokes[chalkDraftStrokes.length - 1];
+    cur.pts.push(getChalkPt(e));
+    if (cur.pts.length > 80) cur.pts.shift();
+    redrawChalkCanvas();
+  });
+  const endChalk = () => { chalkDrawingNow = false; };
+  chalkCanvas.addEventListener('pointerup', endChalk);
+  chalkCanvas.addEventListener('pointercancel', endChalk);
+}
+chalkTextInput?.addEventListener('input', redrawChalkCanvas);
+chalkColors?.addEventListener('click', (e) => {
+  const b = e.target.closest('.chalk-dot');
+  if (!b) return;
+  chalkColor = b.dataset.col;
+  chalkColors.querySelectorAll('.chalk-dot').forEach(x => x.classList.toggle('active', x === b));
+});
+btnClearChalk?.addEventListener('click', () => {
+  chalkTextInput.value = '';
+  chalkDraftStrokes = [];
+  redrawChalkCanvas();
+  sound.pop();
+});
+btnSaveChalk?.addEventListener('click', () => {
+  state.worldFlags.chalkText = chalkTextInput.value.trim();
+  state.worldFlags.chalkDrawing = chalkDraftStrokes.slice(-36);
+  state.stars += 3;
+  sound.sparkle();
+  postTicker(state, '✏️', `Updated the chalkboard${state.worldFlags.chalkText ? `: "${state.worldFlags.chalkText}"` : ' with chalk art!'} (+3 ⭐)`);
+  chalkboardModal.classList.add('hidden');
+  markDirtyAndScheduleSave();
+});
+btnCloseChalk?.addEventListener('click', () => chalkboardModal.classList.add('hidden'));
+chalkboardModal?.addEventListener('click', (e) => { if (e.target === chalkboardModal) chalkboardModal.classList.add('hidden'); });
+
+const TV_STATIONS = [
+  { ch: 0, icon: '🚀', name: 'CH 1 · Space Quest' },
+  { ch: 1, icon: '🐱', name: 'CH 2 · Kitty Comedy' },
+  { ch: 2, icon: '🧁', name: 'CH 3 · Mokka Bake-Off' },
+  { ch: 3, icon: '📺', name: 'CH 4 · Mokka Live News' },
+  { ch: 4, icon: '🐳', name: 'CH 5 · Ocean Planet' },
+  { ch: 5, icon: '🩰', name: 'CH 6 · Ballet Stage' },
+];
+
+function renderTvModal() {
+  if (!tvChannelGrid) return;
+  const on = state.worldFlags.tvOn !== false;
+  const cur = (state.worldFlags.tvChannel || 0) % TV_STATIONS.length;
+  tvChannelGrid.innerHTML = '';
+  for (const s of TV_STATIONS) {
+    const b = document.createElement('button');
+    b.className = 'tv-ch-btn' + (on && cur === s.ch ? ' active' : '');
+    b.innerHTML = `<span style="font-size:20px">${s.icon}</span><span>${s.name}</span>`;
+    b.addEventListener('click', () => {
+      state.worldFlags.tvOn = true;
+      state.worldFlags.tvChannel = s.ch;
+      sound.switchClick(true);
+      postTicker(state, s.icon, `TV switched to ${s.name}!`);
+      renderTvModal();
+      markDirtyAndScheduleSave();
+    });
+    tvChannelGrid.appendChild(b);
+  }
+  tvStatusLabel.textContent = on ? `On Air: ${TV_STATIONS[cur].name} ${TV_STATIONS[cur].icon}` : 'TV is currently OFF';
+  btnTvPower.textContent = on ? '⏻ Switch Off' : '⏻ Switch On';
+}
+function openTvModal() {
+  if (!tvModal) return;
+  sound.pop();
+  renderTvModal();
+  tvModal.classList.remove('hidden');
+}
+btnTvPower?.addEventListener('click', () => {
+  state.worldFlags.tvOn = !state.worldFlags.tvOn;
+  sound.switchClick(state.worldFlags.tvOn);
+  renderTvModal();
+  markDirtyAndScheduleSave();
+});
+btnCloseTv?.addEventListener('click', () => tvModal.classList.add('hidden'));
+tvModal?.addEventListener('click', (e) => { if (e.target === tvModal) tvModal.classList.add('hidden'); });
+
+const SWEET_SHOP_KINDS = ['gummyBears', 'lollipop', 'bonbon', 'truffle', 'marshmallow', 'macaron', 'liquorice', 'sourWorms', 'cotton', 'icecream'];
+let candyTargetCharId = 'drop';
+let activeCandyStation = null;
+
+function renderCandyModal() {
+  if (!candyWhoBar || !candyGrid) return;
+  candyWhoBar.innerHTML = '';
+  const dropBtn = document.createElement('button');
+  dropBtn.className = 'candy-who-btn' + (candyTargetCharId === 'drop' ? ' active' : '');
+  dropBtn.textContent = '🛍️ Place in Shop';
+  dropBtn.addEventListener('click', () => { candyTargetCharId = 'drop'; renderCandyModal(); });
+  candyWhoBar.appendChild(dropBtn);
+
+  for (const c of state.characters) {
+    if (c.isPet) continue;
+    const b = document.createElement('button');
+    const isSick = (c.sickTimer || 0) > 0;
+    b.className = 'candy-who-btn' + (candyTargetCharId === c.id ? ' active' : '') + (isSick ? ' sick' : '');
+    b.textContent = isSick ? `🤢 ${c.name} (Sick!)` : `😋 ${c.name} (${c.sugarCount || 0}/3)`;
+    b.addEventListener('click', () => { candyTargetCharId = c.id; renderCandyModal(); });
+    candyWhoBar.appendChild(b);
+  }
+
+  candyGrid.innerHTML = '';
+  for (const kind of SWEET_SHOP_KINDS) {
+    const def = PROP_CATALOG.find(p => p.kind === kind);
+    if (!def) continue;
+    const card = document.createElement('button');
+    card.className = 'candy-card';
+    card.innerHTML = `<span class="candy-emo">${def.emoji}</span><span>${def.name}</span>`;
+    card.addEventListener('click', () => {
+      const targetChar = candyTargetCharId !== 'drop' ? state.characters.find(c => c.id === candyTargetCharId) : null;
+      const sx = activeCandyStation ? activeCandyStation.x : 340;
+      const sy = activeCandyStation ? activeCandyStation.y - 60 : getFloorY(0) - 40;
+      const fl = activeCandyStation ? activeCandyStation.floor : 0;
+      const np = makeProp(kind, sx + (Math.random() - 0.5) * 90, sy, fl);
+      if (targetChar) {
+        state.props.push(np);
+        givePropToCharacter(state, np, targetChar);
+        renderCandyModal();
+      } else {
+        if (state.props.length >= 48) state.props.shift();
+        np.vy = -120;
+        state.props.push(np);
+        sound.pop();
+        postTicker(state, def.emoji, `Picked ${def.name} from the glass jar — drag it to any friend!`);
+      }
+      markDirtyAndScheduleSave();
+    });
+    candyGrid.appendChild(card);
+  }
+}
+
+function openCandyModal(st) {
+  if (!candyModal) return;
+  activeCandyStation = st;
+  if (state.selectedId && state.characters.some(c => c.id === state.selectedId && !c.isPet)) {
+    candyTargetCharId = state.selectedId;
+  }
+  sound.pop();
+  renderCandyModal();
+  candyModal.classList.remove('hidden');
+}
+btnCloseCandy?.addEventListener('click', () => candyModal.classList.add('hidden'));
+candyModal?.addEventListener('click', (e) => { if (e.target === candyModal) candyModal.classList.add('hidden'); });
 
 // Boot!
 loadRoomAssets();

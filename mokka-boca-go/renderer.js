@@ -9,10 +9,10 @@ import {
   VILLA_LEFT, VILLA_RIGHT, GARDEN_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
-  getSkyPalette
-} from './world.js?v=12';
-import { getVenueConfig } from './venues.js?v=12';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=12';
+  getSkyPalette, getFloorY
+} from './world.js?v=15';
+import { getVenueConfig } from './venues.js?v=15';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=15';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -106,21 +106,23 @@ export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo =
 
   if (dragInfo) drawDropHints(ctx, state, venue, dragInfo, nowSec);
 
-  // Characters & Pets sorted by Y
-  const charsOrdered = [...state.characters].sort((a, b) => {
-    if (dragInfo?.type === 'char' && dragInfo.id === a.id) return 1;
-    if (dragInfo?.type === 'char' && dragInfo.id === b.id) return -1;
-    return a.y - b.y;
+  // True 2.5D Painter's Depth Sort: interleave Characters, Pets & Portable Props by Y-depth!
+  const polterActive = (state.venueType === 'haunted' || state.venueType === 'dracula') && (state.worldFlags.poltergeistTimer || 0) > 0;
+  const charsOrdered = [...state.characters].sort((a, b) => a.y - b.y);
+  const depthQueue = [
+    ...state.characters.map(c => ({ kind: 'char', item: c, sortY: c.y, dragged: dragInfo?.type === 'char' && dragInfo.id === c.id })),
+    ...state.props.map(p => ({ kind: 'prop', item: p, sortY: p.heldBy ? p.y + 4 : p.y, dragged: !!p.isDragged })),
+  ].sort((a, b) => {
+    if (a.dragged !== b.dragged) return a.dragged ? 1 : -1;
+    return a.sortY - b.sortY;
   });
-  for (const c of charsOrdered) drawCharacter(ctx, c, state, venue, nowSec);
+  for (const entry of depthQueue) {
+    if (entry.kind === 'char') drawCharacter(ctx, entry.item, state, venue, nowSec);
+    else drawProp(ctx, entry.item, nowSec, polterActive);
+  }
 
   // Foreground overlays (bed duvet, bathtub front wall + bubbles)
   drawStationOverlays(ctx, state, venue, nowSec);
-
-  // Portable props & custom placed Home Designer decor!
-  const polterActive = state.venueType === 'haunted' && (state.worldFlags.poltergeistTimer || 0) > 0;
-  const propsOrdered = [...state.props].sort((a, b) => (a.isDragged ? 1 : 0) - (b.isDragged ? 1 : 0));
-  for (const p of propsOrdered) drawProp(ctx, p, nowSec, polterActive);
 
   // Foreground street life (hide scooter when underground basement occupies foreground)
   if (!venue.hasBasement) drawStreetForeground(ctx, state, sky, nowSec);
@@ -224,9 +226,10 @@ function drawDistantNeighbourhood(ctx, sky) {
 }
 
 function drawGroundAndStreet(ctx, sky, venue) {
+  const isSpooky = venue?.id === 'haunted' || venue?.id === 'dracula';
   const g = ctx.createLinearGradient(0, FLOOR_0_Y - 12, 0, FLOOR_0_Y + 38);
-  g.addColorStop(0, venue?.id === 'haunted' ? '#3a574d' : (sky.star > 0.5 ? '#366558' : '#96df8a'));
-  g.addColorStop(1, venue?.id === 'haunted' ? '#273c38' : (sky.star > 0.5 ? '#294e45' : '#71c36c'));
+  g.addColorStop(0, isSpooky ? '#3a574d' : (sky.star > 0.5 ? '#366558' : '#96df8a'));
+  g.addColorStop(1, isSpooky ? '#273c38' : (sky.star > 0.5 ? '#294e45' : '#71c36c'));
   ctx.fillStyle = g; ctx.fillRect(-2600, FLOOR_0_Y - 8, WORLD_W + 5200, 56);
 
   if (venue?.hasBasement) {
@@ -260,8 +263,8 @@ function drawGroundAndStreet(ctx, sky, venue) {
 
 function drawCourtyardBackdrop(ctx, state, venue, sky, nowSec) {
   ctx.save();
-  // Fence (wrought iron for Haunted, white picket for others)
-  const isHaunted = venue.id === 'haunted';
+  // Fence (wrought iron for Haunted/Dracula, white picket for others)
+  const isHaunted = venue.id === 'haunted' || venue.id === 'dracula';
   ctx.fillStyle = isHaunted ? '#4e4263' : '#fffaf2';
   ctx.strokeStyle = isHaunted ? '#2f2542' : 'rgba(122, 89, 72, 0.45)';
   ctx.lineWidth = 1.4;
@@ -324,7 +327,7 @@ function drawRoomBackdrop(ctx, room, state, sky, nowSec, activeRoomId = 'town') 
       ctx.fillRect(x1, y1, w, h);
     }
   } else if (isStairs) {
-    drawStairwellBackdrop(ctx, x1, y1, w, h, state.venueType === 'haunted');
+    drawStairwellBackdrop(ctx, x1, y1, w, h, state.venueType === 'haunted' || state.venueType === 'dracula');
   } else {
     drawGeneric1PointRoom(ctx, room, x1, y1, w, h, state, sky, nowSec);
   }
@@ -356,11 +359,12 @@ function drawRoomBackdrop(ctx, room, state, sky, nowSec, activeRoomId = 'town') 
   if (room.id !== 'stairs0' && room.id !== 'stairs1' && room.id !== 'stairs_b') {
     const br = getRoomBadgeRect(room);
     const zoomedHere = activeRoomId === room.id;
-    ctx.fillStyle = state.venueType === 'haunted' ? 'rgba(36, 28, 62, 0.86)' : 'rgba(255, 250, 242, 0.9)';
+    const isDarkVenue = state.venueType === 'haunted' || state.venueType === 'dracula';
+    ctx.fillStyle = isDarkVenue ? 'rgba(36, 28, 62, 0.86)' : 'rgba(255, 250, 242, 0.9)';
     ctx.strokeStyle = zoomedHere ? '#eab330' : 'rgba(122, 89, 72, 0.28)';
     ctx.lineWidth = 1.6;
     roundRect(ctx, br.x, br.y, br.w, br.h, 12); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = state.venueType === 'haunted' ? '#f5eaff' : '#5e4036';
+    ctx.fillStyle = isDarkVenue ? '#f5eaff' : '#5e4036';
     ctx.font = '700 11.5px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(zoomedHere ? `↙ ${room.name}` : `🔍 ${room.name}`, br.x + br.w / 2, br.y + br.h / 2 + 0.5);
   }
@@ -525,39 +529,48 @@ function drawOpenThemeParkBackdrop(ctx, state, venue, sky, nowSec) {
   ctx.fillStyle = sky.star > 0.5 ? '#4c576e' : '#f7ead6';
   roundRect(ctx, 46, FLOOR_0_Y - 12, WORLD_W - 92, 42, 16); ctx.fill();
 
-  // 2. GIANT LOOPING RAINBOW ROLLERCOASTER IN THE SKY!
+  // 2. GIANT BOLD LOOPING ROLLERCOASTER IN THE SKY (DUAL TUBULAR TRUSS + 4-CAR TRAIN!)
   ctx.save();
-  // Support pillars
-  ctx.strokeStyle = 'rgba(138, 122, 165, 0.52)';
-  ctx.lineWidth = 6;
-  for (let i = 0; i < 16; i++) {
+  // Steel A-frame support pillars + cross-bracing
+  ctx.strokeStyle = 'rgba(104, 92, 134, 0.58)';
+  ctx.lineWidth = 8;
+  for (let i = 0; i < 18; i++) {
     const pt = getCoasterPoint(i / 22);
-    ctx.beginPath(); ctx.moveTo(pt.x, pt.y + 4); ctx.lineTo(pt.x, FLOOR_0_Y - 6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pt.x, pt.y + 8); ctx.lineTo(pt.x - 10, FLOOR_0_Y - 6); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(pt.x, pt.y + 8); ctx.lineTo(pt.x + 10, FLOOR_0_Y - 6); ctx.stroke();
   }
-  // Pastel track spine
-  ctx.strokeStyle = '#ff7eb6'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+  // Outer dark shadow rail + vibrant coral-magenta dual rail + turquoise cross-ties!
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#5a3654'; ctx.lineWidth = 18;
   ctx.beginPath();
-  for (let i = 0; i <= 140; i++) {
-    const pt = getCoasterPoint((i / 140) * 0.92);
+  for (let i = 0; i <= 150; i++) {
+    const pt = getCoasterPoint((i / 150) * 0.92);
     if (i === 0) ctx.moveTo(pt.x, pt.y); else ctx.lineTo(pt.x, pt.y);
   }
   ctx.stroke();
-  ctx.strokeStyle = '#fff5d6'; ctx.lineWidth = 3.5;
-  ctx.stroke();
+  ctx.strokeStyle = '#ff5e9c'; ctx.lineWidth = 13; ctx.stroke();
+  ctx.setLineDash([7, 11]);
+  ctx.strokeStyle = '#7ce2c3'; ctx.lineWidth = 9; ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#fff5d6'; ctx.lineWidth = 3.5; ctx.stroke();
 
-  // Animated 3-car pastel Rollercoaster Train zooming through the loop!!
+  // Animated 4-car rainbow Rollercoaster Train with tiny happy riders zooming through the 360° loop!
   const spd = state.worldFlags.coasterTurbo ? 0.17 : 0.095;
   const baseT = (nowSec * spd) % 1;
-  const carCols = ['#ffd166', '#7ce2c3', '#ff85b3'];
-  for (let c = 2; c >= 0; c--) {
-    const pt = getCoasterPoint(baseT - c * 0.022);
+  const carCols = ['#ffd166', '#7ce2c3', '#ff7eb6', '#6ec6ff'];
+  for (let c = 3; c >= 0; c--) {
+    const pt = getCoasterPoint(baseT - c * 0.021);
     ctx.save();
-    ctx.translate(pt.x, pt.y - 6);
+    ctx.translate(pt.x, pt.y - 7);
     ctx.rotate(pt.rot);
-    ctx.fillStyle = carCols[c]; ctx.strokeStyle = INK; ctx.lineWidth = 2;
-    roundRect(ctx, -18, -14, 36, 18, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#4a3d52';
-    ctx.beginPath(); ctx.arc(-10, 5, 4.5, 0, Math.PI * 2); ctx.arc(10, 5, 4.5, 0, Math.PI * 2); ctx.fill();
+    // Cute rider silhouette head raising hands!
+    ctx.fillStyle = '#ffe0c4'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.arc(0, -17, 6.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = carCols[c]; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    roundRect(ctx, -21, -15, 42, 20, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff7d6'; roundRect(ctx, -14, -10, 28, 5, 2.5); ctx.fill();
+    ctx.fillStyle = '#3b2e44';
+    ctx.beginPath(); ctx.arc(-12, 6, 5, 0, Math.PI * 2); ctx.arc(12, 6, 5, 0, Math.PI * 2); ctx.fill();
     ctx.restore();
   }
   ctx.restore();
@@ -613,26 +626,104 @@ function drawLoftBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
   const isPalladian = venue.id === 'palladian';
   const isHundert   = venue.id === 'hundertwasser';
   const isBauhaus   = venue.id === 'bauhaus';
+  const isPalace    = venue.id === 'palace';
+  const isBotanique = venue.id === 'botanique';
+  const isChurch    = venue.id === 'church';
+  const isPanopticon = venue.id === 'panopticon';
+  const isTrinity   = venue.id === 'trinity';
+  const isLouvre    = venue.id === 'louvre';
+  const isTrianon   = venue.id === 'trianon';
+  const isSweetshop = venue.id === 'sweetshop';
+  const isLittleShop = venue.id === 'littleshop';
+  const isSkiChalet  = venue.id === 'skichalet';
 
-  // Courtyard Garden Backdrop (Tuscan Cypresses for Palladio, Trees for Hundertwasser, Sleek Deck for Bauhaus!)
+  // Courtyard Garden Backdrop (Austrian Ski Slopes for St. Anton, River Cam for Trinity, Tuileries for Louvre!)
   ctx.save();
-  if (isPalladian) {
-    // Tall slender Italian Tuscan Cypress Trees framing the Palladian Pool Garden!
+  if (isSkiChalet) {
+    // SWEEPING AUSTRIAN ALPINE SNOWY SKI PISTE (ST. ANTON AM ARLBERG / KITZBÜHEL!)
+    const mtn = ctx.createLinearGradient(LR, FLOOR_1_TOP - 80, CAFE_RIGHT + 60, FLOOR_0_Y + 24);
+    mtn.addColorStop(0, '#ffffff'); mtn.addColorStop(0.65, '#e8f5ff'); mtn.addColorStop(1, '#cfe8fa');
+    ctx.fillStyle = mtn; ctx.strokeStyle = 'rgba(110, 145, 178, 0.45)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(LR - 6, FLOOR_0_Y + 20);
+    ctx.lineTo(LR + 30, FLOOR_0_Y - 12);
+    ctx.quadraticCurveTo(LR + 200, FLOOR_0_Y - 90, CAFE_RIGHT + 64, FLOOR_1_TOP + 20);
+    ctx.lineTo(CAFE_RIGHT + 64, FLOOR_0_Y + 24);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    // Snow-laden Alpine Spruce Pines along the piste edge!
+    [[LR + 90, FLOOR_0_Y - 68, 0.8], [CAFE_RIGHT - 90, FLOOR_0_Y - 196, 0.9], [CAFE_RIGHT - 12, FLOOR_0_Y - 252, 1.0]].forEach(([px, py, sc]) => {
+      ctx.fillStyle = '#6b4c38'; ctx.fillRect(px - 5 * sc, py, 10 * sc, 28 * sc);
+      ctx.fillStyle = '#2f6e52';
+      ctx.beginPath(); ctx.moveTo(px - 28 * sc, py + 4); ctx.lineTo(px, py - 58 * sc); ctx.lineTo(px + 28 * sc, py + 4); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.moveTo(px - 15 * sc, py - 24 * sc); ctx.lineTo(px, py - 58 * sc); ctx.lineTo(px + 15 * sc, py - 24 * sc); ctx.closePath(); ctx.fill();
+    });
+    // Red & Blue Austrian Slalom Piste Flags!
+    [[LR + 150, FLOOR_0_Y - 52, '#e54d42'], [LR + 260, FLOOR_0_Y - 118, '#3d85e0'], [LR + 370, FLOOR_0_Y - 192, '#e54d42']].forEach(([fx, fy, col]) => {
+      ctx.strokeStyle = '#4a3d52'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(fx, fy + 16); ctx.lineTo(fx, fy - 24); ctx.stroke();
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(fx, fy - 24); ctx.lineTo(fx + 20, fy - 17); ctx.lineTo(fx, fy - 10); ctx.closePath(); ctx.fill();
+    });
+    // Gently falling Alpine snowflakes over St. Anton!
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+    for (let i = 0; i < 36; i++) {
+      const sx = VILLA_LEFT - 40 + ((i * 119 + Math.sin(nowSec + i) * 24) % (CAFE_RIGHT - VILLA_LEFT + 140));
+      const sy = ((i * 67 + nowSec * (28 + (i % 4) * 9)) % (FLOOR_0_Y + 40));
+      ctx.beginPath(); ctx.arc(sx, sy, 2.2 + (i % 3) * 0.9, 0, Math.PI * 2); ctx.fill();
+    }
+  } else if (isTrinity) {
+    // Shimmering River Cam bank + Weeping Willow overhanging the wooden Punt!
+    const river = ctx.createLinearGradient(LR, FLOOR_0_Y - 12, CAFE_RIGHT, FLOOR_0_Y + 34);
+    river.addColorStop(0, '#5ec2d8'); river.addColorStop(1, '#3ea3bf');
+    ctx.fillStyle = river; roundRect(ctx, LR + 8, FLOOR_0_Y - 16, CAFE_RIGHT - LR - 12, 46, 16); ctx.fill();
+    // Gentle sunlit river ripples
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 2;
+    for (let i = 0; i < 4; i++) {
+      const rx = LR + 40 + i * 68 + Math.sin(nowSec * 1.6 + i) * 10;
+      ctx.beginPath(); ctx.moveTo(rx, FLOOR_0_Y + (i % 2) * 10); ctx.lineTo(rx + 28, FLOOR_0_Y + (i % 2) * 10); ctx.stroke();
+    }
+    // Weeping Willow tree overhanging the River Cam Backs!
+    const wx = CAFE_RIGHT - 36;
+    ctx.fillStyle = '#7c5a44'; ctx.fillRect(wx - 7, FLOOR_0_Y - 110, 14, 112);
+    ctx.fillStyle = '#5eb870';
+    ctx.beginPath(); ctx.arc(wx - 12, FLOOR_0_Y - 146, 54, 0, Math.PI * 2); ctx.arc(wx - 58, FLOOR_0_Y - 128, 38, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7ed484'; ctx.lineWidth = 3;
+    for (let i = 0; i < 7; i++) {
+      const lx = wx - 84 + i * 16;
+      ctx.beginPath(); ctx.moveTo(lx, FLOOR_0_Y - 120); ctx.quadraticCurveTo(lx + Math.sin(nowSec * 1.8 + i) * 6, FLOOR_0_Y - 78, lx - 4, FLOOR_0_Y - 40); ctx.stroke();
+    }
+  } else if (isPalladian || isBotanique || isLouvre || isTrianon) {
+    // Tall slender Cypress / Ornate Conservatory / Tuileries & Versailles Trees framing the Garden!
     [LR + 48, CAFE_RIGHT - 32].forEach(cx => {
       ctx.fillStyle = '#7c5a44'; ctx.fillRect(cx - 5, FLOOR_0_Y - 34, 10, 38);
-      ctx.fillStyle = '#477a52'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.ellipse(cx, FLOOR_0_Y - 120, 22, 92, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = '#5c9466';
-      ctx.beginPath(); ctx.ellipse(cx - 5, FLOOR_0_Y - 134, 10, 56, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = (isBotanique || isTrianon) ? '#3f8a58' : '#477a52'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(cx, FLOOR_0_Y - 120, (isBotanique || isTrianon) ? 30 : 22, (isBotanique || isTrianon) ? 74 : 92, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = (isBotanique || isTrianon) ? '#5cb577' : '#5c9466';
+      ctx.beginPath(); ctx.ellipse(cx - 5, FLOOR_0_Y - 134, 12, 48, 0, 0, Math.PI * 2); ctx.fill();
+      if (isTrianon) {
+        // Blooming pink Versailles garden roses!
+        ctx.fillStyle = '#ff85b3';
+        [[-14, -108], [10, -126], [-4, -148], [14, -98]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(cx + dx, FLOOR_0_Y + dy, 4.5, 0, Math.PI * 2); ctx.fill(); });
+      }
     });
-    // Classical cream limestone balustrade behind the Swimming Pool
-    ctx.fillStyle = '#f5ead6'; ctx.strokeStyle = 'rgba(122, 89, 72, 0.45)'; ctx.lineWidth = 1.4;
+    // Classical cream limestone balustrade / sage iron parterre edging
+    ctx.fillStyle = isBotanique ? '#d2e6d6' : '#f5ead6'; ctx.strokeStyle = 'rgba(122, 89, 72, 0.45)'; ctx.lineWidth = 1.4;
     ctx.fillRect(LR, FLOOR_0_Y - 48, CAFE_RIGHT - LR, 8);
     for (let x = LR + 14; x < CAFE_RIGHT - 10; x += 24) {
       roundRect(ctx, x, FLOOR_0_Y - 42, 10, 44, 4); ctx.fill(); ctx.stroke();
     }
+  } else if (isPalace || isPanopticon) {
+    // Royal Gilded Wrought-Iron Railings!
+    ctx.fillStyle = '#38364a'; ctx.fillRect(LR, FLOOR_0_Y - 62, CAFE_RIGHT - LR, 6);
+    for (let x = LR + 12; x < CAFE_RIGHT - 8; x += 20) {
+      ctx.fillStyle = '#38364a'; ctx.fillRect(x, FLOOR_0_Y - 70, 5, 74);
+      ctx.fillStyle = isPalace ? '#ffd166' : '#b8a898';
+      ctx.beginPath(); ctx.arc(x + 2.5, FLOOR_0_Y - 74, 4, 0, Math.PI * 2); ctx.fill();
+    }
   } else {
-    ctx.fillStyle = isBauhaus ? '#eef7fa' : '#fffaf2'; ctx.strokeStyle = 'rgba(122, 89, 72, 0.45)'; ctx.lineWidth = 1.4;
+    ctx.fillStyle = isSweetshop ? '#ffe4ee' : (isBauhaus ? '#eef7fa' : '#fffaf2'); ctx.strokeStyle = 'rgba(122, 89, 72, 0.45)'; ctx.lineWidth = 1.4;
     ctx.fillRect(LR, FLOOR_0_Y - 54, CAFE_RIGHT - LR, 8);
     for (let x = LR + 14; x < CAFE_RIGHT - 10; x += 26) {
       roundRect(ctx, x, FLOOR_0_Y - 68, 14, 72, 4); ctx.fill(); ctx.stroke();
@@ -643,7 +734,7 @@ function drawLoftBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
   // Ambient drop shadow & 3D oblique side cheek
   ctx.fillStyle = 'rgba(42, 28, 22, 0.22)';
   roundRect(ctx, VILLA_LEFT - 26, FLOOR_0_Y + 8, LR - VILLA_LEFT + 52, 22, 11); ctx.fill();
-  ctx.fillStyle = isBauhaus ? '#e4ecf0' : (isHundert ? '#f2b866' : '#e7d5be');
+  ctx.fillStyle = isBauhaus ? '#e4ecf0' : (isTrinity ? '#b86852' : (isSweetshop ? '#f5b8cf' : (isHundert ? '#f2b866' : (isBotanique ? '#b8d4c2' : (isPanopticon ? '#d9bfa2' : '#e7d5be')))));
   ctx.strokeStyle = INK; ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(VILLA_LEFT - 14, FLOOR_1_TOP - 4); ctx.lineTo(VILLA_LEFT - 34, FLOOR_1_TOP + 10);
@@ -651,7 +742,7 @@ function drawLoftBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
   ctx.closePath(); ctx.fill(); ctx.stroke();
 
   // Outer Architectural Shell
-  ctx.fillStyle = isBauhaus ? '#ffffff' : (isPalladian ? '#fbf2e3' : (isHundert ? '#ffeed4' : '#fff9f0'));
+  ctx.fillStyle = isBauhaus ? '#ffffff' : (isTrinity ? '#f4e6d2' : (isSweetshop ? '#fff0f5' : (isLouvre ? '#faf1e1' : (isTrianon ? '#f6f2e8' : (isBotanique ? '#eef7f0' : (isPalace ? '#fbf0dc' : (isChurch ? '#f6eee0' : (isPanopticon ? '#f2e4d0' : (isPalladian ? '#fbf2e3' : (isHundert ? '#ffeed4' : '#fff9f0'))))))))));
   roundRect(ctx, VILLA_LEFT - 14, FLOOR_1_TOP - 6, LR - VILLA_LEFT + 28, FLOOR_0_Y - FLOOR_1_TOP + 26, isBauhaus ? 4 : 16);
   ctx.fill();
 
@@ -775,6 +866,254 @@ function drawLoftBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
     ctx.fillStyle = '#2e6bd6'; ctx.fillRect(midX + 114, ROOF_EAVE_Y - 20, 14, 16);
     ctx.fillStyle = '#ffffff'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('BAUHAUS · VILLA SAVOYE', midX + 6, ROOF_EAVE_Y - 12);
+  } else if (isPalace) {
+    // BUCKINGHAM ROYAL PALACE: Portland Limestone Balustrade + Grand Royal Pediment + Waving Royal Standard Flag!
+    ctx.fillStyle = '#f5ead4'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    roundRect(ctx, VILLA_LEFT - 28, ROOF_EAVE_Y - 46, LR - VILLA_LEFT + 56, 52, 6); ctx.fill(); ctx.stroke();
+    // Carved stone balustrade parapet
+    ctx.fillStyle = '#fff8eb';
+    for (let bx = VILLA_LEFT - 10; bx < LR + 10; bx += 28) {
+      roundRect(ctx, bx, ROOF_EAVE_Y - 62, 14, 18, 3); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = '#ebdcbe'; ctx.fillRect(VILLA_LEFT - 24, ROOF_EAVE_Y - 66, LR - VILLA_LEFT + 48, 8); ctx.strokeRect(VILLA_LEFT - 24, ROOF_EAVE_Y - 66, LR - VILLA_LEFT + 48, 8);
+    // Central Buckingham Pediment & Royal Crest
+    ctx.fillStyle = '#fbf0dc';
+    ctx.beginPath(); ctx.moveTo(midX - 188, ROOF_EAVE_Y - 40); ctx.lineTo(midX, ROOF_PEAK_Y - 26); ctx.lineTo(midX + 188, ROOF_EAVE_Y - 40); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#c83e54'; ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y + 20, 26, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('👑', midX, ROOF_PEAK_Y + 21);
+    // Waving Royal Standard Flagpole!
+    ctx.strokeStyle = '#d4a352'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(midX, ROOF_PEAK_Y - 26); ctx.lineTo(midX, ROOF_PEAK_Y - 94); ctx.stroke();
+    const fl = Math.sin(nowSec * 4.5) * 4;
+    ctx.fillStyle = '#c83e54';
+    ctx.beginPath(); ctx.moveTo(midX, ROOF_PEAK_Y - 92); ctx.lineTo(midX + 54, ROOF_PEAK_Y - 86 + fl); ctx.lineTo(midX + 54, ROOF_PEAK_Y - 60 + fl); ctx.lineTo(midX, ROOF_PEAK_Y - 64); ctx.closePath(); ctx.fill(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 1.6; ctx.stroke();
+    ctx.fillStyle = '#ffd166'; ctx.fillRect(midX + 18, ROOF_PEAK_Y - 82 + fl * 0.4, 16, 10);
+    // Royal Plaque
+    ctx.fillStyle = '#5c1d2e'; roundRect(ctx, midX - 165, ROOF_EAVE_Y - 32, 330, 30, 10); ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = '#fff5d6'; ctx.font = '700 14px Fredoka, sans-serif';
+    ctx.fillText('👑 BUCKINGHAM ROYAL PALACE 🇬🇧', midX, ROOF_EAVE_Y - 17);
+  } else if (isBotanique) {
+    // JARDIN BOTANIQUE DE BRUXELLES (1829): Neoclassical Pale-Sage Iron & Glass Domed Orangerie Conservatory!
+    const glassWing = ctx.createLinearGradient(0, ROOF_PEAK_Y + 12, 0, ROOF_EAVE_Y);
+    glassWing.addColorStop(0, 'rgba(218, 248, 240, 0.88)'); glassWing.addColorStop(1, 'rgba(166, 224, 212, 0.72)');
+    ctx.fillStyle = glassWing; ctx.strokeStyle = '#5e8c72'; ctx.lineWidth = 2.4;
+    // Left & Right Curved Arched Glass Conservatory Wings
+    ctx.beginPath(); ctx.moveTo(VILLA_LEFT - 26, ROOF_EAVE_Y + 2); ctx.quadraticCurveTo(VILLA_LEFT + 220, ROOF_PEAK_Y + 12, midX - 140, ROOF_EAVE_Y + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(midX + 140, ROOF_EAVE_Y + 2); ctx.quadraticCurveTo(LR - 220, ROOF_PEAK_Y + 12, LR + 26, ROOF_EAVE_Y + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Fine wrought-iron greenhouse glazing ribs
+    ctx.lineWidth = 1.6;
+    for (let gx = VILLA_LEFT + 40; gx < LR - 30; gx += 62) {
+      ctx.beginPath(); ctx.moveTo(gx, ROOF_EAVE_Y + 2); ctx.lineTo(gx, ROOF_PEAK_Y + 62); ctx.stroke();
+    }
+    // Iconic Central Le Botanique Neoclassical Glass Rotonda Dome + Sage-Iron Ribs + Cupola!
+    ctx.fillStyle = '#eef5ee'; ctx.strokeStyle = '#5e8c72'; ctx.lineWidth = 2.2;
+    roundRect(ctx, midX - 154, ROOF_PEAK_Y + 8, 308, 68, 8); ctx.fill(); ctx.stroke();
+    const domeG = ctx.createRadialGradient(midX - 24, ROOF_PEAK_Y - 52, 12, midX, ROOF_PEAK_Y - 8, 148);
+    domeG.addColorStop(0, 'rgba(240, 255, 250, 0.96)'); domeG.addColorStop(0.6, 'rgba(176, 232, 218, 0.82)'); domeG.addColorStop(1, 'rgba(116, 178, 154, 0.78)');
+    ctx.fillStyle = domeG;
+    ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y + 10, 142, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Curved meridian ribs on the glass dome
+    [-78, -32, 32, 78].forEach(rx => {
+      ctx.beginPath(); ctx.moveTo(midX + rx, ROOF_PEAK_Y + 10); ctx.quadraticCurveTo(midX + rx * 0.55, ROOF_PEAK_Y - 82, midX, ROOF_PEAK_Y - 132); ctx.stroke();
+    });
+    ctx.fillStyle = '#6ca182'; ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y - 138, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Brussels Orangerie Plaque
+    ctx.fillStyle = '#2d5944'; roundRect(ctx, midX - 178, ROOF_EAVE_Y - 30, 356, 30, 12); ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#f2fff5'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🌿 JARDIN BOTANIQUE · BRUXELLES 🌺', midX, ROOF_EAVE_Y - 15);
+  } else if (isChurch) {
+    // EUROPEAN VILLAGE PARISH CHURCH: Warm Limestone Pitched Slate Roof + Tall Pointed Bell Steeple + Rose Window!
+    ctx.fillStyle = '#6b7e96'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(VILLA_LEFT - 32, ROOF_EAVE_Y + 4); ctx.lineTo(VILLA_LEFT + 70, ROOF_PEAK_Y + 24); ctx.lineTo(LR - 70, ROOF_PEAK_Y + 24); ctx.lineTo(LR + 32, ROOF_EAVE_Y + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Central Limestone Bell Tower + Pointed Gothic Spire!
+    ctx.fillStyle = '#f5ead6';
+    roundRect(ctx, midX - 76, ROOF_PEAK_Y - 46, 152, 134, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#5c708a';
+    ctx.beginPath(); ctx.moveTo(midX - 88, ROOF_PEAK_Y - 42); ctx.lineTo(midX, ROOF_PEAK_Y - 146); ctx.lineTo(midX + 88, ROOF_PEAK_Y - 42); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Golden Cross / Star Finial atop Spire
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(midX, ROOF_PEAK_Y - 144); ctx.lineTo(midX, ROOF_PEAK_Y - 168); ctx.moveTo(midX - 10, ROOF_PEAK_Y - 158); ctx.lineTo(midX + 10, ROOF_PEAK_Y - 158); ctx.stroke();
+    // Rainbow Stained-Glass Rose Window Medallion!
+    const roseCols = ['#ff7eb6', '#ffd166', '#7ce2c3', '#6ec6ff', '#c78cff', '#ff9a76'];
+    ctx.fillStyle = '#fff9ee'; ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y + 18, 34, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.5; ctx.stroke();
+    for (let i = 0; i < 6; i++) {
+      const a0 = (i / 6) * Math.PI * 2, a1 = ((i + 1) / 6) * Math.PI * 2;
+      ctx.fillStyle = roseCols[i]; ctx.beginPath(); ctx.moveTo(midX, ROOF_PEAK_Y + 18); ctx.arc(midX, ROOF_PEAK_Y + 18, 28, a0, a1); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#fff5b8'; ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y + 18, 9, 0, Math.PI * 2); ctx.fill();
+    // Sign
+    ctx.fillStyle = '#473c52'; roundRect(ctx, midX - 152, ROOF_EAVE_Y - 28, 304, 28, 10); ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff8df'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('⛪ ST. MOKKA VILLAGE CHURCH 🔔', midX, ROOF_EAVE_Y - 14);
+  } else if (isPanopticon) {
+    // JEREMY BENTHAM'S PANOPTICON: Curved Brick & Limestone Rotunda + Central Glass Inspection Watchtower Lantern!
+    ctx.fillStyle = '#b86e56'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(VILLA_LEFT - 26, ROOF_EAVE_Y + 4); ctx.quadraticCurveTo(midX, ROOF_PEAK_Y - 12, LR + 26, ROOF_EAVE_Y + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Radial Clerestory Skylight Arches along the rotunda rim
+    ctx.fillStyle = '#fff4d6';
+    for (let rx = VILLA_LEFT + 70; rx <= LR - 70; rx += 110) {
+      if (Math.abs(rx - midX) < 110) continue;
+      ctx.beginPath(); ctx.arc(rx, ROOF_EAVE_Y - 6, 22, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    }
+    // Central Bentham Inspection Watchtower Lantern!
+    ctx.fillStyle = '#efe2cc'; roundRect(ctx, midX - 78, ROOF_PEAK_Y - 46, 156, 86, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#bce8f7'; roundRect(ctx, midX - 58, ROOF_PEAK_Y - 32, 116, 46, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#5f9c88';
+    ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y - 44, 78, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y - 126, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#383244'; roundRect(ctx, midX - 156, ROOF_EAVE_Y - 28, 312, 28, 10); ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff5d6'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🔭 BENTHAM’S PANOPTICON 🗝️', midX, ROOF_EAVE_Y - 14);
+  } else if (isTrinity) {
+    // TRINITY COLLEGE CAMBRIDGE: Tudor Red-Brick & Limestone Great Gate + Twin Octagonal Turrets + Clock!
+    ctx.fillStyle = '#b96954'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    roundRect(ctx, VILLA_LEFT - 26, ROOF_EAVE_Y - 46, LR - VILLA_LEFT + 52, 52, 6); ctx.fill(); ctx.stroke();
+    // Honey limestone crenellations (battlements) along Great Court roofline!
+    ctx.fillStyle = '#f5ead6';
+    for (let bx = VILLA_LEFT - 18; bx < LR + 14; bx += 34) {
+      roundRect(ctx, bx, ROOF_EAVE_Y - 60, 20, 18, 2); ctx.fill(); ctx.stroke();
+    }
+    // Iconic Central Tudor Great Gate Tower with Twin Corner Turrets!
+    ctx.fillStyle = '#c4725a';
+    roundRect(ctx, midX - 110, ROOF_PEAK_Y - 38, 220, 128, 8); ctx.fill(); ctx.stroke();
+    [midX - 108, midX + 76].forEach(tx => {
+      ctx.fillStyle = '#d48268'; roundRect(ctx, tx, ROOF_PEAK_Y - 76, 34, 166, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#f5ead6'; roundRect(ctx, tx - 3, ROOF_PEAK_Y - 84, 40, 12, 3); ctx.fill(); ctx.stroke();
+    });
+    // Trinity Great Court Clockface!
+    ctx.fillStyle = '#243054'; ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y + 8, 28, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; ctx.stroke();
+    const hrA = ((state.timeHours % 12) / 12) * Math.PI * 2 - Math.PI / 2;
+    const mnA = (state.timeHours % 1) * Math.PI * 2 - Math.PI / 2;
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(midX, ROOF_PEAK_Y + 8); ctx.lineTo(midX + Math.cos(hrA) * 14, ROOF_PEAK_Y + 8 + Math.sin(hrA) * 14);
+    ctx.moveTo(midX, ROOF_PEAK_Y + 8); ctx.lineTo(midX + Math.cos(mnA) * 20, ROOF_PEAK_Y + 8 + Math.sin(mnA) * 20); ctx.stroke();
+    ctx.fillStyle = '#243054'; roundRect(ctx, midX - 166, ROOF_EAVE_Y - 30, 332, 30, 10); ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff5d6'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🎓 TRINITY COLLEGE · CAMBRIDGE 🚣', midX, ROOF_EAVE_Y - 15);
+  } else if (isLouvre) {
+    // PALAIS DU LOUVRE: French Renaissance Slate Mansard Wings + Sparkling I.M. Pei Glass Pyramid!
+    ctx.fillStyle = '#5c6b7e'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(VILLA_LEFT - 30, ROOF_EAVE_Y + 4); ctx.lineTo(VILLA_LEFT + 32, ROOF_PEAK_Y + 26); ctx.lineTo(LR - 32, ROOF_PEAK_Y + 26); ctx.lineTo(LR + 30, ROOF_EAVE_Y + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Classical Dormer Oeil-de-Boeuf windows along mansard roof
+    ctx.fillStyle = '#f5ead6';
+    for (let dx = VILLA_LEFT + 90; dx <= LR - 90; dx += 140) {
+      if (Math.abs(dx - midX) < 160) continue;
+      ctx.beginPath(); ctx.arc(dx, ROOF_EAVE_Y - 26, 16, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    }
+    // ICONIC I.M. PEI GLASS PYRAMID rising luminous in the centre!
+    const pyr = ctx.createLinearGradient(midX, ROOF_PEAK_Y - 96, midX, ROOF_EAVE_Y + 4);
+    pyr.addColorStop(0, 'rgba(232, 250, 255, 0.94)'); pyr.addColorStop(1, 'rgba(148, 214, 240, 0.78)');
+    ctx.fillStyle = pyr; ctx.strokeStyle = '#4e6b7c'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(midX - 156, ROOF_EAVE_Y + 4); ctx.lineTo(midX, ROOF_PEAK_Y - 96); ctx.lineTo(midX + 156, ROOF_EAVE_Y + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Crisp diamond glass lattice lines on the Louvre Pyramid!
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.75)'; ctx.lineWidth = 1.4;
+    for (let i = 1; i <= 4; i++) {
+      const t = i / 5;
+      const ly = ROOF_PEAK_Y - 96 + (ROOF_EAVE_Y + 4 - (ROOF_PEAK_Y - 96)) * t;
+      const hw = 156 * t;
+      ctx.beginPath(); ctx.moveTo(midX - hw, ly); ctx.lineTo(midX + hw, ly); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(midX, ROOF_PEAK_Y - 96); ctx.lineTo(midX - 156 + i * 62, ROOF_EAVE_Y + 4); ctx.stroke();
+    }
+    ctx.fillStyle = '#383044'; roundRect(ctx, midX - 156, ROOF_EAVE_Y - 28, 312, 28, 10); ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff8df'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🏛️ PALAIS DU LOUVRE · PARIS 🖼️', midX, ROOF_EAVE_Y - 14);
+  } else if (isTrianon) {
+    // LE PETIT TRIANON (VERSAILLES): Refined Cream Limestone Neoclassical Balustrade + Sunburst Emblem!
+    ctx.fillStyle = '#f6ecd8'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    roundRect(ctx, VILLA_LEFT - 24, ROOF_EAVE_Y - 42, LR - VILLA_LEFT + 48, 48, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff9ed';
+    for (let bx = VILLA_LEFT - 12; bx < LR + 8; bx += 26) {
+      roundRect(ctx, bx, ROOF_EAVE_Y - 62, 12, 22, 3); ctx.fill(); ctx.stroke();
+    }
+    ctx.fillStyle = '#ede0c6'; ctx.fillRect(VILLA_LEFT - 24, ROOF_EAVE_Y - 68, LR - VILLA_LEFT + 48, 8); ctx.strokeRect(VILLA_LEFT - 24, ROOF_EAVE_Y - 68, LR - VILLA_LEFT + 48, 8);
+    // Versailles Golden Sunburst Medallion
+    ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(midX, ROOF_EAVE_Y - 76, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('🌸', midX, ROOF_EAVE_Y - 75);
+    ctx.fillStyle = '#3c6e5c'; roundRect(ctx, midX - 160, ROOF_EAVE_Y - 30, 320, 28, 10); ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff9ef'; ctx.font = '700 14px Fredoka, sans-serif';
+    ctx.fillText('🌸 LE PETIT TRIANON · VERSAILLES 👑', midX, ROOF_EAVE_Y - 16);
+  } else if (isSweetshop) {
+    // MOKKA SWEET SHOP: Pastel Strawberry & Peppermint Scalloped Roof + Giant Swirling Rainbow Lollipop Sign!
+    const segs = 14;
+    const totalW = LR - VILLA_LEFT + 52;
+    const sw = totalW / segs;
+    for (let i = 0; i < segs; i++) {
+      const rx = VILLA_LEFT - 26 + i * sw;
+      ctx.fillStyle = i % 2 === 0 ? '#ff85b3' : '#fff7fa';
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      roundRect(ctx, rx, ROOF_EAVE_Y - 48, sw + 1, 52, 8); ctx.fill(); ctx.stroke();
+      ctx.beginPath(); ctx.arc(rx + sw / 2, ROOF_EAVE_Y + 2, sw / 2, 0, Math.PI); ctx.fill(); ctx.stroke();
+    }
+    // Giant Swirling Rainbow Lollipop Sign!
+    ctx.strokeStyle = '#fff9ee'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(midX, ROOF_EAVE_Y - 44); ctx.lineTo(midX, ROOF_PEAK_Y - 26); ctx.stroke();
+    const lCols = ['#ff7eb6', '#ffd166', '#7ce2c3', '#89c8ff', '#c78cff'];
+    ctx.fillStyle = '#fff5f8'; ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y - 28, 42, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 2.4; ctx.stroke();
+    for (let i = 0; i < 5; i++) {
+      const a0 = nowSec * 0.8 + (i / 5) * Math.PI * 2, a1 = a0 + Math.PI * 0.36;
+      ctx.fillStyle = lCols[i]; ctx.beginPath(); ctx.moveTo(midX, ROOF_PEAK_Y - 28); ctx.arc(midX, ROOF_PEAK_Y - 28, 36, a0, a1); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = '#5c2444'; roundRect(ctx, midX - 154, ROOF_EAVE_Y - 30, 308, 30, 12); ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff5fa'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🍭 MOKKA SWEET SHOP 🍬', midX, ROOF_EAVE_Y - 15);
+  } else if (isLittleShop) {
+    // MUSHNIK'S LITTLE SHOP OF HORRORS: Vintage Brick Parapet + Emerald Florist Awning + Glass Greenhouse Skylight!
+    ctx.fillStyle = '#a85a4a'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    roundRect(ctx, VILLA_LEFT - 26, ROOF_EAVE_Y - 46, LR - VILLA_LEFT + 52, 52, 6); ctx.fill(); ctx.stroke();
+    // Glass greenhouse roof with curling jungle vines!
+    const gr = ctx.createLinearGradient(midX, ROOF_PEAK_Y - 34, midX, ROOF_EAVE_Y - 40);
+    gr.addColorStop(0, 'rgba(205, 245, 224, 0.92)'); gr.addColorStop(1, 'rgba(138, 210, 174, 0.78)');
+    ctx.fillStyle = gr; ctx.strokeStyle = '#386e4c'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(midX - 240, ROOF_EAVE_Y - 42); ctx.lineTo(midX - 180, ROOF_PEAK_Y - 26); ctx.lineTo(midX + 180, ROOF_PEAK_Y - 26); ctx.lineTo(midX + 240, ROOF_EAVE_Y - 42); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Forest-green & cream florist striped valance (sits cleanly above room name badges!)
+    const segs = 16, sw = (LR - VILLA_LEFT + 52) / segs;
+    for (let i = 0; i < segs; i++) {
+      const rx = VILLA_LEFT - 26 + i * sw;
+      ctx.fillStyle = i % 2 === 0 ? '#2e7d52' : '#fff8ec';
+      ctx.beginPath(); ctx.arc(rx + sw / 2, ROOF_EAVE_Y - 4, sw * 0.34, 0, Math.PI); ctx.fill();
+    }
+    ctx.fillStyle = '#244734'; roundRect(ctx, midX - 180, ROOF_EAVE_Y - 32, 360, 30, 10); ctx.fill();
+    ctx.strokeStyle = '#ff7eb6'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = '#e8fff0'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🪴 MUSHNIK’S LITTLE SHOP OF HORRORS 🌺', midX, ROOF_EAVE_Y - 17);
+  } else if (isSkiChalet) {
+    // ST. ANTON / KITZBÜHEL AUSTRIAN TYROLEAN CHALET: Deep Overhanging Snow-Blanketed Timber Gable Roof + Icicles!
+    ctx.fillStyle = '#6e4730'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(VILLA_LEFT - 62, ROOF_EAVE_Y + 10);
+    ctx.lineTo(midX, ROOF_PEAK_Y - 44);
+    ctx.lineTo(LR + 62, ROOF_EAVE_Y + 10);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Thick fluffy Alpine snow blanket resting on the chalet eaves!
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#a8cce6'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(VILLA_LEFT - 66, ROOF_EAVE_Y + 2);
+    ctx.lineTo(midX, ROOF_PEAK_Y - 52);
+    ctx.lineTo(LR + 66, ROOF_EAVE_Y + 2);
+    ctx.quadraticCurveTo(LR + 30, ROOF_EAVE_Y + 18, LR - 20, ROOF_EAVE_Y + 6);
+    ctx.lineTo(midX, ROOF_PEAK_Y - 22);
+    ctx.lineTo(VILLA_LEFT + 20, ROOF_EAVE_Y + 6);
+    ctx.quadraticCurveTo(VILLA_LEFT - 30, ROOF_EAVE_Y + 18, VILLA_LEFT - 66, ROOF_EAVE_Y + 2);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Sparkling hanging icicles along chalet eaves!
+    ctx.fillStyle = '#d8f2ff';
+    for (let ix = VILLA_LEFT - 42; ix <= LR + 42; ix += 46) {
+      const il = 12 + (ix % 13);
+      ctx.beginPath(); ctx.moveTo(ix - 4, ROOF_EAVE_Y + 8); ctx.lineTo(ix + 4, ROOF_EAVE_Y + 8); ctx.lineTo(ix, ROOF_EAVE_Y + 8 + il); ctx.closePath(); ctx.fill();
+    }
+    // Carved Austrian timber signboard + red Tyrolean hearts!
+    ctx.fillStyle = '#5c3824'; roundRect(ctx, midX - 188, ROOF_EAVE_Y - 34, 376, 32, 10); ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.2; ctx.stroke();
+    ctx.fillStyle = '#fff9ee'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('⛷️ ST. ANTON · AUSTRIAN SKI CHALET 🏔️', midX, ROOF_EAVE_Y - 18);
   } else {
     // HOLIDAY GLASS LOFT: Chic Stepped Asymmetric Scandinavian Mansard Roof + Glass Atrium Skylight!
     const rGrad = ctx.createLinearGradient(0, ROOF_PEAK_Y + 10, 0, ROOF_EAVE_Y + 6);
@@ -806,7 +1145,8 @@ function drawLoftBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
 // =========================================================================
 function drawMainBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId = 'town') {
   const roofTheme = ROOF_THEME_BY_ID[state.worldFlags.roofTheme] || ROOF_THEME_BY_ID.coral;
-  const isHaunted = venue.id === 'haunted';
+  const isDracula = venue.id === 'dracula';
+  const isHaunted = venue.id === 'haunted' || isDracula;
   const isHospital = venue.id === 'hospital';
   const isSchool = venue.id === 'school';
   const isPark = venue.id === 'park';
@@ -884,10 +1224,16 @@ function drawMainBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
       ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(tx, ROOF_PEAK_Y - 72, 6, 0, Math.PI * 2); ctx.fill();
     });
     // Central Rose Dormer Window + Crescent Moon Spire
-    ctx.fillStyle = '#3b2863';
+    ctx.fillStyle = isDracula ? '#4a1b34' : '#3b2863';
     ctx.beginPath(); ctx.moveTo(midX - 66, ROOF_EAVE_Y + 2); ctx.lineTo(midX, ROOF_PEAK_Y - 46); ctx.lineTo(midX + 66, ROOF_EAVE_Y + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#ffeaa7'; ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y + 44, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('👻', midX, ROOF_PEAK_Y + 45);
+    ctx.fillStyle = isDracula ? '#ff99a8' : '#ffeaa7'; ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y + 44, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(isDracula ? '🧛' : '👻', midX, ROOF_PEAK_Y + 45);
+    if (isDracula) {
+      ctx.fillStyle = '#381629'; roundRect(ctx, midX - 134, ROOF_EAVE_Y - 26, 268, 28, 10); ctx.fill();
+      ctx.strokeStyle = '#ff7eb6'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = '#ffeef2'; ctx.font = '700 14px Fredoka, sans-serif';
+      ctx.fillText('🧛 CASTLE DRACULA 🦇', midX, ROOF_EAVE_Y - 12);
+    }
     // Tiny animated circling bats around the roof spires!
     ctx.strokeStyle = '#241838'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
     for (let b = 0; b < 3; b++) {
@@ -981,7 +1327,7 @@ function drawMainBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
 }
 
 function drawWingStructure(ctx, state, venue, sky, nowSec, activeRoomId = 'town') {
-  const isHaunted = venue.id === 'haunted';
+  const isHaunted = venue.id === 'haunted' || venue.id === 'dracula';
   ctx.save();
   ctx.fillStyle = 'rgba(42, 28, 22, 0.22)';
   roundRect(ctx, CAFE_LEFT - 10, FLOOR_0_Y + 8, CAFE_RIGHT - CAFE_LEFT + 38, 22, 11); ctx.fill();
@@ -1329,29 +1675,60 @@ function drawStation3D(ctx, st, state, nowSec) {
     }
     case 'tv': {
       const tvImg = getSpriteImage('furn_tv');
+      const ch = (wf.tvChannel || 0) % 6;
+      const drawLiveChannel = (cx, cy, w, h, rot) => {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rot);
+        ctx.beginPath(); roundRect(ctx, -w / 2, -h / 2, w, h, 4); ctx.clip();
+        if (!wf.tvOn) {
+          ctx.fillStyle = '#2d303e'; ctx.fillRect(-w / 2, -h / 2, w, h);
+        } else {
+          const bgs = ['#181f4d', '#ffe0f0', '#fff0b8', '#1c426e', '#145878', '#2c1f4d'];
+          ctx.fillStyle = bgs[ch]; ctx.fillRect(-w / 2, -h / 2, w, h);
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          if (ch === 0) {
+            // CH1: Space Quest (orbiting rocket + golden stars)
+            ctx.fillStyle = '#fff5a6'; ctx.fillRect(-12, -7, 2, 2); ctx.fillRect(10, -5, 2, 2); ctx.fillRect(-5, 6, 2, 2);
+            ctx.font = '13px sans-serif'; ctx.fillText('🚀', Math.cos(nowSec * 3) * 8, Math.sin(nowSec * 4) * 3);
+          } else if (ch === 1) {
+            // CH2: Kitty Comedy (cat chasing yarn)
+            ctx.font = '12px sans-serif'; ctx.fillText('🐱', Math.sin(nowSec * 3.5) * 6 - 3, 1);
+            ctx.fillText('🧶', Math.sin(nowSec * 3.5 + 1.2) * 8 + 5, 3);
+          } else if (ch === 2) {
+            // CH3: Mokka Bake-Off
+            ctx.font = '14px sans-serif'; ctx.fillText('🧁', 0, Math.sin(nowSec * 4.5) * 2.5);
+            ctx.font = '8px sans-serif'; ctx.fillText('✨', -11, -4); ctx.fillText('✨', 11, -4);
+          } else if (ch === 3) {
+            // CH4: Mokka Live News (anchor + red scrolling breaking news ticker!)
+            ctx.font = '12px sans-serif'; ctx.fillText('👩‍💼', 0, -2);
+            ctx.fillStyle = '#e53935'; ctx.fillRect(-w / 2, h / 2 - 7, w, 7);
+            ctx.fillStyle = '#fff'; ctx.font = '700 5.5px sans-serif';
+            const tx = ((nowSec * 18) % (w + 30)) - (w / 2 + 15);
+            ctx.fillText('LIVE MOKKA NEWS', -tx, h / 2 - 3.2);
+          } else if (ch === 4) {
+            // CH5: Ocean Planet (swimming whale + bubbles)
+            ctx.font = '13px sans-serif'; ctx.fillText('🐳', Math.sin(nowSec * 2) * 7, 1);
+            ctx.fillStyle = '#99f0ff'; ctx.beginPath(); ctx.arc(8, -5 - ((nowSec * 8) % 6), 1.8, 0, Math.PI * 2); ctx.fill();
+          } else {
+            // CH6: Ballet & Music
+            ctx.font = '13px sans-serif'; ctx.fillText('🩰', Math.sin(nowSec * 3) * 5, 1);
+            ctx.fillStyle = '#ff9ec4'; ctx.font = '700 9px sans-serif'; ctx.fillText('♪', -10, -4 + Math.cos(nowSec * 5) * 2);
+          }
+          // Tiny glowing channel badge
+          ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(w / 2 - 13, -h / 2 + 1, 12, 6);
+          ctx.fillStyle = '#ffd166'; ctx.font = '700 5px sans-serif'; ctx.fillText(`C${ch + 1}`, w / 2 - 7, -h / 2 + 4.3);
+        }
+        ctx.restore();
+      };
       if (tvImg) {
         drawSoftShadow(ctx, x, y + 4, 52, 10);
         drawSpriteAtFeet(ctx, tvImg, x, y + 8, 114);
-        if (wf.tvOn) {
-          const ch = (wf.tvChannel || 0) % 4;
-          ctx.save();
-          ctx.translate(x + 2, y - 78);
-          ctx.rotate(-0.07);
-          ctx.fillStyle = ['#1f2659', '#ffe0f0', '#fff0b8', '#c6f2ff'][ch];
-          roundRect(ctx, -18, -12, 35, 24, 5); ctx.fill();
-          ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(['🚀', '🐱', '🧁', '🧜‍♀️'][ch], Math.cos(nowSec * 2.8) * 6, Math.sin(nowSec * 5) * 2.5);
-          ctx.restore();
-        }
+        drawLiveChannel(x + 2, y - 78, 36, 24, -0.07);
       } else {
         drawBox3D(ctx, x - 32, y - 2, 64, 40, 16, '#e6be94', '#d4a373', '#b58458', 7);
         drawBox3D(ctx, x - 34, y - 42, 68, 50, 14, '#9fd9ed', '#7ec8e3', '#5fa9c4', 12);
-        ctx.fillStyle = wf.tvOn ? ['#23295e', '#ffe6f2', '#fff4cc', '#d4f6ff'][wf.tvChannel % 4] : '#3a3c4a';
-        roundRect(ctx, x - 26, y - 84, 52, 34, 7); ctx.fill();
-        if (wf.tvOn) {
-          ctx.font = '19px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(['🚀', '🐱', '🧁', '🧜‍♀️'][wf.tvChannel % 4], x + Math.cos(nowSec * 2.5) * 7, y - 67 + Math.sin(nowSec * 5) * 3);
-        }
+        drawLiveChannel(x, y - 67, 52, 34, 0);
       }
       break;
     }
@@ -1460,13 +1837,40 @@ function drawStation3D(ctx, st, state, nowSec) {
     // --- SCHOOL STATIONS ---
     case 'chalkboard': {
       const cbImg = getSpriteImage('furn_chalkboard');
+      const drawChalkContent = (bx, by, bw, bh) => {
+        ctx.save();
+        ctx.beginPath(); roundRect(ctx, bx, by, bw, bh, 4); ctx.clip();
+        ctx.fillStyle = '#2d4d3e'; ctx.fillRect(bx, by, bw, bh);
+        // Freehand chalk drawings!
+        for (const stroke of (wf.chalkDrawing || [])) {
+          if (!Array.isArray(stroke.pts) || stroke.pts.length < 2) continue;
+          ctx.strokeStyle = stroke.c || '#ffffff'; ctx.lineWidth = 2.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+          ctx.beginPath();
+          stroke.pts.forEach(([px, py], i) => {
+            const sx = bx + px * bw, sy = by + py * bh;
+            if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+          });
+          ctx.stroke();
+        }
+        // Written chalk text!
+        const txt = wf.chalkText || ['2 + 2 = 4 ✨', '🪐 ☀️ 🌍 🌙', '🌈 Art Day!', '🎵 Do Re Mi'][(wf.chalkLesson || 0) % 4];
+        if (txt) {
+          ctx.fillStyle = '#fff9ee';
+          ctx.font = '700 13px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          const lines = String(txt).split('\n').slice(0, 3);
+          lines.forEach((ln, idx) => {
+            ctx.fillText(ln.slice(0, 22), bx + bw / 2, by + bh / 2 + (idx - (lines.length - 1) / 2) * 16);
+          });
+        }
+        ctx.restore();
+      };
       if (cbImg) {
         drawSoftShadow(ctx, x, y + 4, 58, 9);
         drawSpriteAtFeet(ctx, cbImg, x, y + 6, 132);
+        drawChalkContent(x - 42, y - 106, 84, 54);
       } else {
         drawBox3D(ctx, x - 66, y - 28, 132, 88, 8, '#d9ab7e', '#385c4a', '#2b4739', 8);
-        ctx.fillStyle = '#fff9ee'; ctx.font = '700 15px Fredoka, sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(['2 + 2 = 4 ✨', '🪐 ☀️ 🌍 🌙', '🌈 Art Day!', '🎵 Do Re Mi'][wf.chalkLesson % 4], x, y - 72);
+        drawChalkContent(x - 58, y - 108, 116, 72);
       }
       break;
     }
@@ -1618,8 +2022,8 @@ function drawStation3D(ctx, st, state, nowSec) {
     case 'carousel': {
       const carImg = getSpriteImage('furn_carousel');
       if (carImg) {
-        drawSoftShadow(ctx, x, y + 5, 84, 13);
-        drawSpriteAtFeet(ctx, carImg, x, y + 8, 178);
+        drawSoftShadow(ctx, x, y + 6, 118, 16);
+        drawSpriteAtFeet(ctx, carImg, x, y + 10, 246);
       } else {
         drawBox3D(ctx, x - 94, y - 2, 188, 18, 24, '#ffd166', '#ff9ec4', '#d9789f', 8);
         ctx.fillStyle = '#ff7eb6';
@@ -1633,20 +2037,34 @@ function drawStation3D(ctx, st, state, nowSec) {
       break;
     }
     case 'ferris': {
-      // GIANT ROTATING FERRIS WHEEL!
-      const cy = y - 128, r = 92;
-      const spd = wf.ferrisFast !== false ? 0.55 : 0.22;
-      ctx.strokeStyle = '#8b6a7a'; ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.moveTo(x - 52, y); ctx.lineTo(x, cy); ctx.lineTo(x + 52, y); ctx.stroke();
-      ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(x, cy, r, 0, Math.PI * 2); ctx.stroke();
-      const cols = ['#ff7eb6', '#7ce2c3', '#ffd166', '#89c8ff', '#b392ff', '#ff9a76'];
-      for (let i = 0; i < 6; i++) {
-        const a = nowSec * spd + (i / 6) * Math.PI * 2;
-        const gx = x + Math.cos(a) * r, gy = cy + Math.sin(a) * r;
-        ctx.strokeStyle = 'rgba(255,209,102,0.7)'; ctx.lineWidth = 2;
-        ctx.beginPath(); ctx.moveTo(x, cy); ctx.lineTo(gx, gy); ctx.stroke();
-        ctx.fillStyle = cols[i]; roundRect(ctx, gx - 14, gy - 8, 28, 22, 8); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.4; ctx.stroke();
+      // GIANT ICONIC VIENNA WIENER RIESENRAD FERRIS WHEEL!
+      const riesenImg = getSpriteImage('furn_riesenrad');
+      if (riesenImg) {
+        drawSoftShadow(ctx, x, y + 8, 128, 18);
+        drawSpriteAtFeet(ctx, riesenImg, x, y + 14, 376);
+        // Sparkling warm Viennese rim fairy lights rotating around the great iron wheel!
+        const cy = y - 196, r = 132;
+        const spd = wf.ferrisFast !== false ? 0.42 : 0.18;
+        for (let i = 0; i < 12; i++) {
+          const a = nowSec * spd + (i / 12) * Math.PI * 2;
+          const gx = x + Math.cos(a) * r, gy = cy + Math.sin(a) * r;
+          ctx.fillStyle = i % 2 === 0 ? '#fff2a6' : '#ff9ec4';
+          ctx.globalAlpha = 0.55 + 0.45 * Math.sin(nowSec * 5 + i);
+          ctx.beginPath(); ctx.arc(gx, gy, 4.5, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      } else {
+        const cy = y - 196, r = 132;
+        const spd = wf.ferrisFast !== false ? 0.42 : 0.18;
+        ctx.strokeStyle = '#5e4b56'; ctx.lineWidth = 8;
+        ctx.beginPath(); ctx.moveTo(x - 74, y); ctx.lineTo(x, cy); ctx.lineTo(x + 74, y); ctx.stroke();
+        ctx.strokeStyle = '#d4a352'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(x, cy, r, 0, Math.PI * 2); ctx.stroke();
+        for (let i = 0; i < 10; i++) {
+          const a = nowSec * spd + (i / 10) * Math.PI * 2;
+          const gx = x + Math.cos(a) * r, gy = cy + Math.sin(a) * r;
+          ctx.fillStyle = '#c83e4d'; roundRect(ctx, gx - 16, gy - 10, 32, 24, 6); ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.6; ctx.stroke();
+        }
       }
       break;
     }
@@ -1760,6 +2178,132 @@ function drawStation3D(ctx, st, state, nowSec) {
       const bsImg = getSpriteImage('furn_bauhaus_sofa');
       drawSoftShadow(ctx, x, y + 4, 82, 12);
       if (bsImg) drawSpriteAtFeet(ctx, bsImg, x, y + 10, 108);
+      break;
+    }
+    case 'throne': {
+      const thImg = getSpriteImage('furn_throne');
+      drawSoftShadow(ctx, x, y + 5, 62, 12);
+      if (thImg) drawSpriteAtFeet(ctx, thImg, x, y + 10, 160);
+      break;
+    }
+    case 'altarPews': {
+      const apImg = getSpriteImage('furn_altar_pews');
+      drawSoftShadow(ctx, x, y + 5, 92, 14);
+      if (apImg) drawSpriteAtFeet(ctx, apImg, x, y + 10, 138);
+      break;
+    }
+    case 'watchtower': {
+      const wtImg = getSpriteImage('furn_watchtower');
+      drawSoftShadow(ctx, x, y + 5, 68, 12);
+      if (wf.watchBeam !== false) {
+        // Gentle golden Bentham Panopticon inspection beam sweeping across the rotunda!
+        const sweep = Math.sin(nowSec * 1.15) * 0.55;
+        ctx.save();
+        ctx.translate(x, y - 154);
+        ctx.rotate(sweep);
+        const bg = ctx.createLinearGradient(0, 0, 260, 0);
+        bg.addColorStop(0, 'rgba(255, 240, 165, 0.42)');
+        bg.addColorStop(1, 'rgba(255, 240, 165, 0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(260, -48); ctx.lineTo(260, 48); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      if (wtImg) drawSpriteAtFeet(ctx, wtImg, x, y + 10, 198);
+      break;
+    }
+    case 'victoriaLily': {
+      const vlImg = getSpriteImage('furn_victoria_lily');
+      drawSoftShadow(ctx, x, y + 6, 114, 16);
+      if (vlImg) {
+        drawSpriteAtFeet(ctx, vlImg, x, y + 14, 138);
+        // Subtle animated botanical pond ripples
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 1.6;
+        const r1 = 14 + ((nowSec * 14) % 24);
+        ctx.globalAlpha = 1 - ((r1 - 14) / 24);
+        ctx.beginPath(); ctx.ellipse(x + 28, y - 46, r1, r1 * 0.36, 0, 0, Math.PI * 2); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+      break;
+    }
+    case 'citrusTree': {
+      const ctImg = getSpriteImage('furn_citrus_orangerie');
+      drawSoftShadow(ctx, x, y + 4, 52, 10);
+      if (ctImg) drawSpriteAtFeet(ctx, ctImg, x, y + 10, 164);
+      break;
+    }
+    case 'monsteraPalm': {
+      const mpImg = getSpriteImage('furn_monstera_palm');
+      drawSoftShadow(ctx, x, y + 4, 62, 11);
+      if (mpImg) drawSpriteAtFeet(ctx, mpImg, x, y + 10, 162);
+      break;
+    }
+    case 'orchidCase': {
+      const ocImg = getSpriteImage('furn_orchid_terrarium');
+      drawSoftShadow(ctx, x, y + 4, 50, 10);
+      if (ocImg) drawSpriteAtFeet(ctx, ocImg, x, y + 10, 150);
+      break;
+    }
+    case 'hammock': {
+      const hmImg = getSpriteImage('furn_hammock');
+      const rocker = state.characters.find(c => c.state === 'acting' && c.targetStationId === 'hammock');
+      drawSoftShadow(ctx, x, y + 5, 76, 11);
+      if (hmImg) {
+        ctx.save();
+        ctx.translate(x, y + 8);
+        if (rocker) ctx.rotate(Math.sin(nowSec * 2.0) * 0.045);
+        drawSpriteAtFeet(ctx, hmImg, 0, 0, 112);
+        ctx.restore();
+      }
+      break;
+    }
+    case 'punt': {
+      const puImg = getSpriteImage('furn_punt');
+      const bob = Math.sin(nowSec * 1.9) * 3.5;
+      drawSoftShadow(ctx, x, y + 8, 96, 14);
+      if (puImg) drawSpriteAtFeet(ctx, puImg, x, y + 16 + bob, 132);
+      break;
+    }
+    case 'monaLisa': {
+      const mlImg = getSpriteImage('furn_mona_lisa');
+      drawSoftShadow(ctx, x, y + 5, 68, 12);
+      // Warm museum gallery spotlight overhead!
+      const sp = ctx.createRadialGradient(x, y - 122, 8, x, y - 92, 92);
+      sp.addColorStop(0, 'rgba(255, 244, 195, 0.36)'); sp.addColorStop(1, 'rgba(255, 244, 195, 0)');
+      ctx.fillStyle = sp; ctx.beginPath(); ctx.arc(x, y - 92, 92, 0, Math.PI * 2); ctx.fill();
+      if (mlImg) drawSpriteAtFeet(ctx, mlImg, x, y + 10, 168);
+      break;
+    }
+    case 'candyCounter': {
+      const ccImg = getSpriteImage('furn_candy_counter');
+      drawSoftShadow(ctx, x, y + 5, 92, 14);
+      if (ccImg) drawSpriteAtFeet(ctx, ccImg, x, y + 10, 158);
+      break;
+    }
+    case 'audreyII': {
+      const auImg = getSpriteImage('furn_audrey2');
+      const growScale = 1 + Math.min(5, wf.audreySize || 0) * 0.095;
+      const chomping = (wf.audreyChomp || 0) > 0;
+      const pulse = chomping ? (1 + Math.sin(nowSec * 16) * 0.08) : (1 + Math.sin(nowSec * 2.2) * 0.025);
+      drawSoftShadow(ctx, x, y + 6, 74 * growScale, 13 * growScale);
+      if (auImg) {
+        ctx.save();
+        ctx.translate(x, y + 12);
+        ctx.scale(growScale * pulse, growScale / Math.sqrt(pulse));
+        drawSpriteAtFeet(ctx, auImg, 0, 0, 178);
+        ctx.restore();
+      }
+      break;
+    }
+    case 'venusTrio': {
+      const vtImg = getSpriteImage('furn_venus_trio');
+      drawSoftShadow(ctx, x, y + 5, 72, 12);
+      if (vtImg) drawSpriteAtFeet(ctx, vtImg, x, y + 10, 146);
+      break;
+    }
+    case 'skiSlope': {
+      const slImg = getSpriteImage('furn_ski_lift');
+      drawSoftShadow(ctx, x + 28, y + 6, 120, 16);
+      if (slImg) drawSpriteAtFeet(ctx, slImg, x + 32, y + 14, 224);
       break;
     }
 
@@ -1951,16 +2495,23 @@ function drawStreetForeground(ctx, state, sky, nowSec) {
     ctx.beginPath(); ctx.arc(lx, FLOOR_0_Y - 128, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
   const amb = state.ambient;
-  if (amb && amb.scooterCooldown <= 0) {
-    const isCar = amb.scooterKind === 'car';
-    const vehImg = getSpriteImage(isCar ? 'prop_car' : 'prop_scooter');
-    const bob = Math.sin(nowSec * 14) * 1.8;
-    ctx.save();
-    drawSoftShadow(ctx, amb.scooterX, STREET_Y + 24, isCar ? 64 : 44, 9);
-    if (vehImg) {
-      drawSpriteAtFeet(ctx, vehImg, amb.scooterX, STREET_Y + 28 + bob, isCar ? 82 : 88, amb.scooterDir || 1);
+  if (amb && Array.isArray(amb.vehicles)) {
+    // Draw multi-lane street traffic (Buses, Cars, Dutch Bikes & Bunny Scooters) sorted back-to-front by lane!
+    const laneSorted = [...amb.vehicles].sort((a, b) => (a.lane || 0) - (b.lane || 0));
+    for (const v of laneSorted) {
+      if (v.cooldown > 0) continue;
+      const key = v.kind === 'bus' ? 'prop_bus' : (v.kind === 'bike' ? 'prop_bike' : (v.kind === 'car' ? 'prop_car' : 'prop_scooter'));
+      const vehImg = getSpriteImage(key);
+      if (!vehImg) continue;
+      const laneY = STREET_Y + (v.lane === 0 ? 12 : 46);
+      const bob = Math.sin(nowSec * (v.kind === 'bike' ? 9 : 14) + v.x * 0.02) * (v.kind === 'bus' ? 1.2 : 2.0);
+      const targetH = v.kind === 'bus' ? 116 : (v.kind === 'bike' ? 76 : (v.kind === 'car' ? 84 : 86));
+      const shadowRx = v.kind === 'bus' ? 78 : (v.kind === 'car' ? 62 : 42);
+      ctx.save();
+      drawSoftShadow(ctx, v.x, laneY + 4, shadowRx, 9);
+      drawSpriteAtFeet(ctx, vehImg, v.x, laneY + 8 + bob, targetH, v.dir || 1);
+      ctx.restore();
     }
-    ctx.restore();
   }
   ctx.restore();
 }
@@ -2006,6 +2557,9 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
   let drawX = c.x, drawY = c.y, rot = 0, scaleX = 1, scaleY = 1;
 
   const isSleeping = c.state === 'acting' && st?.id === 'bed';
+  const isHammock  = c.state === 'acting' && st?.id === 'hammock';
+  const isPunting  = c.state === 'acting' && st?.id === 'punt';
+  const isSkiing   = c.state === 'acting' && st?.id === 'skiSlope';
   const isBathing  = c.state === 'acting' && (st?.id === 'bath' || st?.id === 'mosaicTub' || st?.id === 'pool');
   const isSwimming = c.state === 'acting' && st?.id === 'pool';
   const isSwinging = c.state === 'acting' && st?.id === 'swing';
@@ -2013,29 +2567,49 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
   const isCoaster  = c.state === 'acting' && st?.id === 'coaster';
   const isDancing  = (c.state === 'acting' && (st?.id === 'radio' || st?.id === 'stageMic' || st?.id === 'skeletonStage'))
     || (c.look?.spriteKey === 'char_skeleton' && (state.worldFlags.skeletonDance || 0) > 0);
-  const isSitting  = c.state === 'acting' && (st?.id === 'sofa' || st?.id === 'table' || st?.id === 'bistro' || st?.id === 'lounger' || st?.id === 'toilet');
+  const isSitting  = c.state === 'acting' && (st?.id === 'sofa' || st?.id === 'bauhausSofa' || st?.id === 'throne' || st?.id === 'altarPews' || st?.id === 'table' || st?.id === 'palladianTable' || st?.id === 'bistro' || st?.id === 'lounger' || st?.id === 'toilet');
+  const isEating   = (c.eatingTimer || 0) > 0 || (c.state === 'acting' && (st?.action === 'eat' || st?.action === 'snack' || st?.action === 'pastry' || st?.action === 'cafeChat'));
 
   if (c.state === 'dangling') { rot = c.dangleAngle; scaleY = 1.07; scaleX = 0.94; }
   else if (isSleeping) { drawX = st.x - 10; drawY = st.y - 36; rot = Math.PI * 0.48; }
+  else if (isHammock)  {
+    const sway = Math.sin(nowSec * 2.0) * 0.12;
+    drawX = st.x + Math.sin(nowSec * 2.0) * 6;
+    drawY = st.y - 34;
+    rot = Math.PI * 0.44 + sway;
+  }
+  else if (isPunting)  { drawX = st.x - 10; drawY = st.y - 26 + Math.sin(nowSec * 1.9) * 3.5; rot = Math.sin(nowSec * 1.9) * 0.04; }
+  else if (isSkiing)   {
+    // Carve graceful downhill S-turns down the snowy Austrian alpine ski slope!
+    const t = ((nowSec * 0.34 + (c.animPhase || 0) * 0.1) % 1);
+    drawX = (st.x + 165) - t * 310;
+    drawY = (st.y - 210) + t * 204 + Math.sin(t * Math.PI * 4) * 14;
+    rot = -0.22 + Math.cos(t * Math.PI * 4) * 0.14;
+  }
   else if (isSwimming) { drawX = st.x + Math.sin(nowSec * 1.5 + c.animPhase) * 38; drawY = st.y - 16 + Math.sin(nowSec * 4.5) * 4; }
   else if (isBathing)  { drawX = st.x; drawY = st.y - 12; }
   else if (isSwinging) {
     const swAngle = Math.sin(nowSec * 3.4) * 0.28, ropeLen = FLOOR_0_Y - 480 - 28;
     drawX = st.x - Math.sin(swAngle) * ropeLen; drawY = 480 + Math.cos(swAngle) * ropeLen + 8; rot = swAngle * 0.8;
   } else if (isFerris) {
-    const spd = state.worldFlags.ferrisFast !== false ? 0.55 : 0.22;
+    const spd = state.worldFlags.ferrisFast !== false ? 0.42 : 0.18;
     const a = nowSec * spd;
-    drawX = st.x + Math.cos(a) * 92; drawY = st.y - 128 + Math.sin(a) * 92 + 12;
+    drawX = st.x + Math.cos(a) * 132; drawY = st.y - 196 + Math.sin(a) * 132 + 12;
   } else if (isCoaster) {
     const spd = state.worldFlags.coasterTurbo ? 0.17 : 0.095;
     const pt = getCoasterPoint((nowSec * spd) % 1);
     drawX = pt.x; drawY = pt.y + 8; rot = pt.rot; scaleX = 0.62; scaleY = 0.62;
+  } else if (isEating) {
+    drawY = (isSitting ? c.y - 14 : c.y) - Math.abs(Math.sin(nowSec * 9.5)) * 3.5;
+    scaleY = 1 + Math.sin(nowSec * 9.5) * 0.032;
+    scaleX = 1 / scaleY;
   } else if (isSitting) { drawY = c.y - 14; }
   else if (isDancing) { drawY = c.y - Math.abs(Math.sin(nowSec * 8.5 + c.animPhase)) * 12; rot = Math.sin(nowSec * 8.5) * 0.12; }
   else if (c.state === 'walking' || c.state === 'stairs') {
-    drawY = c.y - Math.abs(Math.sin(c.animPhase)) * 6;
-    rot = Math.sin(c.animPhase) * 0.045;
-    scaleY = 1 + Math.sin(c.animPhase * 2) * 0.025;
+    const hop = Math.abs(Math.sin(c.animPhase));
+    drawY = c.y - hop * 8.5;
+    rot = Math.sin(c.animPhase) * 0.075;
+    scaleY = 1 + Math.sin(c.animPhase * 2) * 0.04;
     scaleX = 1 / scaleY;
   }
 
@@ -2058,8 +2632,98 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
     drawTocaFigure(ctx, c, {
       walking: c.state === 'walking' || c.state === 'stairs', dangling: c.state === 'dangling',
       sleeping: isSleeping, dancing: isDancing, chatting: c.state === 'chatting', bathing: isBathing,
-      phase: c.animPhase, nowSec,
+      eating: isEating, phase: c.animPhase, nowSec,
     });
+  }
+  drawCharacterMoodOverlay(ctx, c, isEating, isSleeping, nowSec);
+  if (isSkiing) {
+    // Draw colourful alpine skis & poles right beneath the skier's boots!
+    ctx.strokeStyle = '#ff5e9c'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-26, 2); ctx.lineTo(24, 5); ctx.moveTo(-22, 6); ctx.lineTo(28, 9); ctx.stroke();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(-14, -28); ctx.lineTo(18, 2); ctx.moveTo(12, -28); ctx.lineTo(32, 4); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawCharacterMoodOverlay(ctx, c, isEating, isSleeping, nowSec) {
+  const n = c.needs || {};
+  const f = c.facing || 1;
+  const avg = ((n.hunger ?? 80) + (n.energy ?? 80) + (n.fun ?? 80) + (n.hygiene ?? 80) + (n.social ?? 80)) / 5;
+  ctx.save();
+
+  if (isEating) {
+    // Animated joyful chomping mouth + tiny floating crumb sparkles!
+    const chomp = 0.5 + 0.5 * Math.sin(nowSec * 14);
+    ctx.fillStyle = '#e86892'; ctx.strokeStyle = INK_DEEP; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(f * 3, -58, 4.2, 1.8 + chomp * 3.6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd166';
+    for (let i = 0; i < 2; i++) {
+      const t = (nowSec * 2.8 + i * 0.5) % 1;
+      ctx.globalAlpha = 1 - t;
+      ctx.beginPath(); ctx.arc(f * (10 + t * 14), -58 - t * 14 + i * 5, 2.2, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+    return;
+  }
+
+  if (isSleeping) { ctx.restore(); return; }
+
+  // Too many sweets — Feeling Sick / Queasy face (pale green cheeks + dizzy swirl + wavy grimace!)
+  if ((c.sickTimer || 0) > 0) {
+    ctx.fillStyle = 'rgba(130, 224, 118, 0.48)';
+    ctx.beginPath(); ctx.ellipse(-10 + f * 2, -60, 7, 5, 0, 0, Math.PI * 2); ctx.ellipse(10 + f * 2, -60, 7, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#3d6e34'; ctx.lineWidth = 2.0; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-6 + f * 2, -54); ctx.quadraticCurveTo(-2 + f * 2, -57, 1 + f * 2, -54);
+    ctx.quadraticCurveTo(4 + f * 2, -51, 7 + f * 2, -54);
+    ctx.stroke();
+    ctx.save(); ctx.translate(0, -98); ctx.rotate(nowSec * 4.2);
+    ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🌀', 0, 0);
+    ctx.restore();
+    ctx.restore();
+    return;
+  }
+
+  // Angry / Hangry face (furrowed V-brows + throbbing comic anger mark!)
+  if ((n.hunger ?? 80) < 30 || (n.fun ?? 80) < 26) {
+    ctx.strokeStyle = '#c43e4c'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-11 + f * 2, -73); ctx.lineTo(-4 + f * 2, -69);
+    ctx.moveTo(11 + f * 2, -73);  ctx.lineTo(4 + f * 2, -69);
+    ctx.stroke();
+    const sc = 0.92 + Math.sin(nowSec * 8) * 0.12;
+    ctx.save(); ctx.translate(18, -86); ctx.scale(sc, sc);
+    ctx.font = '15px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('💢', 0, 0);
+    ctx.restore();
+  } else if ((n.social ?? 80) < 32 || (n.hygiene ?? 80) < 28) {
+    // Sad face (droopy brows + glistening falling teardrop!)
+    ctx.strokeStyle = '#5a4a6e'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-11 + f * 2, -69); ctx.lineTo(-4 + f * 2, -73);
+    ctx.moveTo(11 + f * 2, -69);  ctx.lineTo(4 + f * 2, -73);
+    ctx.stroke();
+    const tearT = (nowSec * 1.4) % 1;
+    ctx.fillStyle = '#6ec6ff'; ctx.globalAlpha = 0.92 * (1 - tearT * 0.7);
+    ctx.beginPath();
+    ctx.arc(8 + f * 2, -60 + tearT * 12, 3.2, 0, Math.PI * 2);
+    ctx.fill();
+  } else if ((n.energy ?? 80) < 32) {
+    // Tired face (heavy droopy half-closed eyelids + drifting mini z!)
+    ctx.fillStyle = 'rgba(218, 178, 152, 0.72)'; ctx.strokeStyle = INK_DEEP; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(-7 + f * 2, -66, 4.8, 2.2, 0.12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(7 + f * 2, -66, 4.8, 2.2, -0.12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    const zt = (nowSec * 0.9) % 1;
+    ctx.globalAlpha = 0.85 * (1 - zt);
+    ctx.fillStyle = '#8e7cc3'; ctx.font = '700 13px Fredoka, sans-serif';
+    ctx.fillText('z', 18 + zt * 8, -82 - zt * 14);
+  } else if (avg > 86) {
+    // Delighted radiant mini twinkle beside head!
+    ctx.globalAlpha = 0.5 + 0.5 * Math.sin(nowSec * 5 + (c.animPhase || 0));
+    ctx.fillStyle = '#ffd166'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('✦', -20, -86);
   }
   ctx.restore();
 }
@@ -2501,11 +3165,15 @@ function drawProp(ctx, p, nowSec, polterActive = false) {
   const def = PROP_BY_KIND[p.kind];
   if (!def) return;
   ctx.save();
-  const hover = p.isDragged ? 1.18 : 1.0;
+  // True 2.5D Depth-of-Field perspective scale along room floor (0.86x at rear wall -> 1.06x at foreground edge!)
+  const fy = getFloorY(p.floor ?? 0);
+  const depthT = Math.max(0, Math.min(1, (p.y - (fy - 54)) / 64));
+  const depthScale = p.heldBy ? 1.0 : (0.86 + depthT * 0.20);
+  const hover = (p.isDragged ? 1.18 : 1.0) * depthScale;
   const lift = p.isDragged ? -8 : 0;
   const isFloating = polterActive && !p.heldBy && !p.isDragged;
 
-  if (!p.heldBy && !p.isDragged && !isFloating) drawSoftShadow(ctx, p.x, p.y + 8, def.customArt ? 22 : 13, 5);
+  if (!p.heldBy && !p.isDragged && !isFloating) drawSoftShadow(ctx, p.x, p.y + 8 * depthScale, (def.customArt ? 24 : 13) * depthScale, 5 * depthScale);
   ctx.translate(p.x, p.y + lift);
   if (isFloating) {
     // Eerie Poltergeist lavender glow & gentle levitation spin!
@@ -2519,6 +3187,31 @@ function drawProp(ctx, p, nowSec, polterActive = false) {
 
   if (def.customArt) {
     switch (p.kind) {
+      case 'audreyPlant': {
+        const au = getSpriteImage('furn_audrey2');
+        if (au) { drawSpriteAtFeet(ctx, au, 0, 12, 128); }
+        break;
+      }
+      case 'hammock': {
+        const hm = getSpriteImage('furn_hammock');
+        if (hm) { drawSpriteAtFeet(ctx, hm, 0, 12, 108); }
+        break;
+      }
+      case 'citrus': {
+        const ct = getSpriteImage('furn_citrus_orangerie');
+        if (ct) { drawSpriteAtFeet(ctx, ct, 0, 12, 132); }
+        break;
+      }
+      case 'monstera': {
+        const mp = getSpriteImage('furn_monstera_palm');
+        if (mp) { drawSpriteAtFeet(ctx, mp, 0, 12, 130); }
+        break;
+      }
+      case 'orchidCase': {
+        const oc = getSpriteImage('furn_orchid_terrarium');
+        if (oc) { drawSpriteAtFeet(ctx, oc, 0, 12, 124); }
+        break;
+      }
       case 'pool': {
         const pl = getSpriteImage('furn_pool');
         if (pl) { drawSpriteAtFeet(ctx, pl, 0, 20, 126); }
@@ -2641,19 +3334,63 @@ function drawLightingOverlay(ctx, state, venue, sky, nowSec) {
 
 function drawBubble(ctx, c, nowSec) {
   const b = c.bubble;
-  const alpha = Math.min(1, b.timer * 2.5, (b.maxTimer - b.timer) * 6 + 0.2);
-  const bx = c.x + (c.facing || 1) * 18, by = c.y - (c.isPet ? 66 : 114) + Math.sin(nowSec * 4) * 2.5;
-  ctx.save(); ctx.globalAlpha = Math.max(0, alpha);
-  ctx.fillStyle = b.kind === 'heart' ? '#fff0f7' : '#ffffff'; ctx.strokeStyle = 'rgba(122,89,72,0.55)'; ctx.lineWidth = 1.6;
-  if (b.kind === 'thought') {
-    ctx.beginPath(); ctx.arc(bx - 10, by + 24, 3.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(bx - 6, by + 16, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  const age = Math.max(0, (b.maxTimer || 3.2) - b.timer);
+  const popScale = age < 0.24 ? (0.4 + Math.sin((age / 0.24) * Math.PI * 0.68) * 0.72) : 1.0;
+  const alpha = Math.min(1, b.timer * 2.5, age * 7 + 0.15);
+  const dir = c.facing || 1;
+  const bx = c.x + dir * 22, by = c.y - (c.isPet ? 68 : 118) + Math.sin(nowSec * 4.2) * 2.6;
+
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, alpha);
+  ctx.translate(bx, by);
+  ctx.scale(popScale, popScale);
+
+  // Soft storybook bubble shadow
+  ctx.shadowColor = 'rgba(68, 44, 52, 0.18)';
+  ctx.shadowBlur = 10;
+  ctx.shadowOffsetY = 4;
+
+  const isHeart = b.kind === 'heart';
+  const isThought = b.kind === 'thought';
+  const bg = ctx.createLinearGradient(0, -22, 0, 22);
+  if (isHeart) { bg.addColorStop(0, '#fff7fb'); bg.addColorStop(1, '#ffe0ef'); }
+  else if (isThought) { bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#f0f7ff'); }
+  else { bg.addColorStop(0, '#ffffff'); bg.addColorStop(1, '#fff6e8'); }
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = isHeart ? '#ff7eb6' : (isThought ? '#8cb8e8' : 'rgba(122, 89, 72, 0.62)');
+  ctx.lineWidth = 2.0;
+
+  if (isThought) {
+    // Scalloped puffy thought cloud + two trailing mini-pearls!
+    ctx.beginPath(); ctx.arc(-dir * 13, 25, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-dir * 8, 17, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(-15, 2, 13, 0, Math.PI * 2);
+    ctx.arc(15, 2, 13, 0, Math.PI * 2);
+    ctx.arc(-6, -8, 14, 0, Math.PI * 2);
+    ctx.arc(8, -7, 13, 0, Math.PI * 2);
+    ctx.arc(0, 6, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    // Clean outline capsule
+    roundRect(ctx, -26, -20, 52, 38, 19); ctx.fill(); ctx.stroke();
   } else {
-    ctx.beginPath(); ctx.moveTo(bx - 6, by + 15); ctx.lineTo(bx - 14, by + 25); ctx.lineTo(bx + 2, by + 16); ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Expressive curved comic speech bubble!
+    ctx.beginPath();
+    ctx.moveTo(-dir * 6, 15);
+    ctx.quadraticCurveTo(-dir * 11, 24, -dir * 16, 26);
+    ctx.quadraticCurveTo(-dir * 4, 21, dir * 3, 15);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    roundRect(ctx, -25, -20, 50, 38, 19); ctx.fill(); ctx.stroke();
   }
-  roundRect(ctx, bx - 22, by - 18, 44, 36, 18); ctx.fill(); ctx.stroke();
-  ctx.font = '20px "Apple Color Emoji", "Segoe UI Emoji", Fredoka, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(b.emoji, bx, by + 1);
+  ctx.shadowColor = 'transparent';
+  // Glossy top highlight sheen inside bubble
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+  ctx.beginPath(); ctx.ellipse(-7, -12, 11, 3.5, -0.15, 0, Math.PI * 2); ctx.fill();
+
+  ctx.font = '22px "Apple Color Emoji", "Segoe UI Emoji", Fredoka, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(b.emoji, 0, 0);
   ctx.restore();
 }
 
@@ -2685,6 +3422,7 @@ function drawParticles(ctx, particles) {
     else if (p.kind === 'heart') { ctx.font = `${Math.round(p.size + 4)}px sans-serif`; ctx.fillText('💕', p.x, p.y); }
     else if (p.kind === 'note') { ctx.fillStyle = p.color; ctx.font = `700 ${Math.round(p.size + 6)}px Fredoka, sans-serif`; ctx.fillText('♪', p.x, p.y); }
     else if (p.kind === 'zzz') { ctx.fillStyle = p.color; ctx.font = `700 ${Math.round(p.size + 4)}px Fredoka, sans-serif`; ctx.fillText('Z', p.x, p.y); }
+    else if (p.kind === 'dust') { ctx.fillStyle = 'rgba(255, 246, 232, 0.72)'; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.42 * (1.3 - p.life * 0.4), 0, Math.PI * 2); ctx.fill(); }
     else { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size * 0.36, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
   }

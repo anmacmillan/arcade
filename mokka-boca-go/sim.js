@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=12';
-import { getVenueConfig } from './venues.js?v=12';
-import { sound } from './audio.js?v=12';
+} from './world.js?v=15';
+import { getVenueConfig } from './venues.js?v=15';
+import { sound } from './audio.js?v=15';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -151,11 +151,11 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
       skin: '#965c3a', hairColor: '#3b2720', hairStyle: 'waves',
       outfitStyle: 'jumper', outfitColor: '#ff9a76', hat: 'crown', eyewear: 'hearts',
     }),
-    makePet({ id: 'mochi', species: venueType === 'haunted' ? 'ghost' : 'cat', floor: 0, x: 1010 }),
+    makePet({ id: 'mochi', species: (venueType === 'haunted' || venueType === 'dracula') ? 'ghost' : 'cat', floor: 0, x: 1010 }),
   ];
 
-  // Haunted Manor special residents: Phasing Ghosts + Friendly Basement Skeletons!
-  if (venueType === 'haunted') {
+  // Haunted Manor & Dracula's Castle special residents: Phasing Ghosts + Friendly Basement Skeletons!
+  if (venueType === 'haunted' || venueType === 'dracula') {
     const boo = chars[chars.length - 1];
     boo.name = 'Boo';
     boo.look.phasing = true;
@@ -178,17 +178,30 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
     );
   }
 
+  // Trinity College Cambridge — populated by famous intellectual legends!
+  if (venueType === 'trinity') {
+    chars.length = 0;
+    chars.push(
+      makeCharacter({ id: 'newton',   name: 'Sir Isaac',    trait: 'creative', floor: 1, x: 280,  pitch: 0.92, spriteKey: 'char_newton',   skin: '#ffe4ce', hairColor: '#8c6244', outfitColor: '#8c3b5c' }),
+      makeCharacter({ id: 'curie',    name: 'Marie Curie',  trait: 'creative', floor: 1, x: 1290, pitch: 1.14, spriteKey: 'char_curie',    skin: '#ffe4ce', hairColor: '#5c3c28', outfitColor: '#3d5a80' }),
+      makeCharacter({ id: 'turing',   name: 'Alan Turing',  trait: 'playful',  floor: 0, x: 780,  pitch: 0.96, spriteKey: 'char_turing',   skin: '#ffe4ce', hairColor: '#5c4033', outfitColor: '#b58d67' }),
+      makeCharacter({ id: 'lovelace', name: 'Ada Lovelace', trait: 'social',   floor: 0, x: 420,  pitch: 1.18, spriteKey: 'char_lovelace', skin: '#ffe4ce', hairColor: '#3a2a24', outfitColor: '#489fb5' }),
+      makeCharacter({ id: 'mokka',    name: 'Mokka',        trait: 'foodie',   floor: 0, x: 1460, pitch: 1.08, skin: '#e5ab80', hairColor: '#3b2720', hairStyle: 'pigtails', outfitStyle: 'school', outfitColor: '#ff7eb6', hat: 'bow', eyewear: 'none' }),
+      makePet({ id: 'mochi', species: 'cat', floor: 0, x: 1750 }),
+    );
+  }
+
   return {
     worldSlug,
     worldTitle,
     venueType,
     stars: 25,
-    timeHours: venueType === 'haunted' ? 21.2 : 9.5,
+    timeHours: (venueType === 'haunted' || venueType === 'dracula') ? 21.2 : 9.5,
     speed: 1,
     freeWill: true,
     selectedId: null,
     worldFlags: {
-      lampOn: venueType === 'haunted',
+      lampOn: venueType === 'haunted' || venueType === 'dracula',
       ceilingLightsOn: true,
       curtainsClosed: false,
       wardrobeOpen: false,
@@ -207,6 +220,8 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
       flowerBloom: 0.55,
       // Venue-specific interactive toggles & animations!
       chalkLesson: 0,
+      chalkText: venueType === 'trinity' ? 'F = m · a  🍎' : '2 + 2 = 4 ✨',
+      chalkDrawing: [],
       lockersOpen: false,
       chemFizz: 0,
       xraySlide: 0,
@@ -235,9 +250,11 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
       ],
     },
     ambient: {
-      scooterX: -140,
-      scooterDir: 1,
-      scooterCooldown: 6,
+      vehicles: [
+        { kind: 'bus',     x: -180,          dir: 1,  speed: 102, lane: 0, cooldown: 1.5 },
+        { kind: 'bike',    x: WORLD_W + 120, dir: -1, speed: 78,  lane: 1, cooldown: 3.5 },
+        { kind: 'car',     x: -260,          dir: 1,  speed: 158, lane: 1, cooldown: 8.0 },
+      ],
       birds: [
         { x: 220, y: 95, vx: 22, phase: 0 },
         { x: 960, y: 74, vx: 18, phase: 2.1 },
@@ -292,6 +309,9 @@ export function makeCharacter(opts = {}) {
     heldPropId: null,
     bubble: null,
     mood: 'happy',
+    sugarCount: 0,
+    sugarDecay: 0,
+    sickTimer: 0,
     animPhase: Math.random() * Math.PI * 2,
     blinkTimer: 2 + Math.random() * 3,
     isBlinking: false,
@@ -422,8 +442,8 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
       if (sc.friendships) c.friendships = { ...sc.friendships };
       return c;
     });
-    // Upgrade existing Haunted Manor saves with Basement Skeletons & Phasing Ghosts!
-    if (venueType === 'haunted') {
+    // Upgrade existing Haunted Manor / Dracula Castle saves with Basement Skeletons & Phasing Ghosts!
+    if (venueType === 'haunted' || venueType === 'dracula') {
       for (const c of base.characters) {
         if (c.look?.species === 'ghost') c.look.phasing = true;
       }
@@ -523,6 +543,7 @@ export function showBubble(char, emoji, kind = 'thought', duration = 3.2) {
 }
 
 export function getMoodInfo(char) {
+  if ((char.sickTimer || 0) > 0) return { id: 'sick', emoji: '🤢', label: 'Too many sweets!' };
   const n = char.needs;
   const avg = (n.hunger + n.energy + n.fun + n.hygiene + n.social) / 5;
   if (n.energy < 24) return { id: 'sleepy', emoji: '😴', label: 'Sleepy' };
@@ -759,7 +780,21 @@ export function dropPropOnStation(state, prop) {
     return true;
   }
 
-  // 3. Drop item into the Crypt Treasure Chest -> pops out a shiny crystal gem!
+  // 3. Drop ANY food/treat onto Giant Audrey II Venus Flytrap -> CHOMPS & GROWS BIGGER!!
+  const audrey = stations.find(s => s.id === 'audreyII' && s.floor === prop.floor && Math.abs(s.x - prop.x) < 115);
+  if (audrey) {
+    wf.audreySize = Math.min(5, (wf.audreySize || 0) + 1);
+    wf.audreyChomp = 2.6;
+    sound.eat();
+    sound.sparkle();
+    for (let i = 0; i < 14; i++) spawnParticle(state, audrey.x + (Math.random() - 0.5) * 70, audrey.y - 120, 'sparkle', ['#4cd97b', '#ff7eb6', '#ffd166'][i % 3]);
+    state.props = state.props.filter(p => p.id !== prop.id);
+    state.stars += 6;
+    postTicker(state, '🪴', `CHOMP!! Audrey II gobbled the ${def.name} and GREW BIGGER! (Stage ${wf.audreySize}/5) (+6 ⭐)`);
+    return true;
+  }
+
+  // 4. Drop item into the Crypt Treasure Chest -> pops out a shiny crystal gem!
   const chest = stations.find(s => s.id === 'treasureChest' && s.floor === prop.floor && Math.abs(s.x - prop.x) < 88);
   if (chest) {
     wf.chestOpen = true;
@@ -783,10 +818,38 @@ export function givePropToCharacter(state, prop, char) {
   }
   if (def.edible) {
     sound.eat();
-    showBubble(char, '😋', 'speech', 2.4);
-    for (let i = 0; i < 6; i++) spawnParticle(state, char.x + (Math.random() - 0.5) * 20, char.y - 48, 'sparkle', def.color);
-    state.stars += 2;
-    postTicker(state, def.emoji, `${char.name} enjoyed the ${def.name.toLowerCase()}! (+2 ⭐)`);
+    char.eatingTimer = 3.2;
+    if (def.isSweet) {
+      char.sugarCount = (char.sugarCount || 0) + 1;
+      char.sugarDecay = 44;
+      if (char.sugarCount >= 3) {
+        char.sickTimer = 20;
+        char.needs.energy = clampNeed(char.needs.energy - 14);
+        char.needs.fun = clampNeed(char.needs.fun - 12);
+        char.activityText = 'Ugh... ate too many sweets!';
+        showBubble(char, '🤢', 'speech', 4.5);
+        for (let i = 0; i < 8; i++) spawnParticle(state, char.x + (Math.random() - 0.5) * 26, char.y - 54, 'bubble', '#95e06c');
+        postTicker(state, '🤢', `Oof! ${char.name} ate too many sweets (${char.sugarCount}!) and feels queasy — try resting in a hammock or having an apple or tea!`);
+      } else {
+        showBubble(char, '😋', 'speech', 2.6);
+        for (let i = 0; i < 6; i++) spawnParticle(state, char.x + (Math.random() - 0.5) * 20, char.y - 48, 'sparkle', def.color);
+        state.stars += 2;
+        postTicker(state, def.emoji, `${char.name} loved the ${def.name.toLowerCase()}! (${char.sugarCount}/3 sweets) (+2 ⭐)`);
+      }
+    } else {
+      if (def.soothes && (char.sickTimer || 0) > 0) {
+        char.sickTimer = 0;
+        char.sugarCount = 0;
+        showBubble(char, '😌', 'heart', 3.0);
+        for (let i = 0; i < 8; i++) spawnParticle(state, char.x, char.y - 52, 'sparkle', '#7ce2c3');
+        postTicker(state, '✨', `${char.name} had ${def.name.toLowerCase()} and their tummy feels all better!`);
+      } else {
+        showBubble(char, '😋', 'speech', 2.6);
+        for (let i = 0; i < 6; i++) spawnParticle(state, char.x + (Math.random() - 0.5) * 20, char.y - 48, 'sparkle', def.color);
+        state.stars += 2;
+        postTicker(state, def.emoji, `${char.name} enjoyed the ${def.name.toLowerCase()}! (+2 ⭐)`);
+      }
+    }
     state.props = state.props.filter(p => p.id !== prop.id);
   } else {
     sound.sparkle();
@@ -879,6 +942,86 @@ export function toggleStationByTap(state, st) {
       state.stars += 3;
       postTicker(state, '🏊', 'SPLISH SPLASH! Drop anyone into the Swimming Pool for a sunny swim! (+3 ⭐)');
       return true;
+    case 'throne':
+      sound.cozyChord(); state.stars += 4;
+      for (let i = 0; i < 12; i++) spawnParticle(state, st.x, st.y - 96, 'sparkle', '#ffd166');
+      postTicker(state, '👑', 'Royal fanfare at the Buckingham Golden Throne! (+4 ⭐)');
+      return true;
+    case 'altarPews':
+      sound.cozyChord(); state.stars += 4;
+      for (let i = 0; i < 12; i++) spawnParticle(state, st.x, st.y - 92, 'sparkle', '#ffe599');
+      postTicker(state, '⛪', 'Warm sunlight poured through the Village Church rose window! (+4 ⭐)');
+      return true;
+    case 'watchtower':
+      wf.watchBeam = (wf.watchBeam || 0) > 0 ? 0 : 8.0;
+      sound.switchClick(wf.watchBeam > 0);
+      for (let i = 0; i < 10; i++) spawnParticle(state, st.x, st.y - 120, 'sparkle', '#ffd166');
+      postTicker(state, '🔭', wf.watchBeam > 0 ? 'Bentham’s Panopticon lantern sweeping the circular rotunda!' : 'Panopticon inspection lamp rested.');
+      return true;
+    case 'victoriaLily':
+      sound.splash(); state.stars += 4;
+      for (let i = 0; i < 12; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 120, st.y - 34, 'bubble', '#99f0ff');
+      postTicker(state, '🪷', 'Gentle ripples across the giant Victoria amazonica water-lily pond! (+4 ⭐)');
+      return true;
+    case 'citrusTree': {
+      sound.pop(); state.stars += 3;
+      if (state.props.length < 48) {
+        const np = makeProp('apple', st.x + (Math.random() - 0.5) * 44, st.y - 72, st.floor);
+        np.vy = -90; state.props.push(np);
+      }
+      for (let i = 0; i < 8; i++) spawnParticle(state, st.x, st.y - 94, 'sparkle', '#ff9a42');
+      postTicker(state, '🍊', 'Shook the Versailles Seville Orange tree — fresh citrus dropped! (+3 ⭐)');
+      return true;
+    }
+    case 'monsteraPalm':
+    case 'orchidCase':
+      sound.sparkle(); state.stars += 3;
+      for (let i = 0; i < 8; i++) spawnParticle(state, st.x, st.y - 76, 'sparkle', '#6ee7b7');
+      postTicker(state, st.emoji, `Misted the ${st.name} in Jardin Botanique! (+3 ⭐)`);
+      return true;
+    case 'punt':
+      sound.splash(); state.stars += 4;
+      for (let i = 0; i < 12; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 110, st.y - 26, 'bubble', '#99f0ff');
+      postTicker(state, '🚣', 'Gentle punt pole splash on the River Cam at Trinity College! (+4 ⭐)');
+      return true;
+    case 'monaLisa':
+      sound.cozyChord(); state.stars += 4;
+      for (let i = 0; i < 10; i++) spawnParticle(state, st.x, st.y - 98, 'sparkle', '#ffd166');
+      postTicker(state, '🖼️', 'The Mona Lisa gave you a mysterious smile in the Grande Galerie! (+4 ⭐)');
+      return true;
+    case 'hammock':
+      sound.pop(); state.stars += 2;
+      for (let i = 0; i < 6; i++) spawnParticle(state, st.x, st.y - 54, 'sparkle', '#ff9ec4');
+      postTicker(state, '🏖️', 'Drop any character into the Garden Hammock for a cosy sway!');
+      return true;
+    case 'audreyII':
+      wf.audreyChomp = 2.2;
+      sound.eat();
+      for (let i = 0; i < 10; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 60, st.y - 120, 'note', '#4cd97b');
+      state.stars += 4;
+      postTicker(state, '🪴', 'Audrey II sings: "FEED ME!!" — drag any pizza, cupcake or snack right into its mouth! (+4 ⭐)');
+      return true;
+    case 'venusTrio':
+      sound.pop(); state.stars += 3;
+      for (let i = 0; i < 8; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 60, st.y - 84, 'sparkle', '#6ee7b7');
+      postTicker(state, '🌿', 'SNAP! The cute baby Venus Flytraps snapped playfully! (+3 ⭐)');
+      return true;
+    case 'skiSlope':
+      sound.sparkle(); state.stars += 5;
+      for (let i = 0; i < 16; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 140, st.y - 80 - Math.random() * 120, 'bubble', '#ffffff');
+      postTicker(state, '⛷️', 'WHOOSH! Fresh Tyrolean powder snow on the St. Anton ski run — drop any friend here to ski! (+5 ⭐)');
+      return true;
+    case 'candyCounter': {
+      sound.pop();
+      const sweets = ['gummyBears', 'lollipop', 'bonbon', 'truffle', 'marshmallow', 'macaron', 'liquorice', 'sourWorms'];
+      const pick = sweets[Math.floor(Math.random() * sweets.length)];
+      if (state.props.length < 48) {
+        const np = makeProp(pick, st.x + (Math.random() - 0.5) * 90, st.y - 68, st.floor);
+        np.vy = -120; state.props.push(np);
+      }
+      postTicker(state, PROP_BY_KIND[pick].emoji, `Scooped ${PROP_BY_KIND[pick].name} from the Sweet Shop counter!`);
+      return true;
+    }
     case 'easel': {
       const cols = ['#ff7eb6', '#ffd166', '#7ce2c3', '#6ec6ff', '#b392ff', '#ff9a76'];
       const col = cols[Math.floor(Math.random() * cols.length)];
@@ -915,10 +1058,10 @@ export function toggleStationByTap(state, st) {
       return true;
     case 'tv':
       if (!wf.tvOn) { wf.tvOn = true; wf.tvChannel = 0; }
-      else if (wf.tvChannel < 3) wf.tvChannel++;
+      else if (wf.tvChannel < 5) wf.tvChannel++;
       else wf.tvOn = false;
       sound.switchClick(wf.tvOn);
-      postTicker(state, '📺', wf.tvOn ? `TV tuned to ${['Space Rocket 🚀', 'Kitty Comedy 🐱', 'Bake-Off 🧁', 'Mermaid Cove 🧜‍♀️'][wf.tvChannel]}!` : 'TV switched off.');
+      postTicker(state, '📺', wf.tvOn ? `TV tuned to CH ${wf.tvChannel + 1}: ${['Space Quest 🚀', 'Kitty Comedy 🐱', 'Mokka Bake-Off 🧁', 'Mokka Live News 📰', 'Ocean Planet 🐳', 'Ballet Stage 🩰'][wf.tvChannel]}!` : 'TV switched off.');
       return true;
     case 'computer':
       if (!wf.pcOn) { wf.pcOn = true; wf.pcGame = 0; }
@@ -1177,6 +1320,7 @@ export function stepSimulation(state, realDt) {
   if (wf.heliSpin > 0) wf.heliSpin = Math.max(0, wf.heliSpin - realDt);
   if (wf.poltergeistTimer > 0) wf.poltergeistTimer = Math.max(0, wf.poltergeistTimer - realDt);
   if (wf.skeletonDance > 0) wf.skeletonDance = Math.max(0, wf.skeletonDance - realDt);
+  if (wf.audreyChomp > 0) wf.audreyChomp = Math.max(0, wf.audreyChomp - realDt);
 
   // Autonomous playful Poltergeist mischief in Haunted Manor when Alive!
   if (state.venueType === 'haunted' && state.freeWill && state.speed > 0 && wf.poltergeistTimer <= 0) {
@@ -1203,30 +1347,43 @@ export function stepSimulation(state, realDt) {
   const amb = state.ambient;
   if (amb) {
     for (const b of amb.birds) { b.x += b.vx * dt; b.phase += dt * 7; if (b.x > WORLD_W + 80) b.x = -80; }
-    if (amb.scooterCooldown > 0) {
-      amb.scooterCooldown -= dt;
-      if (amb.scooterCooldown <= 0) {
-        amb.scooterDir = Math.random() < 0.5 ? 1 : -1;
-        amb.scooterKind = amb.scooterKind === 'car' ? 'scooter' : 'car';
-        amb.scooterX = amb.scooterDir === 1 ? -140 : WORLD_W + 140;
-      }
-    } else {
-      amb.scooterX += amb.scooterDir * 145 * dt;
-      if ((amb.scooterDir === 1 && amb.scooterX > WORLD_W + 180) || (amb.scooterDir === -1 && amb.scooterX < -180)) {
-        amb.scooterCooldown = 12 + Math.random() * 14;
-        wf.mailboxFlag = true;
+    if (!Array.isArray(amb.vehicles)) {
+      amb.vehicles = [
+        { kind: 'bus',  x: -180,          dir: 1,  speed: 102, lane: 0, cooldown: 1.5 },
+        { kind: 'bike', x: WORLD_W + 120, dir: -1, speed: 78,  lane: 1, cooldown: 3.5 },
+        { kind: 'car',  x: -260,          dir: 1,  speed: 158, lane: 1, cooldown: 7.5 },
+      ];
+    }
+    const pool = ['bus', 'car', 'bike', 'scooter'];
+    for (const v of amb.vehicles) {
+      if (v.cooldown > 0) {
+        v.cooldown -= dt;
+        if (v.cooldown <= 0) {
+          v.dir = Math.random() < 0.5 ? 1 : -1;
+          v.kind = pool[Math.floor(Math.random() * pool.length)];
+          v.lane = v.dir === 1 ? 0 : 1;
+          v.speed = v.kind === 'bus' ? 96 : (v.kind === 'bike' ? 74 : (v.kind === 'car' ? 164 : 132));
+          v.x = v.dir === 1 ? -220 : WORLD_W + 220;
+        }
+      } else {
+        v.x += v.dir * v.speed * dt;
+        if ((v.dir === 1 && v.x > WORLD_W + 240) || (v.dir === -1 && v.x < -240)) {
+          v.cooldown = 4 + Math.random() * 9;
+          if (Math.random() < 0.35) wf.mailboxFlag = true;
+        }
       }
     }
   }
 
-  // Props gravity + surface snapping (+ Poltergeist levitation in Haunted Manor!)
-  const polterActive = state.venueType === 'haunted' && wf.poltergeistTimer > 0;
+  // Props gravity + TRUE 2.5D FLOOR-DEPTH DROPPING + surface snapping (+ Poltergeist levitation!)
+  if (wf.watchBeam > 0) wf.watchBeam = Math.max(0, wf.watchBeam - realDt);
+  const polterActive = (state.venueType === 'haunted' || state.venueType === 'dracula') && wf.poltergeistTimer > 0;
   for (let idx = 0; idx < state.props.length; idx++) {
     const p = state.props[idx];
     p.bob += dt * 3;
     if (p.heldBy) {
       const holder = state.characters.find(c => c.id === p.heldBy);
-      if (holder) { p.floor = holder.floor; p.x = holder.x + holder.facing * 24; p.y = holder.y - 34; }
+      if (holder) { p.floor = holder.floor; p.x = holder.x + holder.facing * 24; p.y = holder.y - 34; p.depthY = null; }
       else p.heldBy = null;
     } else if (!p.isDragged) {
       if (polterActive) {
@@ -1235,20 +1392,45 @@ export function stepSimulation(state, realDt) {
         p.vy = 0;
         if (Math.random() < dt * 1.6) spawnParticle(state, p.x, p.y, 'sparkle', '#c78cff');
       } else {
-        let restY = getFloorY(p.floor) - 10;
+        const fy = getFloorY(p.floor);
+        const floorBackY = fy - 52;
+        const floorFrontY = fy + 8;
+        let restY = (typeof p.depthY === 'number')
+          ? Math.max(floorBackY, Math.min(floorFrontY, p.depthY))
+          : (fy - 10);
         for (const s of SURFACES) {
-          if (s.floor === p.floor && p.x >= s.x1 && p.x <= s.x2 && p.y <= s.y + 16) restY = Math.min(restY, s.y);
+          if (s.floor === p.floor && p.x >= s.x1 && p.x <= s.x2 && p.y <= s.y + 18) restY = Math.min(restY, s.y);
         }
         if (p.y < restY || p.vy < 0) {
           p.vy += 680 * dt; p.y += p.vy * dt;
           if (p.y >= restY) { p.y = restY; p.vy = 0; }
-        } else if (p.y > getFloorY(p.floor) - 8) { p.y = getFloorY(p.floor) - 8; p.vy = 0; }
+        } else if (p.y > floorFrontY) { p.y = floorFrontY; p.vy = 0; }
       }
     }
   }
 
   for (const c of state.characters) {
     c.animPhase += dt * (c.state === 'walking' || c.state === 'stairs' ? 11 : 4.2);
+    if (c.eatingTimer > 0) {
+      c.eatingTimer = Math.max(0, c.eatingTimer - realDt);
+      if (Math.random() < realDt * 4) spawnParticle(state, c.x + (c.facing || 1) * 8, c.y - 52, 'sparkle', '#ffd166');
+    }
+    if ((c.sugarDecay || 0) > 0) {
+      c.sugarDecay -= dt;
+      if (c.sugarDecay <= 0) { c.sugarCount = Math.max(0, (c.sugarCount || 0) - 1); c.sugarDecay = c.sugarCount > 0 ? 20 : 0; }
+    }
+    if ((c.sickTimer || 0) > 0) {
+      const resting = c.state === 'acting' && (c.targetStationId === 'bed' || c.targetStationId === 'hammock' || c.targetStationId === 'sofa');
+      c.sickTimer = Math.max(0, c.sickTimer - dt * (resting ? 3.2 : 1.0));
+      if (Math.random() < dt * 0.9) spawnParticle(state, c.x + (Math.random() - 0.5) * 18, c.y - 68, 'bubble', '#95e06c');
+      if (c.sickTimer === 0) {
+        c.sugarCount = 0;
+        showBubble(c, '😌', 'heart', 2.4);
+      }
+    }
+    if ((c.state === 'walking' || c.state === 'stairs') && Math.random() < dt * 4.5) {
+      spawnParticle(state, c.x - (c.facing || 1) * 10, c.y - 2, 'dust', 'rgba(235, 224, 206, 0.72)');
+    }
     c.blinkTimer -= dt;
     if (c.blinkTimer <= 0) { c.isBlinking = !c.isBlinking; c.blinkTimer = c.isBlinking ? 0.14 : (2.2 + Math.random() * 3.4); }
     if (c.bubble) { c.bubble.timer -= dt; if (c.bubble.timer <= 0) c.bubble = null; }
@@ -1321,7 +1503,7 @@ function stepMovement(state, c, dt) {
   }
   const wp = c.waypoints[0];
   c.state = wp.mode === 'stairs' ? 'stairs' : 'walking';
-  const speed = (c.isPet ? 124 : 108) * (c.needs.energy < 24 ? 0.65 : 1.0);
+  const speed = (c.isPet ? 124 : 108) * ((c.sickTimer || 0) > 0 ? 0.55 : (c.needs.energy < 24 ? 0.65 : 1.0));
   const dx = wp.x - c.x, dy = wp.y - c.y, dist = Math.hypot(dx, dy);
   if (Math.abs(dx) > 2) c.facing = dx >= 0 ? 1 : -1;
   if (dist <= speed * dt + 2) { c.x = wp.x; c.y = wp.y; c.floor = wp.floor; c.waypoints.shift(); }
@@ -1347,6 +1529,8 @@ function stepActing(state, c, dt) {
     spawnParticle(state, c.x + (Math.random() - 0.5) * 30, c.y - 68, 'note', '#ff7eb6');
   } else if ((st.id === 'cauldron' || st.id === 'chemLab') && Math.random() < dt * 2.5) {
     spawnParticle(state, st.x + (Math.random() - 0.5) * 30, st.y - 66, 'bubble', '#c78cff');
+  } else if (st.id === 'skiSlope' && Math.random() < dt * 5.0) {
+    spawnParticle(state, st.x + (Math.random() - 0.5) * 140, st.y - 30 - Math.random() * 140, 'bubble', '#ffffff');
   }
   if (c.actionTimer <= 0) {
     if (st.stars) state.stars += st.stars;

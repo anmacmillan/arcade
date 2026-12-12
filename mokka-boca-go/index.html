@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=15">
 </head>
 <body>
 <div id="app">
@@ -178,11 +178,21 @@
           <button class="opt-chip" data-pstyle="palladian">🏛️ Palladian</button>
           <button class="opt-chip" data-pstyle="hundertwasser">🌈 Hundertwasser</button>
           <button class="opt-chip" data-pstyle="bauhaus">🟦 Bauhaus</button>
+          <button class="opt-chip" data-pstyle="palace">👑 Palace</button>
+          <button class="opt-chip" data-pstyle="botanique">🌿 Botanique</button>
+          <button class="opt-chip" data-pstyle="trinity">🎓 Trinity Cam</button>
+          <button class="opt-chip" data-pstyle="louvre">🏛️ Le Louvre</button>
+          <button class="opt-chip" data-pstyle="trianon">🌸 Petit Trianon</button>
+          <button class="opt-chip" data-pstyle="sweetshop">🍭 Sweet Shop</button>
+          <button class="opt-chip" data-pstyle="littleshop">🪴 Little Shop</button>
+          <button class="opt-chip" data-pstyle="skichalet">⛷️ Ski Chalet</button>
+          <button class="opt-chip" data-pstyle="dracula">🧛 Dracula</button>
+          <button class="opt-chip" data-pstyle="church">⛪ Church</button>
+          <button class="opt-chip" data-pstyle="panopticon">🔭 Panopticon</button>
           <button class="opt-chip" data-pstyle="loft">🎄 Holiday Loft</button>
           <button class="opt-chip" data-pstyle="school">🏫 School</button>
           <button class="opt-chip" data-pstyle="hospital">🏥 Hospital</button>
-          <button class="opt-chip" data-pstyle="park">🎢 Theme Park</button>
-          <button class="opt-chip" data-pstyle="haunted">👻 Haunted</button>
+          <button class="opt-chip" data-pstyle="park">🎡 Theme Park</button>
         </div>
       </div>
       <div class="worlds-foot">
@@ -238,6 +248,63 @@
   </div>
 </div>
 
-<script type="module" src="main.js?v=12"></script>
+  <!-- Writable Chalkboard Studio Modal -->
+  <div class="modal-backdrop hidden" id="chalkboardModal" role="dialog" aria-modal="true" aria-label="Chalkboard Writer">
+    <div class="modal-card worlds-card">
+      <div class="modal-head">
+        <strong>✏️ Write &amp; Draw on the Chalkboard</strong>
+        <button class="mini-btn close-btn" id="btnCloseChalk">✕</button>
+      </div>
+      <div class="ctrl-row" style="margin-bottom:8px;">
+        <label>Chalk Message</label>
+        <input type="text" id="chalkTextInput" maxlength="44" placeholder="e.g. E = mc² or Hello from Margot!">
+      </div>
+      <canvas id="chalkCanvas" width="440" height="220"></canvas>
+      <div class="chalk-toolbar">
+        <div class="chalk-colors" id="chalkColors">
+          <button class="chalk-dot active" data-col="#fff9ee" style="background:#fff9ee;" title="White chalk"></button>
+          <button class="chalk-dot" data-col="#ffd166" style="background:#ffd166;" title="Yellow chalk"></button>
+          <button class="chalk-dot" data-col="#ff9ec4" style="background:#ff9ec4;" title="Pink chalk"></button>
+          <button class="chalk-dot" data-col="#80f0c8" style="background:#80f0c8;" title="Mint chalk"></button>
+          <button class="chalk-dot" data-col="#89d4ff" style="background:#89d4ff;" title="Sky chalk"></button>
+        </div>
+        <div class="chalk-btns">
+          <button class="mini-btn" id="btnClearChalk">🧽 Erase</button>
+          <button class="pill accent-mint" id="btnSaveChalk">✨ Save Board</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Multi-Channel TV Remote Modal -->
+  <div class="modal-backdrop hidden" id="tvModal" role="dialog" aria-modal="true" aria-label="Mokka TV Channels">
+    <div class="modal-card worlds-card">
+      <div class="modal-head">
+        <strong>📺 Mokka TV Stations</strong>
+        <button class="mini-btn close-btn" id="btnCloseTv">✕</button>
+      </div>
+      <p class="worlds-sub">Pick a live channel to watch right on the room TV!</p>
+      <div class="tv-grid" id="tvChannelGrid"></div>
+      <div class="worlds-foot" style="margin-top:10px;">
+        <span id="tvStatusLabel">Currently playing: Space Quest 🚀</span>
+        <button class="pill" id="btnTvPower">⏻ Switch Off</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sweet Shop Pick-&-Mix Selectable Candy Jar Modal -->
+  <div class="modal-backdrop hidden" id="candyModal" role="dialog" aria-modal="true" aria-label="Sweet Shop Pick and Mix">
+    <div class="modal-card worlds-card">
+      <div class="modal-head">
+        <strong>🍭 Mokka Sweet Shop — Pick &amp; Mix!</strong>
+        <button class="mini-btn close-btn" id="btnCloseCandy">✕</button>
+      </div>
+      <p class="worlds-sub">Pick any sweet! Give it straight to a friend — watch out, 3+ sweets gives a tummy ache 🤢!</p>
+      <div class="candy-who-bar" id="candyWhoBar"></div>
+      <div class="candy-grid" id="candyGrid"></div>
+    </div>
+  </div>
+
+<script type="module" src="main.js?v=15"></script>
 </body>
 </html>

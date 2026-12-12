@@ -3,7 +3,7 @@
 // chugging Island Steam Train circuit + breaching Whales, leaping Dolphins,
 // drifting Hot-Air Balloon + persistent user-placed Island Sandbox Decorations!
 
-import { getRoomImage, getSpriteImage } from './assets.js?v=12';
+import { getRoomImage, getSpriteImage } from './assets.js?v=15';
 
 const INK = '#6b4e42';
 
@@ -208,6 +208,17 @@ export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, current
 
 function getBuildingSpriteKey(b) {
   const vt = b.venueType || b.style || 'villa';
+  if (vt === 'dracula')       return 'map_dracula';
+  if (vt === 'palace')        return 'map_palace';
+  if (vt === 'church')        return 'map_church';
+  if (vt === 'panopticon')    return 'map_panopticon';
+  if (vt === 'botanique')     return 'map_botanique';
+  if (vt === 'trinity')       return 'map_trinity';
+  if (vt === 'louvre')        return 'map_louvre';
+  if (vt === 'trianon')       return 'map_trianon';
+  if (vt === 'sweetshop')     return 'map_sweetshop';
+  if (vt === 'littleshop')    return 'map_littleshop';
+  if (vt === 'skichalet')     return 'map_skichalet';
   if (vt === 'palladian' || b.slug === 'manon-house') return 'map_palladian';
   if (vt === 'hundertwasser') return 'map_hundertwasser';
   if (vt === 'bauhaus')       return 'map_bauhaus';
@@ -238,7 +249,7 @@ function drawBuiltPlotBuilding(ctx, x, y, scale, plot, isCurrent, isHover, nowSe
   ctx.beginPath(); ctx.ellipse(0, 10 * scale, 64 * scale, 26 * scale, 0, 0, Math.PI * 2); ctx.fill();
 
   const img = getSpriteImage(getBuildingSpriteKey(b));
-  const targetH = (b.venueType === 'park' || b.venueType === 'haunted' ? 144 : 136) * scale;
+  const targetH = (b.venueType === 'park' || b.venueType === 'dracula' || b.venueType === 'palace' ? 124 : 114) * scale;
   if (img) {
     const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
     const drawW = targetH * aspect;
@@ -254,16 +265,16 @@ function drawBuiltPlotLabels(ctx, x, y, scale, plot, isCurrent, isHover, visitor
   const b = plot.built;
   const hoverLift = isHover ? -7 * scale : 0;
   const bob = isCurrent ? Math.sin(nowSec * 3.5) * 2.5 * scale : 0;
-  const targetH = (b.venueType === 'park' || b.venueType === 'haunted' ? 144 : 136) * scale;
+  const targetH = (b.venueType === 'park' || b.venueType === 'dracula' || b.venueType === 'palace' ? 124 : 114) * scale;
 
   ctx.save();
   ctx.translate(x, y + hoverLift + bob);
 
-  const fs1 = Math.max(11, Math.round(12.5 * scale));
-  const fs2 = Math.max(9.5, Math.round(10 * scale));
-  const labelW = Math.max(110 * scale, (b.title.length * 7.5 + 24) * scale);
-  const labelH = 33 * scale;
-  const labelY = 14 * scale;
+  const fs1 = Math.max(10, Math.round(11.5 * scale));
+  const fs2 = Math.max(9, Math.round(9.5 * scale));
+  const labelW = Math.max(96 * scale, (b.title.length * 6.8 + 20) * scale);
+  const labelH = 30 * scale;
+  const labelY = 12 * scale;
 
   ctx.fillStyle = isCurrent ? '#fff4cc' : 'rgba(255, 252, 245, 0.96)';
   ctx.strokeStyle = isCurrent ? '#eab330' : 'rgba(107, 78, 66, 0.35)';

@@ -10,17 +10,22 @@ import {
   FLOOR_1_TOP, FLOOR_1_Y, FLOOR_0_TOP, FLOOR_0_Y, FLOOR_B_TOP, FLOOR_B_Y,
   VILLA_LEFT, VILLA_RIGHT, GARDEN_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   STATIONS as VILLA_STATIONS, ROOMS as VILLA_ROOMS
-} from './world.js?v=12';
+} from './world.js?v=15';
 
 export const VENUE_TYPES = [
   { id: 'villa',         name: 'Family Villa',      emoji: '🏡', defaultRoof: 'coral',    desc: 'Storybook Villa, Garden & Mokka Café' },
   { id: 'palladian',     name: 'Palladian Villa',   emoji: '🏛️', defaultRoof: 'coral',    desc: 'Venetian Villa Rotonda, Frescoed Salon & Pool' },
-  { id: 'hundertwasser', name: 'Hundertwasser',     emoji: '🌈', defaultRoof: 'gold',     desc: 'Vienna Mosaic House, Onion Domes, Tree-Tenants & Pool' },
+  { id: 'hundertwasser', name: 'Hundertwasser',     emoji: '🌈', defaultRoof: 'gold',     desc: 'Vienna Mosaic House, Onion Domes & Pool' },
   { id: 'bauhaus',       name: 'Bauhaus Villa',     emoji: '🟦', defaultRoof: 'sky',      desc: 'Le Corbusier Villa Savoye, Ribbon Windows & Pool' },
+  { id: 'palace',        name: 'Royal Palace',      emoji: '👑', defaultRoof: 'gold',     desc: 'Buckingham Throne Room, State Banquet & Pool' },
+  { id: 'botanique',     name: 'Le Botanique',      emoji: '🌿', defaultRoof: 'mint',     desc: 'Brussels 1829 Conservatory, Victoria Lily & Orangerie' },
+  { id: 'dracula',       name: 'Dracula Castle',    emoji: '🧛', defaultRoof: 'lavender', desc: 'Hilltop Gothic Fortress, Crypt Skeletons & Ghosts' },
+  { id: 'church',        name: 'Village Church',    emoji: '⛪', defaultRoof: 'coral',    desc: 'Stained-Glass Rose Window, Organ & Bell Steeple' },
+  { id: 'panopticon',    name: 'Panopticon',        emoji: '🔭', defaultRoof: 'coral',    desc: 'Bentham Circular Watchtower & Comedy Escape Cells' },
   { id: 'loft',          name: 'Holiday Loft',      emoji: '🎄', defaultRoof: 'lavender', desc: 'Open Great Room, Fireplace, Tree & Glass Spa' },
   { id: 'school',        name: 'Mokka Academy',     emoji: '🏫', defaultRoof: 'gold',     desc: 'Classroom, Science Lab, Music & Playground' },
   { id: 'hospital',      name: 'Sunny Hospital',    emoji: '🏥', defaultRoof: 'sky',      desc: 'X-Ray Clinic, Ward, Nursery & Ambulance' },
-  { id: 'park',          name: 'Theme Park',        emoji: '🎢', defaultRoof: 'berry',    desc: 'Outdoor Rollercoaster, Ferris Wheel, Carousel & Stands' },
+  { id: 'park',          name: 'Theme Park',        emoji: '🎡', defaultRoof: 'berry',    desc: 'Vienna Riesenrad, Giant Looping Coaster & Carousel' },
   { id: 'haunted',       name: 'Haunted Mansion',   emoji: '👻', defaultRoof: 'lavender', desc: '3-Storey Crypt, Skeletons, Ghosts & Magic Cauldron' },
 ];
 
@@ -115,6 +120,457 @@ export function getVenueConfig(venueType = 'villa') {
         ['teddy', 760, FLOOR_0_Y - 46, 0], ['flower', 850, FLOOR_1_Y - 38, 1],
         ['medicine', 330, FLOOR_0_Y - 60, 0],
       ],
+    };
+  }
+
+  if (venueType === 'littleshop') {
+    // LITTLE SHOP OF HORRORS (Mushnik's Flower Shop + Giant Feedable Growing Audrey II Venus Flytrap!)
+    const LR = 1620;
+    return {
+      id: 'littleshop',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '🪴  MUSHNIK’S LITTLE SHOP OF HORRORS  🌺',
+      wingSign: '',
+      rooms: [
+        { id: 'ls_green', name: 'Flytrap Loft',   building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#e8f4ec', stripe: '#d6eadc', floorColor: '#c9a684', artStyle: 'littleshop' },
+        { id: 'stairs1',  name: 'Shop Stairs',    building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#eef4ea', stripe: '#dde8d8', floorColor: '#c4a07e' },
+        { id: 'ls_lab',   name: 'Plant Lab',      building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#e8f4ec', stripe: '#d6eadc', floorColor: '#c9a684', artStyle: 'littleshop' },
+        { id: 'ls_back',  name: "Seymour's Flat", building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff0e6', stripe: '#f5dfc8', floorColor: '#d9b58e', artStyle: 'bedroom' },
+        { id: 'ls_shop',  name: 'Flower Shop',    building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#e6f2ea', stripe: '#d4e8da', floorColor: '#d8e0d8', artStyle: 'littleshop' },
+        { id: 'ls_cafe',  name: 'Potting Kitchen',building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff3e2', stripe: '#ffe3c4', floorColor: '#d4a375', artStyle: 'kitchen' },
+        { id: 'ls_yard',  name: 'Skid Row Garden',building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
+      ],
+      stations: [
+        { id: 'venusTrio',  name: 'Mini Flytraps',   emoji: '🪴', room: 'ls_green', floor: 1, x: 214,  y: FLOOR_1_Y, w: 146, h: 142, capacity: 1, tappable: true, action: 'garden', verb: 'tickling snapping baby Venus Flytraps!', effects: { fun: 30 }, duration: 5.5, stars: 5 },
+        { id: 'orchidCase', name: 'Pitcher Plants',  emoji: '🌺', room: 'ls_green', floor: 1, x: 424,  y: FLOOR_1_Y, w: 114, h: 148, capacity: 1, tappable: true, action: 'garden', verb: 'misting exotic tropical pitcher plants', effects: { fun: 26 }, duration: 5.5, stars: 4 },
+        { id: 'chemLab',    name: 'Plant Food Lab',  emoji: '🧪', room: 'ls_lab',   floor: 1, x: 786,  y: FLOOR_1_Y, w: 134, h: 118, capacity: 1, tappable: true, action: 'experiment', verb: 'mixing sparkling super-plant tonic!', effects: { fun: 32 }, duration: 6, stars: 5 },
+        { id: 'radio',      name: '1960s Doo-Wop',   emoji: '🎵', room: 'ls_lab',   floor: 1, x: 1018, y: FLOOR_1_Y, w: 72,  h: 96,  capacity: 2, tappable: true, stateKey: 'radioOn', action: 'dance', verb: 'singing doo-wop harmony with Audrey II!', effects: { fun: 34, social: 16 }, duration: 6 },
+        { id: 'bed',        name: "Seymour's Bed",   emoji: '🛏️', room: 'ls_back',  floor: 1, x: 1266, y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'dreaming of giant singing plants', effects: { energy: 32 }, duration: 7.5, seatOffset: { x: 0, y: -22 } },
+        { id: 'tv',         name: 'Retro Shop TV',   emoji: '📺', room: 'ls_back',  floor: 1, x: 1486, y: FLOOR_1_Y, w: 108, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching garden shows on TV', effects: { fun: 28 }, duration: 6 },
+        // Downstairs Giant Feedable Audrey II + Snapping Flytraps + Potting Kitchen + Alley Hammock!
+        { id: 'audreyII',   name: 'Audrey II Plant', emoji: '🪴', room: 'ls_shop',  floor: 0, x: 320,  y: FLOOR_0_Y, w: 196, h: 210, capacity: 2, tappable: true, action: 'explore', verb: 'singing "Feed Me!" with giant Audrey II!', effects: { fun: 42, social: 18 }, duration: 6.5, stars: 7 },
+        { id: 'venusTrio',  name: 'Flytrap Bench',   emoji: '🌿', room: 'ls_shop',  floor: 0, x: 774,  y: FLOOR_0_Y, w: 146, h: 142, capacity: 1, tappable: true, action: 'garden', verb: 'feeding snacks to snapping flytraps', effects: { fun: 32 }, duration: 6, stars: 5 },
+        { id: 'sofa',       name: 'Florist Settee',  emoji: '🛋️', room: 'ls_shop',  floor: 0, x: 1012, y: FLOOR_0_Y, w: 160, h: 108, capacity: 2, action: 'lounge', verb: 'relaxing among exotic blooms', effects: { energy: 18, social: 18 }, duration: 6.5, petFriendly: true },
+        { id: 'fridge',     name: 'Snack Fridge',    emoji: '🍕', room: 'ls_cafe',  floor: 0, x: 1226, y: FLOOR_0_Y, w: 92,  h: 158, capacity: 1, tappable: true, stateKey: 'fridgeOpen', action: 'snack', verb: 'grabbing treats to feed Audrey II!', effects: { hunger: 30 }, duration: 5 },
+        { id: 'stove',      name: 'Plant-Snack Pan', emoji: '🥞', room: 'ls_cafe',  floor: 0, x: 1368, y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'cooking pancakes for Audrey II!', effects: { hunger: 28, fun: 20 }, duration: 6, stars: 4 },
+        { id: 'table',      name: 'Shop Table',      emoji: '🧁', room: 'ls_cafe',  floor: 0, x: 1522, y: FLOOR_0_Y, w: 122, h: 98,  capacity: 2, action: 'eat', verb: 'having tea beside the flower counter', effects: { hunger: 28, social: 18 }, duration: 6 },
+        { id: 'hammock',    name: 'Garden Hammock',  emoji: '🏖️', room: 'ls_yard',  floor: 0, x: 1790, y: FLOOR_0_Y, w: 164, h: 116, capacity: 1, tappable: true, action: 'hammock', verb: 'swaying out back in the florist garden', effects: { energy: 30, fun: 20 }, duration: 7, seatOffset: { x: 0, y: -24 }, stars: 4 },
+      ],
+      defaultProps: [
+        ['pizza', 240, FLOOR_0_Y - 12, 0], ['cupcake', 420, FLOOR_0_Y - 12, 0],
+        ['strawberry', 1510, FLOOR_0_Y - 52, 0], ['flower', 774, FLOOR_0_Y - 12, 0],
+        ['potion', 786, FLOOR_1_Y - 62, 1], ['mushroom', 424, FLOOR_1_Y - 12, 1],
+      ],
+    };
+  }
+
+  if (venueType === 'skichalet') {
+    // ST. ANTON AM ARLBERG / KITZBÜHEL AUSTRIAN ALPINE SKI VILLAGE CHALET & SKI SLOPES!
+    const LR = 1520;
+    return {
+      id: 'skichalet',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '⛷️  ST. ANTON · AUSTRIAN ALPINE SKI CHALET  🏔️',
+      wingSign: '',
+      rooms: [
+        { id: 'sk_bed',   name: 'Tyrolean Loft',   building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f6ead8', stripe: '#ecd9be', floorColor: '#cfa374', artStyle: 'skichalet' },
+        { id: 'stairs1',  name: 'Pine Stairs',     building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f4e6d2', stripe: '#e8d4b8', floorColor: '#c89b6e' },
+        { id: 'sk_view',  name: 'Alpenblick Room', building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f6ead8', stripe: '#ecd9be', floorColor: '#cfa374', artStyle: 'skichalet' },
+        { id: 'sk_spa',   name: 'Alpine Sauna',    building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#eef7f5', stripe: '#d9eeea', floorColor: '#d4e6e2', artStyle: 'bath' },
+        { id: 'sk_stube', name: 'Fondue Stube',    building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#f5e8d4', stripe: '#ebd7ba', floorColor: '#cc9f70', artStyle: 'skichalet' },
+        { id: 'sk_bar',   name: 'Après-Ski Bar',   building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff3e2', stripe: '#ffe3c4', floorColor: '#d4a375', artStyle: 'cafe' },
+        { id: 'sk_slope', name: 'Arlberg Slopes',  building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#eef8ff' },
+      ],
+      stations: [
+        { id: 'bed',            name: 'Feather Duvet',  emoji: '🛏️', room: 'sk_bed',   floor: 1, x: 224,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'snuggled under an Austrian feather duvet', effects: { energy: 36 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'wardrobe',       name: 'Ski Gear Closet',emoji: '🧣', room: 'sk_bed',   floor: 1, x: 424,  y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'putting on cosy ski beanies & goggles!', effects: { fun: 24 }, duration: 5.5, stars: 4 },
+        { id: 'sofa',           name: 'Alpine Sofa',    emoji: '🛋️', room: 'sk_view',  floor: 1, x: 786,  y: FLOOR_1_Y, w: 164, h: 108, capacity: 2, action: 'lounge', verb: 'watching snowfall over the Tyrolean peaks', effects: { energy: 22, social: 16 }, duration: 6.5, petFriendly: true },
+        { id: 'tv',             name: 'Chalet TV',      emoji: '📺', room: 'sk_view',  floor: 1, x: 1018, y: FLOOR_1_Y, w: 108, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching alpine ski championships!', effects: { fun: 30 }, duration: 6 },
+        { id: 'sink',           name: 'Chalet Basin',   emoji: '🪥', room: 'sk_spa',   floor: 1, x: 1226, y: FLOOR_1_Y, w: 78,  h: 132, capacity: 1, tappable: true, action: 'wash', verb: 'warming chilly alpine cheeks', effects: { hygiene: 24 }, duration: 4.5 },
+        { id: 'bath',           name: 'Hot Pine Tub',   emoji: '🫧', room: 'sk_spa',   floor: 1, x: 1404, y: FLOOR_1_Y, w: 146, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in a steaming mountain spa tub!', effects: { hygiene: 42, energy: 20 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        // Downstairs Fondue Stube + Après-Ski Hot Chocolate Bar + SNOWY SKI SLOPES & CHAIRLIFT!
+        { id: 'fireplace',      name: 'Tyrolean Hearth',emoji: '🔥', room: 'sk_stube', floor: 0, x: 174,  y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'thawing ski boots by the crackling fire!', effects: { energy: 28, fun: 16 }, duration: 6, stars: 4 },
+        { id: 'palladianTable', name: 'Fondue Table',   emoji: '🧀', room: 'sk_stube', floor: 0, x: 404,  y: FLOOR_0_Y, w: 164, h: 116, capacity: 2, action: 'eat', verb: 'dipping warm bread into alpine cheese fondue!', effects: { hunger: 38, social: 24 }, duration: 6.5, stars: 5 },
+        { id: 'piano',          name: 'Stube Piano',    emoji: '🎹', room: 'sk_stube', floor: 0, x: 774,  y: FLOOR_0_Y, w: 124, h: 124, capacity: 1, tappable: true, action: 'music', verb: 'playing joyful Tyrolean alpine waltzes!', effects: { fun: 34, social: 18 }, duration: 6.5, stars: 5 },
+        { id: 'xmasTree',       name: 'Alpine Spruce',  emoji: '🎄', room: 'sk_stube', floor: 0, x: 1018, y: FLOOR_0_Y, w: 126, h: 172, capacity: 1, tappable: true, action: 'explore', verb: 'admiring the twinkling snowy spruce!', effects: { fun: 26 }, duration: 5.5, stars: 4 },
+        { id: 'espresso',       name: 'Hot Cocoa Bar',  emoji: '☕', room: 'sk_bar',   floor: 0, x: 1246, y: FLOOR_0_Y, w: 122, h: 120, capacity: 1, tappable: true, action: 'barista', verb: 'whipping tall mugs of Austrian hot chocolate!', effects: { energy: 28, fun: 22 }, duration: 5.5, stars: 5 },
+        { id: 'stove',          name: 'Kaiserschmarrn', emoji: '🥞', room: 'sk_bar',   floor: 0, x: 1418, y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'flipping fluffy powdered Kaiserschmarrn!', effects: { hunger: 34, fun: 24 }, duration: 6, stars: 5 },
+        { id: 'skiSlope',       name: 'Arlberg Ski Run',emoji: '⛷️', room: 'sk_slope', floor: 0, x: 1756, y: FLOOR_0_Y, w: 320, h: 260, capacity: 3, tappable: true, action: 'ski', verb: 'carving powder S-turns down the St. Anton ski slope!!', effects: { fun: 46, energy: -6, social: 16 }, duration: 7.5, stars: 8 },
+      ],
+      defaultProps: [
+        ['pancake', 384, FLOOR_0_Y - 56, 0], ['latte', 428, FLOOR_0_Y - 56, 0],
+        ['croissant', 1246, FLOOR_0_Y - 62, 0], ['marshmallow', 1280, FLOOR_0_Y - 62, 0],
+        ['teddy', 224, FLOOR_1_Y - 44, 1],
+      ],
+    };
+  }
+
+  if (venueType === 'trinity') {
+    // TRINITY COLLEGE CAMBRIDGE (Great Gate, Wren Library, Great Hall, River Cam Punting & Famous Scholars!)
+    const LR = 1620;
+    return {
+      id: 'trinity',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '🎓  TRINITY COLLEGE · CAMBRIDGE  🚣',
+      wingSign: '',
+      rooms: [
+        { id: 'tr_newt', name: "Newton's Study", building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f5ead6', stripe: '#ebd9be', floorColor: '#d1b08a', artStyle: 'trinity' },
+        { id: 'stairs1', name: 'College Stair',  building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f3e7d2', stripe: '#e8d6ba', floorColor: '#cba982' },
+        { id: 'tr_wren', name: 'Wren Library',   building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f6ecd9', stripe: '#ecdcc0', floorColor: '#d8ccb8', artStyle: 'trinity' },
+        { id: 'tr_lab',  name: 'Cavendish Lab',  building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#edf5f8', stripe: '#dcebf0', floorColor: '#cbd8de', artStyle: 'science' },
+        { id: 'tr_hall', name: 'Great Hall',     building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#f3e5ce', stripe: '#e8d4b4', floorColor: '#d4c8b4', artStyle: 'trinity' },
+        { id: 'tr_tea',  name: 'Senior Buttery', building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff3e2', stripe: '#ffe3c4', floorColor: '#d4a375', artStyle: 'cafe' },
+        { id: 'tr_cam',  name: 'River Cam',      building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#69c2d6' },
+      ],
+      stations: [
+        { id: 'chalkboard', name: 'Calculus Board',  emoji: '📐', room: 'tr_newt', floor: 1, x: 204,  y: FLOOR_1_Y, w: 138, h: 134, capacity: 1, tappable: true, action: 'study', verb: 'deriving Principia equations on the board', effects: { fun: 26, social: 10 }, duration: 6, stars: 6 },
+        { id: 'telescope',  name: "Newton's Scope",  emoji: '🔭', room: 'tr_newt', floor: 1, x: 356,  y: FLOOR_1_Y, w: 84,  h: 126, capacity: 1, tappable: true, action: 'stargaze', verb: 'observing Jupiter through the reflecting telescope', effects: { fun: 30, energy: 6 }, duration: 6.5, stars: 6 },
+        { id: 'bookshelf',  name: 'Principia Shelf', emoji: '📚', room: 'tr_newt', floor: 1, x: 472,  y: FLOOR_1_Y, w: 78,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'reading leather-bound folios', effects: { fun: 22, energy: 8 }, duration: 6, stars: 4 },
+        { id: 'bookshelf',  name: 'Wren Folios',     emoji: '📜', room: 'tr_wren', floor: 1, x: 742,  y: FLOOR_1_Y, w: 78,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'consulting manuscripts in Wren Library', effects: { fun: 24 }, duration: 6, stars: 5 },
+        { id: 'globe',      name: 'Celestial Globe', emoji: '🌍', room: 'tr_wren', floor: 1, x: 874,  y: FLOOR_1_Y, w: 74,  h: 102, capacity: 1, tappable: true, action: 'study', verb: 'tracing planetary orbits on the globe', effects: { fun: 22 }, duration: 5.5, stars: 4 },
+        { id: 'harpsichord',name: 'College Clavier', emoji: '🎼', room: 'tr_wren', floor: 1, x: 1038, y: FLOOR_1_Y, w: 128, h: 138, capacity: 1, tappable: true, action: 'music', verb: 'playing chamber music in the gallery', effects: { fun: 32, social: 14 }, duration: 6.5, stars: 5 },
+        { id: 'chemLab',    name: "Curie's Bench",   emoji: '🧪', room: 'tr_lab',  floor: 1, x: 1272, y: FLOOR_1_Y, w: 134, h: 118, capacity: 1, tappable: true, action: 'experiment', verb: 'running luminous chemistry experiments', effects: { fun: 34 }, duration: 6, stars: 6 },
+        { id: 'computer',   name: "Turing's Engine", emoji: '🖥️', room: 'tr_lab',  floor: 1, x: 1484, y: FLOOR_1_Y, w: 112, h: 118, capacity: 1, tappable: true, stateKey: 'pcOn', action: 'gaming', verb: 'programming Ada & Turing algorithms!', effects: { fun: 36 }, duration: 6, stars: 6 },
+        // Downstairs Great Hall + Senior Buttery + River Cam Punting!
+        { id: 'fireplace',  name: 'Hall Hearth',     emoji: '🔥', room: 'tr_hall', floor: 0, x: 174,  y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'debating philosophy by the fire', effects: { energy: 22, social: 18 }, duration: 6 },
+        { id: 'palladianTable',name:'High Table',    emoji: '🍽️', room: 'tr_hall', floor: 0, x: 404,  y: FLOOR_0_Y, w: 164, h: 116, capacity: 2, action: 'eat', verb: 'dining at Trinity Formal Hall!', effects: { hunger: 36, social: 24 }, duration: 6.5, stars: 5 },
+        { id: 'chalkboard', name: 'Lecture Board',   emoji: '✏️', room: 'tr_hall', floor: 0, x: 760,  y: FLOOR_0_Y, w: 138, h: 134, capacity: 1, tappable: true, action: 'study', verb: 'writing a theorem on the lecture board', effects: { fun: 28, social: 14 }, duration: 6, stars: 6 },
+        { id: 'sofa',       name: 'SCR Settee',      emoji: '🛋️', room: 'tr_hall', floor: 0, x: 998,  y: FLOOR_0_Y, w: 164, h: 108, capacity: 2, action: 'lounge', verb: 'chatting in the Senior Combination Room', effects: { energy: 18, social: 22 }, duration: 6.5, petFriendly: true },
+        { id: 'espresso',   name: 'Buttery Tea',     emoji: '☕', room: 'tr_tea',  floor: 0, x: 1246, y: FLOOR_0_Y, w: 122, h: 120, capacity: 1, tappable: true, action: 'barista', verb: 'pouring Earl Grey & crumpets', effects: { energy: 24, fun: 16 }, duration: 5.5, stars: 4 },
+        { id: 'bakery',     name: 'Scone Counter',   emoji: '🧁', room: 'tr_tea',  floor: 0, x: 1412, y: FLOOR_0_Y, w: 114, h: 118, capacity: 1, tappable: true, action: 'pastry', verb: 'grabbing warm Cambridge scones', effects: { hunger: 30, fun: 18 }, duration: 5.5, stars: 4 },
+        { id: 'table',      name: 'Buttery Table',   emoji: '🫖', room: 'tr_tea',  floor: 0, x: 1546, y: FLOOR_0_Y, w: 118, h: 98,  capacity: 2, action: 'eat', verb: 'taking afternoon tea between lectures', effects: { hunger: 28, social: 20 }, duration: 6 },
+        { id: 'punt',       name: 'River Cam Punt',  emoji: '🚣', room: 'tr_cam',  floor: 0, x: 1796, y: FLOOR_0_Y, w: 220, h: 126, capacity: 2, tappable: true, action: 'punt', verb: 'punting lazily along the River Cam!', effects: { fun: 40, energy: 14, social: 18 }, duration: 7, petFriendly: true, seatOffset: { x: 0, y: -22 }, stars: 7 },
+      ],
+      defaultProps: [
+        ['apple', 384, FLOOR_0_Y - 56, 0], ['book', 472, FLOOR_1_Y - 96, 1],
+        ['potion', 1272, FLOOR_1_Y - 62, 1], ['latte', 1540, FLOOR_0_Y - 52, 0],
+        ['croissant', 428, FLOOR_0_Y - 56, 0], ['duck', 1790, FLOOR_0_Y - 12, 0],
+      ],
+    };
+  }
+
+  if (venueType === 'louvre') {
+    // PALAIS DU LOUVRE (I.M. Pei Glass Pyramid, Grande Galerie, Mona Lisa & Tuileries Gardens!)
+    const LR = 1620;
+    return {
+      id: 'louvre',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '🏛️  PALAIS DU LOUVRE · PARIS  🖼️',
+      wingSign: '',
+      rooms: [
+        { id: 'lv_scul', name: 'Sculpture Hall', building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f8f0e4', stripe: '#efe3d0', floorColor: '#dfb890', artStyle: 'louvre' },
+        { id: 'stairs1', name: 'Daru Staircase', building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f6ede0', stripe: '#ebdec8', floorColor: '#d9ae80' },
+        { id: 'lv_apol', name: 'Galerie Apollon',building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f8efde', stripe: '#eedfc5', floorColor: '#dfb890', artStyle: 'louvre' },
+        { id: 'lv_art',  name: 'Paris Atelier',  building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#faf2e8', stripe: '#f0e2d0', floorColor: '#ddb58a', artStyle: 'louvre' },
+        { id: 'lv_gal',  name: 'Grande Galerie', building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#f8efe2', stripe: '#eee0cc', floorColor: '#ddb488', artStyle: 'louvre' },
+        { id: 'lv_cafe', name: 'Café Marly',     building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff3e2', stripe: '#ffe3c4', floorColor: '#d4a375', artStyle: 'cafe' },
+        { id: 'lv_gard', name: 'Tuileries Basin',building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
+      ],
+      stations: [
+        { id: 'easel',      name: 'Copyist Easel',  emoji: '🎨', room: 'lv_scul', floor: 1, x: 204,  y: FLOOR_1_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'sketching Renaissance masterpieces', effects: { fun: 32 }, duration: 6.5, stars: 6 },
+        { id: 'bookshelf',  name: 'Art Catalogue',  emoji: '📚', room: 'lv_scul', floor: 1, x: 424,  y: FLOOR_1_Y, w: 78,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'studying Da Vinci sketchbooks', effects: { fun: 22 }, duration: 6, stars: 4 },
+        { id: 'throne',     name: 'Crown Jewels',   emoji: '👑', room: 'lv_apol', floor: 1, x: 786,  y: FLOOR_1_Y, w: 120, h: 158, capacity: 1, tappable: true, action: 'explore', verb: 'admiring the sparkling Galerie d’Apollon!', effects: { fun: 34, social: 14 }, duration: 6.5, stars: 6 },
+        { id: 'harpsichord',name: 'Gallery Spinet', emoji: '🎼', room: 'lv_apol', floor: 1, x: 1018, y: FLOOR_1_Y, w: 128, h: 138, capacity: 1, tappable: true, action: 'music', verb: 'playing Debussy in the museum', effects: { fun: 32 }, duration: 6.5, stars: 5 },
+        { id: 'wardrobe',   name: 'Curator Studio', emoji: '👗', room: 'lv_art',  floor: 1, x: 1264, y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on Parisian berets & artist smocks', effects: { fun: 24 }, duration: 5.5, stars: 4 },
+        { id: 'easel',      name: 'Master Easel',   emoji: '🖌️', room: 'lv_art',  floor: 1, x: 1476, y: FLOOR_1_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'painting a portrait of Mochi Cat', effects: { fun: 30 }, duration: 6.5, stars: 5 },
+        // Downstairs Grande Galerie with Mona Lisa + Café Marly + Tuileries Reflecting Pool!
+        { id: 'monaLisa',   name: 'La Joconde',     emoji: '🖼️', room: 'lv_gal',  floor: 0, x: 310,  y: FLOOR_0_Y, w: 154, h: 168, capacity: 2, tappable: true, action: 'explore', verb: 'smiling back at the Mona Lisa!', effects: { fun: 38, social: 18 }, duration: 6.5, stars: 7 },
+        { id: 'sofa',       name: 'Gallery Bench',  emoji: '🛋️', room: 'lv_gal',  floor: 0, x: 774,  y: FLOOR_0_Y, w: 166, h: 108, capacity: 2, action: 'lounge', verb: 'taking in the Grande Galerie paintings', effects: { energy: 18, fun: 18 }, duration: 6.5, petFriendly: true },
+        { id: 'fireplace',  name: 'Palace Hearth',  emoji: '🔥', room: 'lv_gal',  floor: 0, x: 1016, y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'warming by the gilded Louvre hearth', effects: { energy: 22 }, duration: 6 },
+        { id: 'espresso',   name: 'Café Marly Bar', emoji: '☕', room: 'lv_cafe', floor: 0, x: 1246, y: FLOOR_0_Y, w: 122, h: 120, capacity: 1, tappable: true, action: 'barista', verb: 'sipping café crème overlooking the Pyramid', effects: { energy: 24, fun: 18 }, duration: 5.5, stars: 5 },
+        { id: 'bakery',     name: 'Paris Patisserie',emoji:'🥐', room: 'lv_cafe', floor: 0, x: 1412, y: FLOOR_0_Y, w: 114, h: 118, capacity: 1, tappable: true, action: 'pastry', verb: 'picking warm croissants & macarons', effects: { hunger: 32, fun: 20 }, duration: 5.5, stars: 4 },
+        { id: 'table',      name: 'Arcade Bistro',  emoji: '🫖', room: 'lv_cafe', floor: 0, x: 1546, y: FLOOR_0_Y, w: 118, h: 98,  capacity: 2, action: 'eat', verb: 'chatting about art over French pastries', effects: { hunger: 28, social: 22 }, duration: 6 },
+        { id: 'pool',       name: 'Tuileries Basin',emoji: '⛵', room: 'lv_gard', floor: 0, x: 1790, y: FLOOR_0_Y, w: 230, h: 118, capacity: 2, tappable: true, action: 'swim', verb: 'sailing toy boats in the Tuileries basin!', effects: { fun: 38, hygiene: 16 }, duration: 7, petFriendly: true, seatOffset: { x: 0, y: -20 }, stars: 6 },
+      ],
+      defaultProps: [
+        ['camera', 310, FLOOR_0_Y - 12, 0], ['croissant', 1534, FLOOR_0_Y - 52, 0],
+        ['macaron', 1564, FLOOR_0_Y - 52, 0], ['latte', 1252, FLOOR_0_Y - 62, 0],
+        ['flower', 920, FLOOR_0_Y - 12, 0], ['duck', 1785, FLOOR_0_Y - 26, 0],
+      ],
+    };
+  }
+
+  if (venueType === 'trianon') {
+    // LE PETIT TRIANON (Marie Antoinette's Versailles Neoclassical Pavilion & English Rose Garden!)
+    const LR = 1620;
+    return {
+      id: 'trianon',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '🌸  LE PETIT TRIANON · VERSAILLES  👑',
+      wingSign: '',
+      rooms: [
+        { id: 'pt_bed',  name: "Queen's Boudoir", building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#eef7f2', stripe: '#dff0e6', floorColor: '#dfb890', artStyle: 'trianon' },
+        { id: 'stairs1', name: 'Marble Stair',    building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f2f7f4', stripe: '#e4efe8', floorColor: '#d9ae80' },
+        { id: 'pt_mus',  name: 'Salon de Musique',building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#eef7f2', stripe: '#dff0e6', floorColor: '#dfb890', artStyle: 'trianon' },
+        { id: 'pt_bath', name: 'Versailles Spa',  building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#eef7f5', stripe: '#d9eeea', floorColor: '#d4e6e2', artStyle: 'bath' },
+        { id: 'pt_sal',  name: 'Grand Salon',     building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#edf6f0', stripe: '#dcece2', floorColor: '#ddb58a', artStyle: 'trianon' },
+        { id: 'pt_tea',  name: 'Brioche Salon',   building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff4e6', stripe: '#fae5cc', floorColor: '#dfb890', artStyle: 'cafe' },
+        { id: 'pt_gard', name: 'Hameau Garden',   building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
+      ],
+      stations: [
+        { id: 'bed',            name: 'Silk Canopy Bed', emoji: '🛏️', room: 'pt_bed',  floor: 1, x: 224,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'dreaming in Marie Antoinette’s boudoir', effects: { energy: 34 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'wardrobe',       name: 'Pastel Gowns',    emoji: '👗', room: 'pt_bed',  floor: 1, x: 424,  y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on silk ribbons & garden hats', effects: { fun: 26 }, duration: 5.5, stars: 4 },
+        { id: 'harpsichord',    name: 'Versailles Harp', emoji: '🎼', room: 'pt_mus',  floor: 1, x: 780,  y: FLOOR_1_Y, w: 128, h: 138, capacity: 1, tappable: true, action: 'music', verb: 'playing Mozart minuets in the salon', effects: { fun: 36, social: 16 }, duration: 6.5, stars: 6 },
+        { id: 'easel',          name: 'Botanical Easel', emoji: '🎨', room: 'pt_mus',  floor: 1, x: 1016, y: FLOOR_1_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'painting Versailles garden roses', effects: { fun: 28 }, duration: 6.5, stars: 5 },
+        { id: 'sink',           name: 'Perfume Vanity',  emoji: '🪥', room: 'pt_bath', floor: 1, x: 1246, y: FLOOR_1_Y, w: 78,  h: 132, capacity: 1, tappable: true, action: 'wash', verb: 'dabbing orange-blossom water', effects: { hygiene: 24 }, duration: 4.5 },
+        { id: 'bath',           name: 'Rose Petal Tub',  emoji: '🫧', room: 'pt_bath', floor: 1, x: 1480, y: FLOOR_1_Y, w: 146, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in fragrant lavender bubbles', effects: { hygiene: 42, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        // Downstairs Grand Salon + Brioche Tea + Versailles Hammock Garden!
+        { id: 'fireplace',      name: 'Marble Hearth',   emoji: '🔥', room: 'pt_sal',  floor: 0, x: 174,  y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'warming by the gilded Trianon fireplace', effects: { energy: 22 }, duration: 6 },
+        { id: 'palladianTable', name: 'Macaron Table',   emoji: '🧁', room: 'pt_sal',  floor: 0, x: 404,  y: FLOOR_0_Y, w: 164, h: 116, capacity: 2, action: 'eat', verb: 'sharing rose macarons & brioche!', effects: { hunger: 36, social: 24 }, duration: 6.5, stars: 5 },
+        { id: 'sofa',           name: 'Rococo Settee',   emoji: '🛋️', room: 'pt_sal',  floor: 0, x: 780,  y: FLOOR_0_Y, w: 164, h: 108, capacity: 2, action: 'lounge', verb: 'lounging in the sunlit mint salon', effects: { energy: 20, social: 18 }, duration: 6.5, petFriendly: true },
+        { id: 'citrusTree',     name: 'Versailles Citrus',emoji:'🍊', room: 'pt_sal',  floor: 0, x: 1024, y: FLOOR_0_Y, w: 122, h: 162, capacity: 1, tappable: true, action: 'garden', verb: 'tending the Orangerie box tree', effects: { fun: 24 }, duration: 5.5, stars: 4 },
+        { id: 'espresso',       name: 'Chocolat Chaud',  emoji: '☕', room: 'pt_tea',  floor: 0, x: 1246, y: FLOOR_0_Y, w: 122, h: 120, capacity: 1, tappable: true, action: 'barista', verb: 'whisking frothy Versailles hot chocolate', effects: { energy: 24, fun: 22 }, duration: 5.5, stars: 5 },
+        { id: 'bakery',         name: 'Brioche Case',    emoji: '🥐', room: 'pt_tea',  floor: 0, x: 1412, y: FLOOR_0_Y, w: 114, h: 118, capacity: 1, tappable: true, action: 'pastry', verb: 'picking warm golden brioche & cake', effects: { hunger: 32, fun: 20 }, duration: 5.5, stars: 4 },
+        { id: 'table',          name: 'Tea Table',       emoji: '🫖', room: 'pt_tea',  floor: 0, x: 1546, y: FLOOR_0_Y, w: 118, h: 98,  capacity: 2, action: 'eat', verb: 'enjoying Versailles garden tea', effects: { hunger: 28, social: 20 }, duration: 6 },
+        { id: 'hammock',        name: 'Garden Hammock',  emoji: '🏖️', room: 'pt_gard', floor: 0, x: 1790, y: FLOOR_0_Y, w: 164, h: 116, capacity: 1, tappable: true, action: 'hammock', verb: 'swaying gently in the Versailles rose garden!', effects: { energy: 32, fun: 24 }, duration: 7, seatOffset: { x: 0, y: -24 }, stars: 5 },
+      ],
+      defaultProps: [
+        ['macaron', 384, FLOOR_0_Y - 56, 0], ['cupcake', 424, FLOOR_0_Y - 56, 0],
+        ['latte', 1538, FLOOR_0_Y - 52, 0], ['flower', 880, FLOOR_0_Y - 12, 0],
+        ['book', 780, FLOOR_1_Y - 12, 1],
+      ],
+    };
+  }
+
+  if (venueType === 'sweetshop') {
+    // MOKKA SWEET SHOP (All Sweets Individually Selectable + Sugar Rush & Tummy-Ache Mechanic!)
+    const LR = 1620;
+    return {
+      id: 'sweetshop',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '🍭  MOKKA CONFECTIONERY & SWEET SHOP  🍬',
+      wingSign: '',
+      rooms: [
+        { id: 'sw_kitch', name: 'Candy Kitchen',   building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff0f5', stripe: '#ffe0ec', floorColor: '#e6f5ef', artStyle: 'sweetshop' },
+        { id: 'stairs1',  name: 'Sugar Stairs',    building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff5f8', stripe: '#ffe6ee', floorColor: '#e0f0ea' },
+        { id: 'sw_choc',  name: 'Chocolate Lab',   building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff0f5', stripe: '#ffe0ec', floorColor: '#e6f5ef', artStyle: 'sweetshop' },
+        { id: 'sw_parl',  name: 'Tasting Lounge',  building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#ffeff4', stripe: '#ffdde8', floorColor: '#e6f5ef', artStyle: 'living' },
+        { id: 'sw_shop',  name: 'Pick & Mix Hall', building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff0f5', stripe: '#ffe0ec', floorColor: '#e4f4ee', artStyle: 'sweetshop' },
+        { id: 'sw_ice',   name: 'Gelato Parlour',  building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff4e8', stripe: '#ffe5cc', floorColor: '#e8d8c4', artStyle: 'cafe' },
+        { id: 'sw_yard',  name: 'Candy Garden',    building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
+      ],
+      stations: [
+        { id: 'fridge',       name: 'Berry Cooler',    emoji: '🍓', room: 'sw_kitch', floor: 1, x: 162,  y: FLOOR_1_Y, w: 92,  h: 158, capacity: 1, tappable: true, stateKey: 'fridgeOpen', action: 'snack', verb: 'grabbing chilled strawberries & cream', effects: { hunger: 26 }, duration: 5 },
+        { id: 'stove',        name: 'Caramel Stove',   emoji: '🍯', room: 'sw_kitch', floor: 1, x: 318,  y: FLOOR_1_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'boiling golden toffee & fudge!', effects: { fun: 26, hunger: 20 }, duration: 6, stars: 5 },
+        { id: 'bakery',       name: 'Macaron Stand',   emoji: '🧁', room: 'sw_kitch', floor: 1, x: 468,  y: FLOOR_1_Y, w: 114, h: 118, capacity: 1, tappable: true, action: 'pastry', verb: 'frosting rainbow macarons', effects: { hunger: 24, fun: 22 }, duration: 5.5, stars: 4 },
+        { id: 'cauldron',     name: 'Chocolate Vat',   emoji: '🍫', room: 'sw_choc',  floor: 1, x: 794,  y: FLOOR_1_Y, w: 118, h: 118, capacity: 1, tappable: true, action: 'potion', verb: 'tempering velvety Belgian chocolate!', effects: { fun: 34 }, duration: 6, stars: 6 },
+        { id: 'chemLab',      name: 'Flavour Lab',     emoji: '🧪', room: 'sw_choc',  floor: 1, x: 1008, y: FLOOR_1_Y, w: 134, h: 118, capacity: 1, tappable: true, action: 'experiment', verb: 'inventing fizzy sherbet flavours!', effects: { fun: 32 }, duration: 6, stars: 5 },
+        { id: 'sofa',         name: 'Marshmallow Sofa',emoji: '🛋️', room: 'sw_parl',  floor: 1, x: 1272, y: FLOOR_1_Y, w: 164, h: 108, capacity: 2, action: 'lounge', verb: 'resting a sugary tummy on the sofa', effects: { energy: 26, fun: 14 }, duration: 6.5, petFriendly: true },
+        { id: 'tv',           name: 'Bake-Off TV',     emoji: '📺', room: 'sw_parl',  floor: 1, x: 1492, y: FLOOR_1_Y, w: 108, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching Great Mokka Bake-Off!', effects: { fun: 30 }, duration: 6 },
+        // Downstairs Selectable Pick-&-Mix Counter + Gelato Parlour + Hammock Garden!
+        { id: 'candyCounter', name: 'Pick & Mix Jars', emoji: '🍬', room: 'sw_shop',  floor: 0, x: 320,  y: FLOOR_0_Y, w: 204, h: 158, capacity: 2, tappable: true, action: 'pastry', verb: 'picking favourite sweets from the glass jars!', effects: { hunger: 18, fun: 32 }, duration: 5.5, stars: 6 },
+        { id: 'table',        name: 'Tasting Table',   emoji: '🍭', room: 'sw_shop',  floor: 0, x: 774,  y: FLOOR_0_Y, w: 126, h: 100, capacity: 2, action: 'eat', verb: 'sampling gummies, bonbons & truffles', effects: { hunger: 24, social: 20, fun: 22 }, duration: 6 },
+        { id: 'radio',        name: 'Candy Jukebox',   emoji: '🎵', room: 'sw_shop',  floor: 0, x: 1018, y: FLOOR_0_Y, w: 72,  h: 96,  capacity: 2, tappable: true, stateKey: 'radioOn', action: 'dance', verb: 'bouncing on a sugar-rush dance!', effects: { fun: 32, social: 14 }, duration: 6 },
+        { id: 'icecreamStand',name: 'Gelato Cart',     emoji: '🍦', room: 'sw_ice',   floor: 0, x: 1286, y: FLOOR_0_Y, w: 144, h: 158, capacity: 1, tappable: true, action: 'pastry', verb: 'scooping triple strawberry-mint gelato!', effects: { hunger: 26, fun: 30 }, duration: 5.5, stars: 5 },
+        { id: 'espresso',     name: 'Peppermint Tea',  emoji: '🫖', room: 'sw_ice',   floor: 0, x: 1502, y: FLOOR_0_Y, w: 122, h: 120, capacity: 1, tappable: true, action: 'barista', verb: 'brewing soothing peppermint tea for tummies', effects: { energy: 24, fun: 16 }, duration: 5.5, stars: 4 },
+        { id: 'hammock',      name: 'Recovery Hammock',emoji: '🏖️', room: 'sw_yard',  floor: 0, x: 1790, y: FLOOR_0_Y, w: 164, h: 116, capacity: 1, tappable: true, action: 'hammock', verb: 'recovering gently in the garden hammock', effects: { energy: 34, fun: 18 }, duration: 7, seatOffset: { x: 0, y: -24 }, stars: 4 },
+      ],
+      defaultProps: [
+        // Every sweet individually selectable right in the Sweet Shop!
+        ['gummyBears',  162, FLOOR_0_Y - 12, 0],
+        ['lollipop',    228, FLOOR_0_Y - 12, 0],
+        ['bonbon',      432, FLOOR_0_Y - 12, 0],
+        ['truffle',     486, FLOOR_0_Y - 12, 0],
+        ['marshmallow', 744, FLOOR_0_Y - 52, 0],
+        ['macaron',     778, FLOOR_0_Y - 52, 0],
+        ['liquorice',   812, FLOOR_0_Y - 52, 0],
+        ['sourWorms',   878, FLOOR_0_Y - 12, 0],
+        ['cotton',      932, FLOOR_0_Y - 12, 0],
+        ['apple',      1480, FLOOR_0_Y - 62, 0],
+      ],
+    };
+  }
+
+  if (venueType === 'palace') {
+    // BUCKINGHAM ROYAL PALACE (Crimson-and-Gold Throne Room, State Banquet, Royal Suite & Palace Pool!)
+    const LR = 1620;
+    return {
+      id: 'palace',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '👑  BUCKINGHAM ROYAL PALACE  🇬🇧',
+      wingSign: '',
+      rooms: [
+        { id: 'rp_bed',    name: 'Royal Chamber',  building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fce8ec', stripe: '#f5d2da', floorColor: '#d9b186', artStyle: 'palace' },
+        { id: 'stairs1',   name: 'Grand Stair',    building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff4e6', stripe: '#f2e0c8', floorColor: '#d9ae7e' },
+        { id: 'rp_music',  name: 'Music Drawing',  building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fce8ec', stripe: '#f5d2da', floorColor: '#d9b186', artStyle: 'palace' },
+        { id: 'rp_bath',   name: 'Royal Baths',    building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#eef7f5', stripe: '#d9eeea', floorColor: '#d4e6e2', artStyle: 'bath' },
+        { id: 'rp_throne', name: 'Throne Room',    building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#f8dce2', stripe: '#efc5cf', floorColor: '#d6a472', artStyle: 'palace' },
+        { id: 'rp_banq',   name: 'State Kitchen',  building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff5dc', stripe: '#fae6be', floorColor: '#e8d0aa', artStyle: 'kitchen' },
+        { id: 'rp_gard',   name: 'Palace Garden',  building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
+      ],
+      stations: [
+        { id: 'lamp',           name: 'Palace Lamp',    emoji: '💡', room: 'rp_bed',    floor: 1, x: 114,  y: FLOOR_1_Y, w: 46,  h: 112, capacity: 0, tappable: true, stateKey: 'lampOn' },
+        { id: 'bed',            name: 'Royal Four-Post',emoji: '🛏️', room: 'rp_bed',    floor: 1, x: 236,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'dreaming of royal corgis', effects: { energy: 34 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'wardrobe',       name: 'Crown Robes',    emoji: '👑', room: 'rp_bed',    floor: 1, x: 424,  y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on velvet royal robes & tiaras', effects: { fun: 26 }, duration: 5.5, stars: 4 },
+        { id: 'harpsichord',    name: 'Royal Spinet',   emoji: '🎼', room: 'rp_music',  floor: 1, x: 760,  y: FLOOR_1_Y, w: 128, h: 138, capacity: 1, tappable: true, action: 'music', verb: 'playing Handel for the palace ball', effects: { fun: 34, social: 16 }, duration: 6.5, stars: 6 },
+        { id: 'bookshelf',      name: 'Royal Archives', emoji: '📚', room: 'rp_music',  floor: 1, x: 936,  y: FLOOR_1_Y, w: 80,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'reading royal decrees & fairy tales', effects: { fun: 22 }, duration: 6, stars: 4 },
+        { id: 'easel',          name: 'Portrait Easel', emoji: '🎨', room: 'rp_music',  floor: 1, x: 1068, y: FLOOR_1_Y, w: 78,  h: 138, capacity: 1, tappable: true, action: 'paint', verb: 'painting a royal corgi portrait', effects: { fun: 28 }, duration: 6.5, stars: 5 },
+        { id: 'sink',           name: 'Gilded Basin',   emoji: '🪥', room: 'rp_bath',   floor: 1, x: 1236, y: FLOOR_1_Y, w: 78,  h: 132, capacity: 1, tappable: true, action: 'wash', verb: 'freshening up before the banquet', effects: { hygiene: 24 }, duration: 4.5 },
+        { id: 'toilet',         name: 'Royal Loo',      emoji: '🚽', room: 'rp_bath',   floor: 1, x: 1344, y: FLOOR_1_Y, w: 62,  h: 86,  capacity: 1, tappable: true, action: 'loo', verb: 'using the golden palace loo', effects: { hygiene: 12 }, duration: 3.5 },
+        { id: 'bath',           name: 'Palace Tub',     emoji: '🫧', room: 'rp_bath',   floor: 1, x: 1502, y: FLOOR_1_Y, w: 146, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in rose-petal bubbles', effects: { hygiene: 42, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        // Downstairs Crimson-and-Gold Throne Room + State Kitchen + Palace Pool!
+        { id: 'fireplace',      name: 'State Hearth',   emoji: '🔥', room: 'rp_throne', floor: 0, x: 174,  y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'warming by the palace marble hearth', effects: { energy: 22 }, duration: 6 },
+        { id: 'throne',         name: 'Golden Throne',  emoji: '👑', room: 'rp_throne', floor: 0, x: 374,  y: FLOOR_0_Y, w: 120, h: 158, capacity: 1, tappable: true, action: 'lounge', verb: 'ruling Mokka Island from the Golden Throne!', effects: { fun: 38, social: 20 }, duration: 6.5, stars: 7, seatOffset: { x: 0, y: -18 } },
+        { id: 'palladianTable', name: 'State Banquet',  emoji: '🧁', room: 'rp_throne', floor: 0, x: 786,  y: FLOOR_0_Y, w: 164, h: 116, capacity: 2, action: 'eat', verb: 'hosting afternoon tea & scones', effects: { hunger: 36, social: 24 }, duration: 6.5, stars: 5 },
+        { id: 'sofa',           name: 'Drawing Settee', emoji: '🛋️', room: 'rp_throne', floor: 0, x: 1018, y: FLOOR_0_Y, w: 160, h: 108, capacity: 2, action: 'lounge', verb: 'chatting with visiting ambassadors', effects: { energy: 18, social: 20 }, duration: 6.5, petFriendly: true },
+        { id: 'fridge',         name: 'Royal Pantry',   emoji: '🍓', room: 'rp_banq',   floor: 0, x: 1226, y: FLOOR_0_Y, w: 92,  h: 158, capacity: 1, tappable: true, stateKey: 'fridgeOpen', action: 'snack', verb: 'grabbing strawberries & cream', effects: { hunger: 32 }, duration: 5 },
+        { id: 'stove',          name: 'Banquet Stove',  emoji: '🥞', room: 'rp_banq',   floor: 0, x: 1366, y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'baking royal Victoria sponge cake', effects: { hunger: 30, fun: 20 }, duration: 6.5, stars: 4 },
+        { id: 'bakery',         name: 'Tea Pastry Case',emoji: '🍰', room: 'rp_banq',   floor: 0, x: 1522, y: FLOOR_0_Y, w: 114, h: 118, capacity: 1, tappable: true, action: 'pastry', verb: 'selecting royal macarons & scones', effects: { hunger: 30, fun: 18 }, duration: 5.5, stars: 4 },
+        { id: 'pool',           name: 'Palace Pool',    emoji: '🏊', room: 'rp_gard',   floor: 0, x: 1790, y: FLOOR_0_Y, w: 230, h: 118, capacity: 2, tappable: true, action: 'swim', verb: 'swimming in the Buckingham garden pool!', effects: { fun: 40, hygiene: 22 }, duration: 7, petFriendly: true, seatOffset: { x: 0, y: -20 }, stars: 6 },
+      ],
+      defaultProps: [
+        ['cupcake', 766, FLOOR_0_Y - 56, 0], ['latte', 810, FLOOR_0_Y - 56, 0],
+        ['crown', 374, FLOOR_0_Y - 58, 0], ['flower', 960, FLOOR_0_Y - 12, 0],
+        ['book', 936, FLOOR_1_Y - 96, 1], ['duck', 1785, FLOOR_0_Y - 26, 0],
+      ],
+    };
+  }
+
+  if (venueType === 'botanique') {
+    // JARDIN BOTANIQUE DE BRUXELLES (1829 Neoclassical Orangerie & Accurate Botanical Specimens!)
+    const LR = 1620;
+    return {
+      id: 'botanique',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '🌿  JARDIN BOTANIQUE DE BRUXELLES  🌺',
+      wingSign: '',
+      rooms: [
+        { id: 'bt_orc',  name: 'Orchid Gallery', building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f2faf2', stripe: '#e2f2e2', floorColor: '#dfb894', artStyle: 'botanique' },
+        { id: 'stairs1', name: 'Iron Stairs',    building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f4faf4', stripe: '#e4f0e4', floorColor: '#d9ae7e' },
+        { id: 'bt_herb', name: 'Herbarium Lab',  building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f2faf2', stripe: '#e2f2e2', floorColor: '#dfb894', artStyle: 'botanique' },
+        { id: 'bt_palm', name: 'Palm Dome',      building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f0faf2', stripe: '#def0e2', floorColor: '#dfb894', artStyle: 'botanique' },
+        { id: 'bt_rot',  name: 'Victoria Rotunda',building:'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#f0faf0', stripe: '#dff0df', floorColor: '#dfb894', artStyle: 'botanique' },
+        { id: 'bt_tea',  name: 'Orangerie Café', building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff3e4', stripe: '#ffe3c6', floorColor: '#d4a375', artStyle: 'cafe' },
+        { id: 'bt_out',  name: 'Brussels Parterre',building:'outdoor',floor:0,x1: LR,         x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
+      ],
+      stations: [
+        { id: 'orchidCase',   name: 'Wardian Orchids', emoji: '🌺', room: 'bt_orc',  floor: 1, x: 204,  y: FLOOR_1_Y, w: 114, h: 148, capacity: 1, tappable: true, action: 'garden', verb: 'misting Phalaenopsis & Nepenthes pitchers', effects: { fun: 28, energy: 10 }, duration: 6, stars: 5 },
+        { id: 'monsteraPalm', name: 'Kentia & Monstera',emoji:'🌿', room: 'bt_orc',  floor: 1, x: 406,  y: FLOOR_1_Y, w: 146, h: 158, capacity: 1, tappable: true, action: 'garden', verb: 'tending Howea forsteriana & Monstera deliciosa', effects: { fun: 26 }, duration: 5.5, stars: 4 },
+        { id: 'chemLab',      name: 'Botany Bench',    emoji: '🔬', room: 'bt_herb', floor: 1, x: 756,  y: FLOOR_1_Y, w: 134, h: 118, capacity: 1, tappable: true, action: 'experiment', verb: 'studying pollen under the microscope', effects: { fun: 30 }, duration: 6, stars: 5 },
+        { id: 'easel',        name: 'Botanical Plate', emoji: '🎨', room: 'bt_herb', floor: 1, x: 924,  y: FLOOR_1_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'illustrating water-lily botanical plates', effects: { fun: 32 }, duration: 6.5, stars: 6 },
+        { id: 'bookshelf',    name: 'Flora Library',   emoji: '📚', room: 'bt_herb', floor: 1, x: 1068, y: FLOOR_1_Y, w: 78,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'consulting Belgian flora encyclopaedias', effects: { fun: 22 }, duration: 6, stars: 4 },
+        { id: 'citrusTree',   name: 'Seville Orange',  emoji: '🍊', room: 'bt_palm', floor: 1, x: 1272, y: FLOOR_1_Y, w: 122, h: 162, capacity: 1, tappable: true, action: 'garden', verb: 'picking fragrant Citrus aurantium oranges', effects: { hunger: 16, fun: 24 }, duration: 5.5, stars: 5 },
+        { id: 'monsteraPalm', name: 'Tropical Palms',  emoji: '🌴', room: 'bt_palm', floor: 1, x: 1492, y: FLOOR_1_Y, w: 146, h: 158, capacity: 1, tappable: true, action: 'garden', verb: 'exploring the tropical conservatory dome', effects: { fun: 26 }, duration: 5.5, stars: 4 },
+        // Downstairs Giant Victoria Amazonica Water-Lily Rotunda + Orangerie Tea Bar + Garden Pool!
+        { id: 'citrusTree',   name: 'Orangerie Citrus',emoji: '🍊', room: 'bt_rot',  floor: 0, x: 184,  y: FLOOR_0_Y, w: 122, h: 162, capacity: 1, tappable: true, action: 'garden', verb: 'harvesting sunny Versailles oranges', effects: { hunger: 16, fun: 24 }, duration: 5.5, stars: 5 },
+        { id: 'victoriaLily', name: 'Victoria Lily Pond',emoji:'🪷',room: 'bt_rot',  floor: 0, x: 432,  y: FLOOR_0_Y, w: 224, h: 132, capacity: 2, tappable: true, action: 'explore', verb: 'marvelling at giant Victoria amazonica pads!', effects: { fun: 36, social: 14 }, duration: 6.5, stars: 6 },
+        { id: 'monsteraPalm', name: 'Fern & Monstera', emoji: '🌿', room: 'bt_rot',  floor: 0, x: 806,  y: FLOOR_0_Y, w: 146, h: 158, capacity: 1, tappable: true, action: 'garden', verb: 'admiring fenestrated Monstera leaves', effects: { fun: 26 }, duration: 5.5, stars: 4 },
+        { id: 'orchidCase',   name: 'Pitcher Terrarium',emoji:'🌺', room: 'bt_rot',  floor: 0, x: 1020, y: FLOOR_0_Y, w: 114, h: 148, capacity: 1, tappable: true, action: 'explore', verb: 'peeking at tropical Nepenthes pitcher plants', effects: { fun: 28 }, duration: 6, stars: 5 },
+        { id: 'espresso',     name: 'Botanique Tea',   emoji: '☕', room: 'bt_tea',  floor: 0, x: 1252, y: FLOOR_0_Y, w: 122, h: 120, capacity: 1, tappable: true, action: 'barista', verb: 'brewing jasmine & orange-blossom tea', effects: { energy: 22, fun: 20 }, duration: 5.5, stars: 5 },
+        { id: 'bakery',       name: 'Brussels Waffles',emoji: '🧇', room: 'bt_tea',  floor: 0, x: 1424, y: FLOOR_0_Y, w: 114, h: 118, capacity: 1, tappable: true, action: 'pastry', verb: 'picking warm Brussels waffles & fruit', effects: { hunger: 32, fun: 18 }, duration: 5.5, stars: 4 },
+        { id: 'table',        name: 'Garden Bistro',   emoji: '🫖', room: 'bt_tea',  floor: 0, x: 1554, y: FLOOR_0_Y, w: 118, h: 98,  capacity: 2, action: 'eat', verb: 'sipping tea under the glass dome', effects: { hunger: 28, social: 20 }, duration: 6 },
+        { id: 'pool',         name: 'Botanical Pool',  emoji: '🏊', room: 'bt_out',  floor: 0, x: 1790, y: FLOOR_0_Y, w: 230, h: 118, capacity: 2, tappable: true, action: 'swim', verb: 'splashing in the sunny garden pool!', effects: { fun: 40, hygiene: 22 }, duration: 7, petFriendly: true, seatOffset: { x: 0, y: -20 }, stars: 6 },
+      ],
+      defaultProps: [
+        ['flower', 432, FLOOR_0_Y - 12, 0], ['apple', 184, FLOOR_0_Y - 12, 0],
+        ['latte', 1546, FLOOR_0_Y - 52, 0], ['camera', 756, FLOOR_1_Y - 62, 1],
+        ['book', 1068, FLOOR_1_Y - 96, 1], ['duck', 1785, FLOOR_0_Y - 26, 0],
+      ],
+    };
+  }
+
+  if (venueType === 'church') {
+    // EUROPEAN VILLAGE PARISH CHURCH (Rose Stained-Glass Nave, Pipe Organ, Choir Altar, Bell Tower!)
+    const LR = 1620;
+    return {
+      id: 'church',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '⛪  ST. MOKKA VILLAGE CHURCH  🔔',
+      wingSign: '',
+      rooms: [
+        { id: 'ch_choir', name: 'Choir Loft',     building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#faf4e8', stripe: '#f0e6d2', floorColor: '#d9c6a8', artStyle: 'church' },
+        { id: 'stairs1',  name: 'Belfry Steps',   building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f8f2e4', stripe: '#ece2ce', floorColor: '#d4c0a0' },
+        { id: 'ch_bell',  name: 'Organ Gallery',  building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#faf4e8', stripe: '#f0e6d2', floorColor: '#d9c6a8', artStyle: 'church' },
+        { id: 'ch_vest',  name: 'Vestry Study',   building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f6efe2', stripe: '#eae0cd', floorColor: '#d6a97c', artStyle: 'library' },
+        { id: 'ch_nave',  name: 'Sunlit Nave',    building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#faf4e8', stripe: '#efe4cf', floorColor: '#d8c5a8', artStyle: 'church' },
+        { id: 'ch_hall',  name: 'Parish Tea Hall',building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff3e2', stripe: '#ffe5c4', floorColor: '#d4a375', artStyle: 'cafe' },
+        { id: 'ch_yard',  name: 'Flower Yard',    building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
+      ],
+      stations: [
+        { id: 'stageMic',  name: 'Choir Stand',    emoji: '🎵', room: 'ch_choir', floor: 1, x: 250,  y: FLOOR_1_Y, w: 120, h: 118, capacity: 2, tappable: true, action: 'dance', verb: 'singing joyful choir harmonies', effects: { fun: 30, social: 20 }, duration: 6.5, stars: 5 },
+        { id: 'bookshelf', name: 'Hymn Library',   emoji: '📚', room: 'ch_choir', floor: 1, x: 432,  y: FLOOR_1_Y, w: 78,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'reading illuminated manuscripts', effects: { fun: 20, energy: 8 }, duration: 6, stars: 3 },
+        { id: 'organ',     name: 'Cathedral Organ',emoji: '🎹', room: 'ch_bell',  floor: 1, x: 804,  y: FLOOR_1_Y, w: 124, h: 158, capacity: 1, tappable: true, action: 'music', verb: 'playing soaring Bach organ fugues', effects: { fun: 36, social: 14 }, duration: 6.5, stars: 6 },
+        { id: 'schoolBell',name: 'Steeple Bell',   emoji: '🔔', room: 'ch_bell',  floor: 1, x: 1020, y: FLOOR_1_Y, w: 72,  h: 112, capacity: 0, tappable: true },
+        { id: 'wardrobe',  name: 'Choir Robes',    emoji: '👗', room: 'ch_vest',  floor: 1, x: 1256, y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on ceremonial flower crowns', effects: { fun: 20 }, duration: 5.5, stars: 3 },
+        { id: 'easel',     name: 'Glass Sketch',   emoji: '🎨', room: 'ch_vest',  floor: 1, x: 1480, y: FLOOR_1_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'designing rainbow stained-glass patterns', effects: { fun: 28 }, duration: 6.5, stars: 5 },
+        // Downstairs Sunlit Stained-Glass Nave + Parish Tea Hall!
+        { id: 'altarPews', name: 'Altar & Pews',   emoji: '⛪', room: 'ch_nave',  floor: 0, x: 300,  y: FLOOR_0_Y, w: 186, h: 134, capacity: 2, tappable: true, action: 'lounge', verb: 'listening to peaceful music under the rose window', effects: { energy: 26, social: 18, fun: 16 }, duration: 7, stars: 5 },
+        { id: 'harpsichord',name:'Choir Clavier',  emoji: '🎼', room: 'ch_nave',  floor: 0, x: 820,  y: FLOOR_0_Y, w: 128, h: 138, capacity: 1, tappable: true, action: 'music', verb: 'playing gentle sunlit melodies', effects: { fun: 32, social: 14 }, duration: 6.5, stars: 5 },
+        { id: 'bakery',    name: 'Bake Sale',      emoji: '🧁', room: 'ch_hall',  floor: 0, x: 1296, y: FLOOR_0_Y, w: 114, h: 118, capacity: 1, tappable: true, action: 'pastry', verb: 'picking village bake-sale scones & cakes', effects: { hunger: 32, fun: 18 }, duration: 5.5, stars: 4 },
+        { id: 'table',     name: 'Parish Tea',     emoji: '🫖', room: 'ch_hall',  floor: 0, x: 1502, y: FLOOR_0_Y, w: 124, h: 100, capacity: 2, action: 'eat', verb: 'sharing village tea & homemade jam', effects: { hunger: 30, social: 22 }, duration: 6 },
+        { id: 'flowers',   name: 'Rose Garden',    emoji: '🌷', room: 'ch_yard',  floor: 0, x: 1790, y: FLOOR_0_Y, w: 118, h: 76,  capacity: 1, tappable: true, action: 'garden', verb: 'arranging fresh churchyard flowers', effects: { fun: 22 }, duration: 5.5, stars: 4 },
+      ],
+      defaultProps: [
+        ['flower', 260, FLOOR_0_Y - 12, 0], ['cupcake', 1490, FLOOR_0_Y - 52, 0],
+        ['latte', 1530, FLOOR_0_Y - 52, 0], ['book', 432, FLOOR_1_Y - 96, 1],
+      ],
+    };
+  }
+
+  if (venueType === 'panopticon') {
+    // JEREMY BENTHAM'S PANOPTICON PRISON (Comical Paddington-style Circular Inspection Watchtower & Escape Cells!)
+    const LR = 1620;
+    return {
+      id: 'panopticon',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '🔭  BENTHAM’S PANOPTICON  🗝️',
+      wingSign: '',
+      rooms: [
+        { id: 'pn_c1',   name: 'Cell Block A',   building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f5eadb', stripe: '#eadbc5', floorColor: '#cfc5b8', artStyle: 'panopticon' },
+        { id: 'stairs1', name: 'Iron Stairs',    building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f0e4d4', stripe: '#e5d6c2', floorColor: '#c9bfb2' },
+        { id: 'pn_c2',   name: 'Cell Block B',   building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f5eadb', stripe: '#eadbc5', floorColor: '#cfc5b8', artStyle: 'panopticon' },
+        { id: 'pn_lib',  name: 'Escape Library', building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f2e8d8', stripe: '#e6d8c3', floorColor: '#c9bfb2', artStyle: 'panopticon' },
+        { id: 'pn_rot',  name: 'Central Rotunda',building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#f5eadb', stripe: '#e8d8c0', floorColor: '#cfc5b8', artStyle: 'panopticon' },
+        { id: 'pn_mess', name: 'Marmalade Mess', building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff2e0', stripe: '#f5e1c6', floorColor: '#d9cbb8', artStyle: 'kitchen' },
+        { id: 'pn_yard', name: 'Exercise Yard',  building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
+      ],
+      stations: [
+        { id: 'bed',        name: 'Cosy Bunk A',     emoji: '🛏️', room: 'pn_c1',   floor: 1, x: 224,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'plotting a silly marmalade breakout', effects: { energy: 30 }, duration: 7.5, seatOffset: { x: 0, y: -22 } },
+        { id: 'toilet',     name: 'Cell Loo',        emoji: '🚽', room: 'pn_c1',   floor: 1, x: 432,  y: FLOOR_1_Y, w: 62,  h: 86,  capacity: 1, tappable: true, action: 'loo', verb: 'using the shiny tin loo', effects: { hygiene: 14 }, duration: 3.5 },
+        { id: 'bed',        name: 'Cosy Bunk B',     emoji: '🛏️', room: 'pn_c2',   floor: 1, x: 774,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'napping under striped blankets', effects: { energy: 30 }, duration: 7.5, seatOffset: { x: 0, y: -22 } },
+        { id: 'tv',         name: 'Rec-Room TV',     emoji: '📺', room: 'pn_c2',   floor: 1, x: 998,  y: FLOOR_1_Y, w: 108, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching comedy heist cartoons', effects: { fun: 30 }, duration: 6 },
+        { id: 'secretDoor', name: 'Secret Escape!',  emoji: '🗝️', room: 'pn_lib',  floor: 1, x: 1272, y: FLOOR_1_Y, w: 112, h: 152, capacity: 1, tappable: true, action: 'secret', verb: 'finding the secret escape tunnel!', effects: { fun: 38 }, duration: 6, stars: 7 },
+        { id: 'computer',   name: 'Warden Console',  emoji: '🖥️', room: 'pn_lib',  floor: 1, x: 1480, y: FLOOR_1_Y, w: 112, h: 118, capacity: 1, tappable: true, stateKey: 'pcOn', action: 'gaming', verb: 'checking silly CCTV cameras', effects: { fun: 32 }, duration: 6, stars: 5 },
+        // Downstairs Jeremy Bentham Central Watchtower Rotunda + Marmalade Mess Hall + Basketball Yard!
+        { id: 'watchtower', name: 'Bentham Tower',   emoji: '🔭', room: 'pn_rot',  floor: 0, x: 356,  y: FLOOR_0_Y, w: 142, h: 196, capacity: 1, tappable: true, action: 'explore', verb: 'peeking through Bentham’s brass spyglass!', effects: { fun: 36, social: 14 }, duration: 6.5, stars: 7 },
+        { id: 'sofa',       name: 'Visiting Lounge', emoji: '🛋️', room: 'pn_rot',  floor: 0, x: 794,  y: FLOOR_0_Y, w: 164, h: 108, capacity: 2, action: 'lounge', verb: 'chatting in the rotunda visiting lounge', effects: { social: 24, energy: 16 }, duration: 6.5, petFriendly: true },
+        { id: 'piano',      name: 'Talent Piano',    emoji: '🎹', room: 'pn_rot',  floor: 0, x: 1018, y: FLOOR_0_Y, w: 124, h: 124, capacity: 1, tappable: true, action: 'music', verb: 'rehearsing the prison talent show', effects: { fun: 34, social: 16 }, duration: 6.5, stars: 5 },
+        { id: 'stove',      name: 'Marmalade Stove', emoji: '🍊', room: 'pn_mess', floor: 0, x: 1272, y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'cooking Paddington marmalade sandwiches!', effects: { hunger: 36, fun: 22 }, duration: 6.5, stars: 5 },
+        { id: 'table',      name: 'Mess Table',      emoji: '🥪', room: 'pn_mess', floor: 0, x: 1492, y: FLOOR_0_Y, w: 126, h: 100, capacity: 2, action: 'eat', verb: 'feasting on warm toast & marmalade', effects: { hunger: 34, social: 18 }, duration: 6 },
+        { id: 'hoop',       name: 'Yard Hoops',      emoji: '🏀', room: 'pn_yard', floor: 0, x: 1790, y: FLOOR_0_Y, w: 108, h: 164, capacity: 1, tappable: true, action: 'sports', verb: 'shooting hoops in the sunny yard', effects: { fun: 34, energy: -6 }, duration: 6, stars: 5 },
+      ],
+      defaultProps: [
+        ['goldKey', 356, FLOOR_0_Y - 12, 0], ['toast', 1480, FLOOR_0_Y - 52, 0],
+        ['cupcake', 1518, FLOOR_0_Y - 52, 0], ['ball', 1764, FLOOR_0_Y - 12, 0],
+        ['book', 1272, FLOOR_1_Y - 12, 1],
+      ],
+    };
+  }
+
+  if (venueType === 'dracula') {
+    // DRACULA'S HILLTOP GOTHIC CASTLE (3-Storey Fortress + Underground Skeleton Crypt + Phasing Ghosts + Cauldron!)
+    const baseH = getVenueConfig('haunted');
+    const dracRooms = baseH.rooms.map(r => {
+      if (r.id === 'r_dn_l') return { ...r, name: 'Dracula Hall', artStyle: 'dracula' };
+      if (r.id === 'r_dn_r') return { ...r, name: 'Vampire Organ', artStyle: 'dracula' };
+      return r;
+    });
+    return {
+      ...baseH,
+      id: 'dracula',
+      signText: '🧛  CASTLE DRACULA  🦇',
+      wingSign: '🔮  MOON TOWER  🕯️',
+      rooms: dracRooms,
     };
   }
 
@@ -330,8 +786,8 @@ export function getVenueConfig(venueType = 'villa') {
       stations: [
         { id: 'ticketBooth',  name: 'Ticket Office',   emoji: '🎟️', room: 'pk_entry',  floor: 0, x: 184,  y: FLOOR_0_Y, w: 140, h: 158, capacity: 1, tappable: true, action: 'help', verb: 'grabbing golden ride passes', effects: { fun: 22, social: 12 }, duration: 4.5, stars: 4 },
         { id: 'icecreamStand',name: 'Gelato Stand',    emoji: '🍦', room: 'pk_entry',  floor: 0, x: 404,  y: FLOOR_0_Y, w: 154, h: 164, capacity: 2, tappable: true, action: 'snack', verb: 'scooping rainbow gelato cones', effects: { hunger: 32, fun: 24 }, duration: 5.5, stars: 4 },
-        { id: 'ferris',       name: 'Giant Ferris',    emoji: '🎡', room: 'pk_midway', floor: 0, x: 676,  y: FLOOR_0_Y, w: 220, h: 290, capacity: 2, tappable: true, action: 'ferris', verb: 'soaring high on the Giant Ferris Wheel', effects: { fun: 42, social: 16 }, duration: 7.5, stars: 8 },
-        { id: 'carousel',     name: 'Pony Carousel',   emoji: '🎠', room: 'pk_midway', floor: 0, x: 966,  y: FLOOR_0_Y, w: 210, h: 190, capacity: 2, tappable: true, action: 'ride', verb: 'riding the pastel unicorn carousel', effects: { fun: 38, social: 14 }, duration: 7, stars: 6 },
+        { id: 'ferris',       name: 'Vienna Riesenrad',emoji: '🎡', room: 'pk_midway', floor: 0, x: 676,  y: FLOOR_0_Y, w: 300, h: 376, capacity: 2, tappable: true, action: 'ferris', verb: 'admiring the view from the Vienna Riesenrad!', effects: { fun: 44, social: 18 }, duration: 7.5, stars: 8 },
+        { id: 'carousel',     name: 'Grand Carousel',  emoji: '🎠', room: 'pk_midway', floor: 0, x: 966,  y: FLOOR_0_Y, w: 230, h: 248, capacity: 2, tappable: true, action: 'ride', verb: 'riding the grand pastel unicorn carousel', effects: { fun: 40, social: 14 }, duration: 7, stars: 6 },
         { id: 'coaster',      name: 'Loop Coaster',    emoji: '🎢', room: 'pk_midway', floor: 0, x: 1120, y: FLOOR_0_Y, w: 140, h: 150, capacity: 2, tappable: true, action: 'coaster', verb: 'WHOA!! Looping on the Rainbow Rollercoaster!', effects: { fun: 48, energy: -6 }, duration: 8, stars: 10 },
         { id: 'claw',         name: 'Claw Machine',    emoji: '🧸', room: 'pk_arcade', floor: 0, x: 1266, y: FLOOR_0_Y, w: 114, h: 158, capacity: 1, tappable: true, action: 'claw', verb: 'winning plushies on the claw machine', effects: { fun: 36 }, duration: 6, stars: 6 },
         { id: 'arcadeCab',    name: 'Pixel Arcade',    emoji: '🕹️', room: 'pk_arcade', floor: 0, x: 1396, y: FLOOR_0_Y, w: 110, h: 148, capacity: 2, tappable: true, action: 'arcade', verb: 'beating the arcade high score', effects: { fun: 34, social: 14 }, duration: 6, stars: 5 },
@@ -442,6 +898,116 @@ export function getVenueCameraViews(venueCfg) {
       pick(byId('cafe'),    '☕'),
     ];
   }
+  if (venueCfg.id === 'littleshop') {
+    return [
+      { id: 'town', label: 'Shop', emoji: '🪴', fullWorld: true },
+      pick(byId('ls_green'), '🌿'),
+      pick(byId('ls_lab'),   '🧪'),
+      pick(byId('ls_back'),  '🛏️'),
+      pick(byId('ls_shop'),  '🌺'),
+      pick(byId('ls_cafe'),  '🥞'),
+      pick(byId('ls_yard'),  '🏖️'),
+    ];
+  }
+  if (venueCfg.id === 'skichalet') {
+    return [
+      { id: 'town', label: 'St. Anton', emoji: '🏔️', fullWorld: true },
+      pick(byId('sk_bed'),   '🛏️'),
+      pick(byId('sk_view'),  '📺'),
+      pick(byId('sk_spa'),   '🫧'),
+      pick(byId('sk_stube'), '🔥'),
+      pick(byId('sk_bar'),   '☕'),
+      pick(byId('sk_slope'), '⛷️'),
+    ];
+  }
+  if (venueCfg.id === 'trinity') {
+    return [
+      { id: 'town', label: 'Trinity', emoji: '🎓', fullWorld: true },
+      pick(byId('tr_newt'), '🔭'),
+      pick(byId('tr_wren'), '📜'),
+      pick(byId('tr_lab'),  '🧪'),
+      pick(byId('tr_hall'), '📐'),
+      pick(byId('tr_tea'),  '🫖'),
+      pick(byId('tr_cam'),  '🚣'),
+    ];
+  }
+  if (venueCfg.id === 'louvre') {
+    return [
+      { id: 'town', label: 'Louvre', emoji: '🏛️', fullWorld: true },
+      pick(byId('lv_scul'), '🎨'),
+      pick(byId('lv_apol'), '👑'),
+      pick(byId('lv_art'),  '🖌️'),
+      pick(byId('lv_gal'),  '🖼️'),
+      pick(byId('lv_cafe'), '🥐'),
+      pick(byId('lv_gard'), '⛵'),
+    ];
+  }
+  if (venueCfg.id === 'trianon') {
+    return [
+      { id: 'town', label: 'Trianon', emoji: '🌸', fullWorld: true },
+      pick(byId('pt_bed'),  '🛏️'),
+      pick(byId('pt_mus'),  '🎼'),
+      pick(byId('pt_bath'), '🫧'),
+      pick(byId('pt_sal'),  '🧁'),
+      pick(byId('pt_tea'),  '🥐'),
+      pick(byId('pt_gard'), '🏖️'),
+    ];
+  }
+  if (venueCfg.id === 'sweetshop') {
+    return [
+      { id: 'town', label: 'Sweets', emoji: '🍭', fullWorld: true },
+      pick(byId('sw_kitch'), '🍯'),
+      pick(byId('sw_choc'),  '🍫'),
+      pick(byId('sw_parl'),  '📺'),
+      pick(byId('sw_shop'),  '🍬'),
+      pick(byId('sw_ice'),   '🍦'),
+      pick(byId('sw_yard'),  '🏖️'),
+    ];
+  }
+  if (venueCfg.id === 'palace') {
+    return [
+      { id: 'town', label: 'Palace', emoji: '👑', fullWorld: true },
+      pick(byId('rp_bed'),    '🛏️'),
+      pick(byId('rp_music'),  '🎼'),
+      pick(byId('rp_bath'),   '🫧'),
+      pick(byId('rp_throne'), '👑'),
+      pick(byId('rp_banq'),   '🍰'),
+      pick(byId('rp_gard'),   '🏊'),
+    ];
+  }
+  if (venueCfg.id === 'botanique') {
+    return [
+      { id: 'town', label: 'Botanique', emoji: '🌿', fullWorld: true },
+      pick(byId('bt_orc'),  '🌺'),
+      pick(byId('bt_herb'), '🔬'),
+      pick(byId('bt_palm'), '🍊'),
+      pick(byId('bt_rot'),  '🪷'),
+      pick(byId('bt_tea'),  '🧇'),
+      pick(byId('bt_out'),  '🏊'),
+    ];
+  }
+  if (venueCfg.id === 'church') {
+    return [
+      { id: 'town', label: 'Church', emoji: '⛪', fullWorld: true },
+      pick(byId('ch_choir'), '🎵'),
+      pick(byId('ch_bell'),  '🔔'),
+      pick(byId('ch_vest'),  '🎨'),
+      pick(byId('ch_nave'),  '⛪'),
+      pick(byId('ch_hall'),  '🧁'),
+      pick(byId('ch_yard'),  '🌷'),
+    ];
+  }
+  if (venueCfg.id === 'panopticon') {
+    return [
+      { id: 'town', label: 'Panopticon', emoji: '🔭', fullWorld: true },
+      pick(byId('pn_c1'),   '🛏️'),
+      pick(byId('pn_c2'),   '📺'),
+      pick(byId('pn_lib'),  '🗝️'),
+      pick(byId('pn_rot'),  '🔭'),
+      pick(byId('pn_mess'), '🍊'),
+      pick(byId('pn_yard'), '🏀'),
+    ];
+  }
   if (venueCfg.id === 'palladian') {
     return [
       { id: 'town', label: 'Villa', emoji: '🏛️', fullWorld: true },
@@ -499,6 +1065,7 @@ export function getVenueCameraViews(venueCfg) {
     school:   ['📐', '🧪', '🍱', '🎹', '🏀', '📚'],
     hospital: ['🩻', '🛏️', '📋', '🍼', '🚑', '🧃'],
     haunted:  ['🧙', '🧪', '🗝️', '🎹', '🎃', '🔮'],
+    dracula:  ['🧛', '🧪', '🦇', '🎹', '🎃', '🔮'],
   }[venueCfg.id] || ['🏠', '✨', '🍽️', '🛋️', '🌿', '☕'];
 
   const views = [
