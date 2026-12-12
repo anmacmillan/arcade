@@ -269,6 +269,7 @@ export const ROOF_THEME_BY_ID = Object.fromEntries(ROOF_THEMES.map(r => [r.id, r
 
 export const PROP_CATALOG = [
   // --- Furniture & Switchable Room Decor (Toca Home Designer Library!) ---
+  { kind: 'pool',       cat: 'decor', name: 'Swim Pool',    emoji: '🏊', customArt: true,  toggleable: true,  effects: { fun: 34, hygiene: 18 }, color: '#64d8f0' },
   { kind: 'xmasTree',   cat: 'decor', name: 'Holiday Tree', emoji: '🎄', customArt: true,  toggleable: true,  effects: { fun: 24, social: 14 }, color: '#ffd166' },
   { kind: 'fireplace',  cat: 'decor', name: 'Cosy Hearth',  emoji: '🔥', customArt: true,  toggleable: true,  effects: { energy: 18, fun: 14 }, color: '#ff9a5b' },
   { kind: 'presents',   cat: 'decor', name: 'Gift Pile',    emoji: '🎁', customArt: true,  toggleable: true,  effects: { fun: 26, social: 12 }, color: '#ff7eb6' },

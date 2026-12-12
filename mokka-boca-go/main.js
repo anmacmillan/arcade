@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=11';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=11';
+} from './world.js?v=12';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=12';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -13,20 +13,20 @@ import {
   stepSimulation, commandToStation, commandChat, clearCurrentAction, freezeAllCharacters,
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=11';
+} from './sim.js?v=12';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=11';
-import { loadRoomAssets } from './assets.js?v=11';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=11';
+} from './renderer.js?v=12';
+import { loadRoomAssets } from './assets.js?v=12';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=12';
 import {
   CLIENT_ID, PLAYER_PRESETS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=11';
-import { sound } from './audio.js?v=11';
+} from './cloud.js?v=12';
+import { sound } from './audio.js?v=12';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -168,7 +168,9 @@ let pendingBuildStyle = 'villa';
 function formatSlugTitle(slug) {
   const map = {
     'margot-house': "Margot's House",
-    'manon-house': "Manon's Villa",
+    'manon-house': "Manon's Palladio",
+    'hundertwasser-house': 'Hundertwasser',
+    'bauhaus-villa': 'Bauhaus Villa',
     'mokka-academy': 'Mokka Academy',
     'sunny-hospital': 'Sunny Hospital',
     'mokka-park': 'Theme Park',

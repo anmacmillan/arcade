@@ -10,15 +10,18 @@ import {
   FLOOR_1_TOP, FLOOR_1_Y, FLOOR_0_TOP, FLOOR_0_Y, FLOOR_B_TOP, FLOOR_B_Y,
   VILLA_LEFT, VILLA_RIGHT, GARDEN_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   STATIONS as VILLA_STATIONS, ROOMS as VILLA_ROOMS
-} from './world.js?v=11';
+} from './world.js?v=12';
 
 export const VENUE_TYPES = [
-  { id: 'villa',    name: 'Family Villa',    emoji: '🏡', defaultRoof: 'coral',    desc: 'Bedroom, Bath, Kitchen, Living & Café' },
-  { id: 'loft',     name: 'Holiday Loft',    emoji: '🎄', defaultRoof: 'lavender', desc: 'Open Great Room, Fireplace, Tree & Glass Spa' },
-  { id: 'school',   name: 'Mokka Academy',   emoji: '🏫', defaultRoof: 'gold',     desc: 'Classroom, Science Lab, Music & Playground' },
-  { id: 'hospital', name: 'Sunny Hospital',  emoji: '🏥', defaultRoof: 'sky',      desc: 'X-Ray Clinic, Ward, Nursery & Ambulance' },
-  { id: 'park',     name: 'Theme Park',      emoji: '🎢', defaultRoof: 'berry',    desc: 'Outdoor Rollercoaster, Ferris Wheel, Carousel & Stands' },
-  { id: 'haunted',  name: 'Haunted Mansion', emoji: '👻', defaultRoof: 'lavender', desc: '3-Storey Crypt, Skeletons, Ghosts & Magic Cauldron' },
+  { id: 'villa',         name: 'Family Villa',      emoji: '🏡', defaultRoof: 'coral',    desc: 'Storybook Villa, Garden & Mokka Café' },
+  { id: 'palladian',     name: 'Palladian Villa',   emoji: '🏛️', defaultRoof: 'coral',    desc: 'Venetian Villa Rotonda, Frescoed Salon & Pool' },
+  { id: 'hundertwasser', name: 'Hundertwasser',     emoji: '🌈', defaultRoof: 'gold',     desc: 'Vienna Mosaic House, Onion Domes, Tree-Tenants & Pool' },
+  { id: 'bauhaus',       name: 'Bauhaus Villa',     emoji: '🟦', defaultRoof: 'sky',      desc: 'Le Corbusier Villa Savoye, Ribbon Windows & Pool' },
+  { id: 'loft',          name: 'Holiday Loft',      emoji: '🎄', defaultRoof: 'lavender', desc: 'Open Great Room, Fireplace, Tree & Glass Spa' },
+  { id: 'school',        name: 'Mokka Academy',     emoji: '🏫', defaultRoof: 'gold',     desc: 'Classroom, Science Lab, Music & Playground' },
+  { id: 'hospital',      name: 'Sunny Hospital',    emoji: '🏥', defaultRoof: 'sky',      desc: 'X-Ray Clinic, Ward, Nursery & Ambulance' },
+  { id: 'park',          name: 'Theme Park',        emoji: '🎢', defaultRoof: 'berry',    desc: 'Outdoor Rollercoaster, Ferris Wheel, Carousel & Stands' },
+  { id: 'haunted',       name: 'Haunted Mansion',   emoji: '👻', defaultRoof: 'lavender', desc: '3-Storey Crypt, Skeletons, Ghosts & Magic Cauldron' },
 ];
 
 export const VENUE_META_BY_ID = Object.fromEntries(VENUE_TYPES.map(v => [v.id, v]));
@@ -111,6 +114,146 @@ export function getVenueConfig(venueType = 'villa') {
         ['strawberry', 1520, FLOOR_0_Y - 62, 0], ['latte', 1710, FLOOR_0_Y - 48, 0],
         ['teddy', 760, FLOOR_0_Y - 46, 0], ['flower', 850, FLOOR_1_Y - 38, 1],
         ['medicine', 330, FLOOR_0_Y - 60, 0],
+      ],
+    };
+  }
+
+  if (venueType === 'palladian') {
+    // ANDREA PALLADIO'S VILLA ROTONDA (Venetian Renaissance Salon, Harpsichord, Marble Banquet, Cypress Pool!)
+    const LR = 1620;
+    return {
+      id: 'palladian',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '🏛️  VILLA ROTONDA PALLADIANA  🇮🇹',
+      wingSign: '',
+      rooms: [
+        { id: 'p_bed',   name: 'Venetian Suite', building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff4ea', stripe: '#f7e5d4', floorColor: '#e5c4a1', artStyle: 'palladian' },
+        { id: 'stairs1', name: 'Loggia',         building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff8ee', stripe: '#f2e4cf', floorColor: '#e0c09e' },
+        { id: 'p_lib',   name: 'Music Rotonda',  building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff3e6', stripe: '#f5e1cc', floorColor: '#e6c5a3', artStyle: 'palladian' },
+        { id: 'p_spa',   name: 'Marble Baths',   building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#edf7f5', stripe: '#d9eeea', floorColor: '#d4e6e2', artStyle: 'bath' },
+        { id: 'p_salon', name: 'Grand Salon',    building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff2e4', stripe: '#f5dec8', floorColor: '#e6c3a1', artStyle: 'palladian' },
+        { id: 'p_kitch', name: 'Tuscan Kitchen', building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff6e0', stripe: '#fae8c3', floorColor: '#ebd4b0', artStyle: 'kitchen' },
+        { id: 'p_pool',  name: 'Cypress Pool',   building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
+      ],
+      stations: [
+        { id: 'lamp',           name: 'Gilded Lamp',      emoji: '💡', room: 'p_bed',   floor: 1, x: 114,  y: FLOOR_1_Y, w: 46,  h: 112, capacity: 0, tappable: true, stateKey: 'lampOn' },
+        { id: 'bed',            name: 'Silk Canopy Bed',  emoji: '🛏️', room: 'p_bed',   floor: 1, x: 236,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'napping in the Venetian suite', effects: { energy: 32 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'wardrobe',       name: 'Ballroom Closet',  emoji: '👗', room: 'p_bed',   floor: 1, x: 424,  y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on Renaissance masquerade looks', effects: { fun: 20 }, duration: 5.5, stars: 3 },
+        { id: 'harpsichord',    name: 'Harpsichord',      emoji: '🎼', room: 'p_lib',   floor: 1, x: 760,  y: FLOOR_1_Y, w: 128, h: 138, capacity: 1, tappable: true, action: 'music', verb: 'playing Vivaldi on the painted harpsichord', effects: { fun: 34, social: 14 }, duration: 6.5, stars: 6 },
+        { id: 'bookshelf',      name: 'Palladio Library', emoji: '📚', room: 'p_lib',   floor: 1, x: 936,  y: FLOOR_1_Y, w: 80,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'sketching classical villa plans', effects: { fun: 22 }, duration: 6, stars: 4 },
+        { id: 'easel',          name: 'Fresco Easel',     emoji: '🎨', room: 'p_lib',   floor: 1, x: 1068, y: FLOOR_1_Y, w: 78,  h: 138, capacity: 1, tappable: true, action: 'paint', verb: 'painting Italian landscape frescoes', effects: { fun: 28 }, duration: 6.5, stars: 5 },
+        { id: 'sink',           name: 'Marble Vanity',    emoji: '🪥', room: 'p_spa',   floor: 1, x: 1236, y: FLOOR_1_Y, w: 78,  h: 132, capacity: 1, tappable: true, action: 'wash', verb: 'freshening up at the marble basin', effects: { hygiene: 24 }, duration: 4.5 },
+        { id: 'toilet',         name: 'Villa Loo',        emoji: '🚽', room: 'p_spa',   floor: 1, x: 1344, y: FLOOR_1_Y, w: 62,  h: 86,  capacity: 1, tappable: true, action: 'loo', verb: 'using the villa restroom', effects: { hygiene: 12 }, duration: 3.5 },
+        { id: 'bath',           name: 'Roman Bath',       emoji: '🫧', room: 'p_spa',   floor: 1, x: 1502, y: FLOOR_1_Y, w: 146, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'relaxing in the warm marble bath', effects: { hygiene: 40, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        // Downstairs Grand Salon + Tuscan Kitchen + Cypress Swimming Pool!
+        { id: 'fireplace',      name: 'Villa Hearth',     emoji: '🔥', room: 'p_salon', floor: 0, x: 178,  y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'warming by the grand stone hearth', effects: { energy: 22, fun: 18 }, duration: 6.5, stars: 4 },
+        { id: 'palladianTable', name: 'Marble Banquet',   emoji: '🍇', room: 'p_salon', floor: 0, x: 404,  y: FLOOR_0_Y, w: 164, h: 116, capacity: 2, action: 'eat', verb: 'feasting on Venetian grapes & gelato', effects: { hunger: 36, social: 22 }, duration: 6.5, stars: 4 },
+        { id: 'sofa',           name: 'Salon Settee',     emoji: '🛋️', room: 'p_salon', floor: 0, x: 758,  y: FLOOR_0_Y, w: 166, h: 108, capacity: 2, action: 'lounge', verb: 'lounging in the frescoed grand salon', effects: { energy: 18, social: 18 }, duration: 7, petFriendly: true },
+        { id: 'tv',             name: 'Cinema Cabinet',   emoji: '📺', room: 'p_salon', floor: 0, x: 966,  y: FLOOR_0_Y, w: 108, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching Italian cartoons', effects: { fun: 28, social: 10 }, duration: 6.5 },
+        { id: 'fridge',         name: 'Gelato Fridge',    emoji: '🍦', room: 'p_kitch', floor: 0, x: 1226, y: FLOOR_0_Y, w: 92,  h: 158, capacity: 1, tappable: true, stateKey: 'fridgeOpen', action: 'snack', verb: 'grabbing fresh berries & gelato', effects: { hunger: 32 }, duration: 5 },
+        { id: 'stove',          name: 'Pasta Stove',      emoji: '🍕', room: 'p_kitch', floor: 0, x: 1366, y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'baking wood-fired pizza & pastries', effects: { hunger: 30, fun: 20 }, duration: 6.5, stars: 4 },
+        { id: 'espresso',       name: 'Espresso Bar',     emoji: '☕', room: 'p_kitch', floor: 0, x: 1522, y: FLOOR_0_Y, w: 120, h: 120, capacity: 1, tappable: true, action: 'barista', verb: 'pulling silky Veneto cappuccinos', effects: { energy: 24, fun: 18 }, duration: 5.5, stars: 5 },
+        { id: 'pool',           name: 'Cypress Swim Pool',emoji: '🏊', room: 'p_pool',  floor: 0, x: 1790, y: FLOOR_0_Y, w: 230, h: 118, capacity: 2, tappable: true, action: 'swim', verb: 'splashing in the sunlit Italian pool!', effects: { fun: 40, hygiene: 22, energy: 8 }, duration: 7, petFriendly: true, seatOffset: { x: 0, y: -20 }, stars: 6 },
+      ],
+      defaultProps: [
+        ['pizza', 384, FLOOR_0_Y - 56, 0], ['icecream', 428, FLOOR_0_Y - 56, 0],
+        ['latte', 1520, FLOOR_0_Y - 62, 0], ['flower', 748, FLOOR_0_Y - 12, 0],
+        ['book', 936, FLOOR_1_Y - 96, 1], ['camera', 210, FLOOR_1_Y - 42, 1],
+        ['duck', 1785, FLOOR_0_Y - 26, 0],
+      ],
+    };
+  }
+
+  if (venueType === 'hundertwasser') {
+    // VIENNA HUNDERTWASSER HOUSE (Undulating Mosaic Interior, Golden Onion Domes, Tree-Tenants, Mosaic Tub & Pool!)
+    const LR = 1620;
+    return {
+      id: 'hundertwasser',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '🌈  HUNDERTWASSER HOUSE VIENNA  🌳',
+      wingSign: '',
+      rooms: [
+        { id: 'hw_bed',  name: 'Tree-Tenant Room', building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff4e0', stripe: '#f7e5c6', floorColor: '#d9ab7e', artStyle: 'hundertwasser' },
+        { id: 'stairs1', name: 'Spiral Landing',   building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff8ea', stripe: '#f2e0c4', floorColor: '#d9ae7e' },
+        { id: 'hw_art',  name: 'Mosaic Atelier',   building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff2dc', stripe: '#f5dec0', floorColor: '#d9ab7e', artStyle: 'hundertwasser' },
+        { id: 'hw_bath', name: 'Mosaic Bath',      building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#eef7fa', stripe: '#d6ecf5', floorColor: '#d6b08a', artStyle: 'hundertwasser' },
+        { id: 'hw_hall', name: 'Rainbow Salon',    building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff3df', stripe: '#f5dfc0', floorColor: '#d6a472', artStyle: 'hundertwasser' },
+        { id: 'hw_cafe', name: 'Vienna Café',      building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff2e2', stripe: '#ffe3c4', floorColor: '#d4a375', artStyle: 'cafe' },
+        { id: 'hw_pool', name: 'Garden Pool',      building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
+      ],
+      stations: [
+        { id: 'lamp',       name: 'Spiral Lamp',     emoji: '💡', room: 'hw_bed',  floor: 1, x: 114,  y: FLOOR_1_Y, w: 46,  h: 112, capacity: 0, tappable: true, stateKey: 'lampOn' },
+        { id: 'bed',        name: 'Patchwork Bed',   emoji: '🛏️', room: 'hw_bed',  floor: 1, x: 236,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'dreaming of golden onion domes', effects: { energy: 32 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'wardrobe',   name: 'Rainbow Closet',  emoji: '👗', room: 'hw_bed',  floor: 1, x: 424,  y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'mixing bold Viennese colours', effects: { fun: 22 }, duration: 5.5, stars: 3 },
+        { id: 'easel',      name: 'Spiral Canvas',   emoji: '🎨', room: 'hw_art',  floor: 1, x: 744,  y: FLOOR_1_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'painting joyful Hundertwasser spirals', effects: { fun: 34 }, duration: 6.5, stars: 6 },
+        { id: 'computer',   name: 'Design Desk',     emoji: '🖥️', room: 'hw_art',  floor: 1, x: 924,  y: FLOOR_1_Y, w: 112, h: 118, capacity: 1, tappable: true, stateKey: 'pcOn', action: 'gaming', verb: 'designing crazy eco-towers on the PC', effects: { fun: 34 }, duration: 6.5, stars: 5 },
+        { id: 'bookshelf',  name: 'Art Bookshelf',   emoji: '📚', room: 'hw_art',  floor: 1, x: 1074, y: FLOOR_1_Y, w: 76,  h: 136, capacity: 1, tappable: true, action: 'read', verb: 'flipping through architecture books', effects: { fun: 22 }, duration: 6, stars: 3 },
+        { id: 'sink',       name: 'Tiled Basin',     emoji: '🪥', room: 'hw_bath', floor: 1, x: 1236, y: FLOOR_1_Y, w: 78,  h: 132, capacity: 1, tappable: true, action: 'wash', verb: 'splashing at the mosaic basin', effects: { hygiene: 24 }, duration: 4.5 },
+        { id: 'mosaicTub',  name: 'Mosaic Swan Tub', emoji: '🫧', room: 'hw_bath', floor: 1, x: 1468, y: FLOOR_1_Y, w: 162, h: 134, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in the rainbow mosaic tub!', effects: { hygiene: 44, fun: 24 }, duration: 7.5, seatOffset: { x: 0, y: -18 }, stars: 5 },
+        // Downstairs Rainbow Salon + Vienna Café + Garden Pool!
+        { id: 'piano',      name: 'Vienna Piano',    emoji: '🎹', room: 'hw_hall', floor: 0, x: 196,  y: FLOOR_0_Y, w: 128, h: 126, capacity: 1, tappable: true, action: 'music', verb: 'playing lively Mozart & Strauss tunes', effects: { fun: 34, social: 16 }, duration: 6.5, stars: 5 },
+        { id: 'sofa',       name: 'Cosy Sofa',       emoji: '🛋️', room: 'hw_hall', floor: 0, x: 406,  y: FLOOR_0_Y, w: 166, h: 108, capacity: 2, action: 'lounge', verb: 'chilling among indoor forest plants', effects: { energy: 18, social: 18 }, duration: 7, petFriendly: true },
+        { id: 'tv',         name: 'Retro TV',        emoji: '📺', room: 'hw_hall', floor: 0, x: 764,  y: FLOOR_0_Y, w: 108, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching colourful animated shorts', effects: { fun: 28 }, duration: 6.5 },
+        { id: 'radio',      name: 'Vinyl Corner',    emoji: '🎵', room: 'hw_hall', floor: 0, x: 938,  y: FLOOR_0_Y, w: 78,  h: 98,  capacity: 2, tappable: true, stateKey: 'radioOn', action: 'dance', verb: 'dancing on the undulating floorboards', effects: { fun: 32, social: 14 }, duration: 6.5, stars: 3 },
+        { id: 'catTree',    name: 'Cat Condo',       emoji: '🐾', room: 'hw_hall', floor: 0, x: 1068, y: FLOOR_0_Y, w: 80,  h: 130, capacity: 1, action: 'catnap', verb: 'perching in the mosaic lounge', effects: { energy: 24, fun: 16 }, duration: 7, petOnly: true, petFriendly: true, seatOffset: { x: 0, y: -64 } },
+        { id: 'espresso',   name: 'Melange Bar',     emoji: '☕', room: 'hw_cafe', floor: 0, x: 1252, y: FLOOR_0_Y, w: 122, h: 120, capacity: 1, tappable: true, action: 'barista', verb: 'frothing Viennese hot chocolate', effects: { energy: 22, fun: 20 }, duration: 5.5, stars: 5 },
+        { id: 'bakery',     name: 'Strudel Case',    emoji: '🧁', room: 'hw_cafe', floor: 0, x: 1430, y: FLOOR_0_Y, w: 114, h: 118, capacity: 1, tappable: true, action: 'pastry', verb: 'picking warm Sachertorte & croissants', effects: { hunger: 32, fun: 18 }, duration: 5.5, stars: 4 },
+        { id: 'table',      name: 'Café Table',      emoji: '🥐', room: 'hw_cafe', floor: 0, x: 1554, y: FLOOR_0_Y, w: 118, h: 98,  capacity: 2, action: 'eat', verb: 'enjoying Vienna pastries', effects: { hunger: 32, social: 18 }, duration: 6 },
+        { id: 'pool',       name: 'Garden Swim Pool',emoji: '🏊', room: 'hw_pool', floor: 0, x: 1790, y: FLOOR_0_Y, w: 230, h: 118, capacity: 2, tappable: true, action: 'swim', verb: 'splashing in the courtyard pool!', effects: { fun: 40, hygiene: 22, energy: 8 }, duration: 7, petFriendly: true, seatOffset: { x: 0, y: -20 }, stars: 6 },
+      ],
+      defaultProps: [
+        ['croissant', 1540, FLOOR_0_Y - 52, 0], ['cupcake', 1574, FLOOR_0_Y - 52, 0],
+        ['plant', 310, FLOOR_0_Y - 12, 0], ['flower', 850, FLOOR_0_Y - 12, 0],
+        ['ukulele', 686, FLOOR_0_Y - 12, 0], ['duck', 1785, FLOOR_0_Y - 26, 0],
+        ['camera', 1070, FLOOR_1_Y - 96, 1],
+      ],
+    };
+  }
+
+  if (venueType === 'bauhaus') {
+    // LE CORBUSIER VILLA SAVOYE / BAUHAUS MODERNIST VILLA (Ribbon Windows, Chrome Sofa, Curved Solarium & Beach Pool!)
+    const LR = 1620;
+    return {
+      id: 'bauhaus',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '🟦  BAUHAUS & VILLA SAVOYE  🟨',
+      wingSign: '',
+      rooms: [
+        { id: 'bh_bed',  name: 'Solarium Suite', building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fafafa', stripe: '#f0f0f0', floorColor: '#e8e2d8', artStyle: 'bauhaus' },
+        { id: 'stairs1', name: 'Ramp Gallery',   building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f7f7f7', stripe: '#ececec', floorColor: '#e2dcd2' },
+        { id: 'bh_des',  name: 'Bauhaus Studio', building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fafafa', stripe: '#efefef', floorColor: '#e8e2d8', artStyle: 'bauhaus' },
+        { id: 'bh_spa',  name: 'Terrazzo Spa',   building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f2f9fb', stripe: '#e4f2f7', floorColor: '#dfe8eb', artStyle: 'bath' },
+        { id: 'bh_gal',  name: 'Modernist Hall', building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fafafa', stripe: '#f0f0f0', floorColor: '#e6dfd5', artStyle: 'bauhaus' },
+        { id: 'bh_kit',  name: 'Clean Kitchen',  building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fcfaf5', stripe: '#f5efe4', floorColor: '#e8dfd3', artStyle: 'kitchen' },
+        { id: 'bh_pool', name: 'Poolside Deck',  building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
+      ],
+      stations: [
+        { id: 'lamp',        name: 'Chrome Lamp',     emoji: '💡', room: 'bh_bed',  floor: 1, x: 114,  y: FLOOR_1_Y, w: 46,  h: 112, capacity: 0, tappable: true, stateKey: 'lampOn' },
+        { id: 'bed',         name: 'Modernist Bed',   emoji: '🛏️', room: 'bh_bed',  floor: 1, x: 236,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 2, action: 'sleep', verb: 'resting by the ribbon windows', effects: { energy: 32 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'wardrobe',    name: 'Studio Closet',   emoji: '👗', room: 'bh_bed',  floor: 1, x: 424,  y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'styling crisp modernist outfits', effects: { fun: 20 }, duration: 5.5, stars: 3 },
+        { id: 'computer',    name: 'Design PC',       emoji: '🖥️', room: 'bh_des',  floor: 1, x: 752,  y: FLOOR_1_Y, w: 112, h: 118, capacity: 1, tappable: true, stateKey: 'pcOn', action: 'gaming', verb: 'building geometric worlds on the PC', effects: { fun: 36 }, duration: 6.5, stars: 5 },
+        { id: 'easel',       name: 'Mondrian Easel',  emoji: '🎨', room: 'bh_des',  floor: 1, x: 920,  y: FLOOR_1_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'painting red, yellow & blue Bauhaus art', effects: { fun: 32 }, duration: 6.5, stars: 5 },
+        { id: 'bookshelf',   name: 'Design Archive',  emoji: '📚', room: 'bh_des',  floor: 1, x: 1068, y: FLOOR_1_Y, w: 76,  h: 136, capacity: 1, tappable: true, action: 'read', verb: 'studying Le Corbusier blueprints', effects: { fun: 22 }, duration: 6, stars: 4 },
+        { id: 'sink',        name: 'Terrazzo Sink',   emoji: '🪥', room: 'bh_spa',  floor: 1, x: 1236, y: FLOOR_1_Y, w: 78,  h: 132, capacity: 1, tappable: true, action: 'wash', verb: 'freshening up at the clean sink', effects: { hygiene: 24 }, duration: 4.5 },
+        { id: 'toilet',      name: 'Studio Loo',      emoji: '🚽', room: 'bh_spa',  floor: 1, x: 1344, y: FLOOR_1_Y, w: 62,  h: 86,  capacity: 1, tappable: true, action: 'loo', verb: 'using the minimalist loo', effects: { hygiene: 12 }, duration: 3.5 },
+        { id: 'bath',        name: 'Sunlit Bath',     emoji: '🫧', room: 'bh_spa',  floor: 1, x: 1502, y: FLOOR_1_Y, w: 146, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking under the sky terrace', effects: { hygiene: 40, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        // Downstairs Modernist Gallery + Clean Kitchen + Turquoise Pool Deck!
+        { id: 'bauhausSofa', name: 'Bauhaus Lounge',  emoji: '🛋️', room: 'bh_gal',  floor: 0, x: 240,  y: FLOOR_0_Y, w: 174, h: 108, capacity: 2, action: 'lounge', verb: 'relaxing on the chrome Bauhaus sofa', effects: { energy: 22, social: 18 }, duration: 7, petFriendly: true },
+        { id: 'tv',          name: 'Retro TV',        emoji: '📺', room: 'bh_gal',  floor: 0, x: 454,  y: FLOOR_0_Y, w: 108, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching cartoons in the gallery', effects: { fun: 28 }, duration: 6.5 },
+        { id: 'piano',       name: 'Gallery Piano',   emoji: '🎹', room: 'bh_gal',  floor: 0, x: 780,  y: FLOOR_0_Y, w: 126, h: 124, capacity: 1, tappable: true, action: 'music', verb: 'playing jazz chords in the loft', effects: { fun: 34, social: 14 }, duration: 6.5, stars: 5 },
+        { id: 'radio',       name: 'Hi-Fi Turntable', emoji: '🎵', room: 'bh_gal',  floor: 0, x: 966,  y: FLOOR_0_Y, w: 78,  h: 98,  capacity: 2, tappable: true, stateKey: 'radioOn', action: 'dance', verb: 'spinning Bauhaus vinyl records', effects: { fun: 30, social: 14 }, duration: 6.5, stars: 3 },
+        { id: 'fridge',      name: 'Mint Fridge',     emoji: '🍓', room: 'bh_kit',  floor: 0, x: 1226, y: FLOOR_0_Y, w: 92,  h: 158, capacity: 1, tappable: true, stateKey: 'fridgeOpen', action: 'snack', verb: 'grabbing sushi & boba', effects: { hunger: 32 }, duration: 5 },
+        { id: 'stove',       name: 'Chef Stove',      emoji: '🥞', room: 'bh_kit',  floor: 0, x: 1366, y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'cooking brunch in the sunlit kitchen', effects: { hunger: 28, fun: 18 }, duration: 6.5, stars: 4 },
+        { id: 'table',       name: 'Dining Table',    emoji: '🥐', room: 'bh_kit',  floor: 0, x: 1528, y: FLOOR_0_Y, w: 126, h: 100, capacity: 2, action: 'eat', verb: 'sharing sushi & espresso', effects: { hunger: 34, social: 18 }, duration: 6.5 },
+        { id: 'pool',        name: 'Turquoise Pool',  emoji: '🏊', room: 'bh_pool', floor: 0, x: 1790, y: FLOOR_0_Y, w: 230, h: 118, capacity: 2, tappable: true, action: 'swim', verb: 'doing laps in the modernist pool!', effects: { fun: 42, hygiene: 22, energy: 8 }, duration: 7, petFriendly: true, seatOffset: { x: 0, y: -20 }, stars: 6 },
+      ],
+      defaultProps: [
+        ['sushi', 1510, FLOOR_0_Y - 52, 0], ['boba', 1554, FLOOR_0_Y - 52, 0],
+        ['gamepad', 752, FLOOR_1_Y - 48, 1], ['camera', 454, FLOOR_0_Y - 44, 0],
+        ['plant', 686, FLOOR_0_Y - 12, 0], ['duck', 1785, FLOOR_0_Y - 26, 0],
       ],
     };
   }
@@ -297,6 +440,39 @@ export function getVenueCameraViews(venueCfg) {
       pick(byId('living'),  '🛋️'),
       pick(byId('garden'),  '🌷'),
       pick(byId('cafe'),    '☕'),
+    ];
+  }
+  if (venueCfg.id === 'palladian') {
+    return [
+      { id: 'town', label: 'Villa', emoji: '🏛️', fullWorld: true },
+      pick(byId('p_bed'),   '🛏️'),
+      pick(byId('p_lib'),   '🎼'),
+      pick(byId('p_spa'),   '🫧'),
+      pick(byId('p_salon'), '🔥'),
+      pick(byId('p_kitch'), '🍕'),
+      pick(byId('p_pool'),  '🏊'),
+    ];
+  }
+  if (venueCfg.id === 'hundertwasser') {
+    return [
+      { id: 'town', label: 'Vienna', emoji: '🌈', fullWorld: true },
+      pick(byId('hw_bed'),  '🌳'),
+      pick(byId('hw_art'),  '🎨'),
+      pick(byId('hw_bath'), '🫧'),
+      pick(byId('hw_hall'), '🎹'),
+      pick(byId('hw_cafe'), '☕'),
+      pick(byId('hw_pool'), '🏊'),
+    ];
+  }
+  if (venueCfg.id === 'bauhaus') {
+    return [
+      { id: 'town', label: 'Bauhaus', emoji: '🟦', fullWorld: true },
+      pick(byId('bh_bed'),  '🛏️'),
+      pick(byId('bh_des'),  '🖥️'),
+      pick(byId('bh_spa'),  '🫧'),
+      pick(byId('bh_gal'),  '🛋️'),
+      pick(byId('bh_kit'),  '🍣'),
+      pick(byId('bh_pool'), '🏊'),
     ];
   }
   if (venueCfg.id === 'loft') {

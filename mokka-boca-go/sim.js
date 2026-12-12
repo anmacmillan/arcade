@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=11';
-import { getVenueConfig } from './venues.js?v=11';
-import { sound } from './audio.js?v=11';
+} from './world.js?v=12';
+import { getVenueConfig } from './venues.js?v=12';
+import { sound } from './audio.js?v=12';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -389,11 +389,11 @@ export function serializeWorld(state) {
 export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTitle = "Margot's House", fallbackVenue = 'villa') {
   const slug = snapshot?.worldSlug || fallbackSlug;
   let venueType = snapshot?.venueType || fallbackVenue || 'villa';
-  // Upgrade Manon's house smoothly into the wide Holiday Glass Loft so every villa feels unique!
-  if (slug === 'manon-house' && venueType === 'villa') venueType = 'loft';
+  // Upgrade Manon's house smoothly into the Italian Palladian Villa Rotonda!
+  if (slug === 'manon-house' && (venueType === 'villa' || venueType === 'loft')) venueType = 'palladian';
   const base = createDefaultState(
     slug,
-    slug === 'manon-house' ? "Manon's Loft" : (snapshot?.worldTitle || fallbackTitle),
+    slug === 'manon-house' ? "Manon's Palladio" : (snapshot?.worldTitle || fallbackTitle),
     venueType
   );
   if (!snapshot || typeof snapshot !== 'object') return base;
@@ -868,9 +868,16 @@ export function toggleStationByTap(state, st) {
       postTicker(state, '🚽', 'Whoosh! Flush!');
       return true;
     case 'bath':
+    case 'mosaicTub':
       wf.bathFull = !wf.bathFull; sound.bubble();
       if (wf.bathFull) for (let i = 0; i < 12; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 90, st.y - 36, 'bubble', '#a5f3fc');
-      postTicker(state, '🫧', wf.bathFull ? 'Warm bubble bath filled!' : 'Bath drained.');
+      postTicker(state, '🫧', wf.bathFull ? 'Warm rainbow bubble bath filled!' : 'Bath drained.');
+      return true;
+    case 'pool':
+      sound.splash();
+      for (let i = 0; i < 16; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 140, st.y - 34, 'bubble', '#7ce5ff');
+      state.stars += 3;
+      postTicker(state, '🏊', 'SPLISH SPLASH! Drop anyone into the Swimming Pool for a sunny swim! (+3 ⭐)');
       return true;
     case 'easel': {
       const cols = ['#ff7eb6', '#ffd166', '#7ce2c3', '#6ec6ff', '#b392ff', '#ff9a76'];
@@ -926,6 +933,7 @@ export function toggleStationByTap(state, st) {
       return true;
     case 'radio':
     case 'piano':
+    case 'harpsichord':
     case 'organ':
       wf.radioOn = !wf.radioOn;
       if (wf.radioOn) {

@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette
-} from './world.js?v=11';
-import { getVenueConfig } from './venues.js?v=11';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=11';
+} from './world.js?v=12';
+import { getVenueConfig } from './venues.js?v=12';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=12';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -605,84 +605,199 @@ function drawOpenThemeParkBackdrop(ctx, state, venue, sky, nowSec) {
 }
 
 // =========================================================================
-// WIDE OPEN-PLAN 2-STOREY HOLIDAY GLASS LOFT (MANON'S LOFT!)
+// ARCHITECTURAL ICON SHELLS: PALLADIAN VILLA, HUNDERTWASSER, BAUHAUS & LOFT!
 // =========================================================================
 function drawLoftBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId = 'town') {
   const roofTheme = ROOF_THEME_BY_ID[state.worldFlags.roofTheme] || ROOF_THEME_BY_ID.lavender;
   const LR = venue.loftRight || 1680;
+  const isPalladian = venue.id === 'palladian';
+  const isHundert   = venue.id === 'hundertwasser';
+  const isBauhaus   = venue.id === 'bauhaus';
 
-  // Garden deck fence on right
+  // Courtyard Garden Backdrop (Tuscan Cypresses for Palladio, Trees for Hundertwasser, Sleek Deck for Bauhaus!)
   ctx.save();
-  ctx.fillStyle = '#fffaf2'; ctx.strokeStyle = 'rgba(122, 89, 72, 0.45)'; ctx.lineWidth = 1.4;
-  ctx.fillRect(LR, FLOOR_0_Y - 54, CAFE_RIGHT - LR, 8);
-  for (let x = LR + 14; x < CAFE_RIGHT - 10; x += 26) {
-    roundRect(ctx, x, FLOOR_0_Y - 68, 14, 72, 4); ctx.fill(); ctx.stroke();
+  if (isPalladian) {
+    // Tall slender Italian Tuscan Cypress Trees framing the Palladian Pool Garden!
+    [LR + 48, CAFE_RIGHT - 32].forEach(cx => {
+      ctx.fillStyle = '#7c5a44'; ctx.fillRect(cx - 5, FLOOR_0_Y - 34, 10, 38);
+      ctx.fillStyle = '#477a52'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(cx, FLOOR_0_Y - 120, 22, 92, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#5c9466';
+      ctx.beginPath(); ctx.ellipse(cx - 5, FLOOR_0_Y - 134, 10, 56, 0, 0, Math.PI * 2); ctx.fill();
+    });
+    // Classical cream limestone balustrade behind the Swimming Pool
+    ctx.fillStyle = '#f5ead6'; ctx.strokeStyle = 'rgba(122, 89, 72, 0.45)'; ctx.lineWidth = 1.4;
+    ctx.fillRect(LR, FLOOR_0_Y - 48, CAFE_RIGHT - LR, 8);
+    for (let x = LR + 14; x < CAFE_RIGHT - 10; x += 24) {
+      roundRect(ctx, x, FLOOR_0_Y - 42, 10, 44, 4); ctx.fill(); ctx.stroke();
+    }
+  } else {
+    ctx.fillStyle = isBauhaus ? '#eef7fa' : '#fffaf2'; ctx.strokeStyle = 'rgba(122, 89, 72, 0.45)'; ctx.lineWidth = 1.4;
+    ctx.fillRect(LR, FLOOR_0_Y - 54, CAFE_RIGHT - LR, 8);
+    for (let x = LR + 14; x < CAFE_RIGHT - 10; x += 26) {
+      roundRect(ctx, x, FLOOR_0_Y - 68, 14, 72, 4); ctx.fill(); ctx.stroke();
+    }
   }
   ctx.restore();
 
   // Ambient drop shadow & 3D oblique side cheek
   ctx.fillStyle = 'rgba(42, 28, 22, 0.22)';
   roundRect(ctx, VILLA_LEFT - 26, FLOOR_0_Y + 8, LR - VILLA_LEFT + 52, 22, 11); ctx.fill();
-  ctx.fillStyle = '#e7d5be'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+  ctx.fillStyle = isBauhaus ? '#e4ecf0' : (isHundert ? '#f2b866' : '#e7d5be');
+  ctx.strokeStyle = INK; ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(VILLA_LEFT - 14, FLOOR_1_TOP - 4); ctx.lineTo(VILLA_LEFT - 34, FLOOR_1_TOP + 10);
   ctx.lineTo(VILLA_LEFT - 34, FLOOR_0_Y + 12);  ctx.lineTo(VILLA_LEFT - 14, FLOOR_0_Y + 18);
   ctx.closePath(); ctx.fill(); ctx.stroke();
 
-  // Wide Modern Loft Shell
-  ctx.fillStyle = '#fff9f0';
-  roundRect(ctx, VILLA_LEFT - 14, FLOOR_1_TOP - 6, LR - VILLA_LEFT + 28, FLOOR_0_Y - FLOOR_1_TOP + 26, 16);
+  // Outer Architectural Shell
+  ctx.fillStyle = isBauhaus ? '#ffffff' : (isPalladian ? '#fbf2e3' : (isHundert ? '#ffeed4' : '#fff9f0'));
+  roundRect(ctx, VILLA_LEFT - 14, FLOOR_1_TOP - 6, LR - VILLA_LEFT + 28, FLOOR_0_Y - FLOOR_1_TOP + 26, isBauhaus ? 4 : 16);
   ctx.fill();
 
   for (const room of venue.rooms) {
     if (room.building === 'villa') drawRoomBackdrop(ctx, room, state, sky, nowSec, activeRoomId);
   }
 
-  // Floor slab + Upstairs room dividers ONLY (downstairs Great Room stays wide open!)
-  ctx.fillStyle = '#ead9c2';
+  // Floor slabs & upstairs room dividers (downstairs Great Salon stays wide open!)
+  const divX = venue.id === 'loft' ? 1176 : 1136;
+  ctx.fillStyle = isBauhaus ? '#e0e6eb' : (isHundert ? '#e59a5e' : '#ead9c2');
   ctx.fillRect(VILLA_LEFT - 12, FLOOR_1_Y + 4, 536 - VILLA_LEFT + 12, 20);
   ctx.fillRect(642, FLOOR_1_Y + 4, LR - 642 + 12, 20);
   ctx.fillRect(531, FLOOR_1_TOP, 8, FLOOR_1_Y - FLOOR_1_TOP + 18);
   ctx.fillRect(637, FLOOR_1_TOP, 8, FLOOR_1_Y - FLOOR_1_TOP + 18);
-  ctx.fillRect(1176, FLOOR_1_TOP, 8, FLOOR_0_Y - FLOOR_1_TOP + 14);
+  ctx.fillRect(divX, FLOOR_1_TOP, 8, FLOOR_0_Y - FLOOR_1_TOP + 14);
+
+  // Hundertwasser colourful ceramic mosaic band across the middle floor beam!
+  if (isHundert) {
+    const mCols = ['#4d88d6', '#ffd166', '#e8685a', '#48c9a8', '#fff5e6', '#9b82e3'];
+    for (let mx = VILLA_LEFT - 8, i = 0; mx < LR; mx += 26, i++) {
+      ctx.fillStyle = mCols[i % mCols.length];
+      roundRect(ctx, mx, FLOOR_1_Y + 6, 22, 16, 4); ctx.fill();
+    }
+  }
+  // Bauhaus primary-colour geometric stripe & slender pilotis accents!
+  if (isBauhaus) {
+    ctx.fillStyle = '#e54d42'; ctx.fillRect(VILLA_LEFT - 12, FLOOR_1_Y + 10, 120, 8);
+    ctx.fillStyle = '#f2c138'; ctx.fillRect(VILLA_LEFT + 108, FLOOR_1_Y + 10, 120, 8);
+    ctx.fillStyle = '#2e6bd6'; ctx.fillRect(VILLA_LEFT + 228, FLOOR_1_Y + 10, 120, 8);
+  }
 
   drawStaircase(ctx, VILLA_STAIR_BOT_X, FLOOR_0_Y, VILLA_STAIR_TOP_X, FLOOR_1_Y);
 
   ctx.strokeStyle = INK; ctx.lineWidth = 2.6;
-  roundRect(ctx, VILLA_LEFT - 14, FLOOR_1_TOP - 6, LR - VILLA_LEFT + 28, FLOOR_0_Y - FLOOR_1_TOP + 26, 16);
+  roundRect(ctx, VILLA_LEFT - 14, FLOOR_1_TOP - 6, LR - VILLA_LEFT + 28, FLOOR_0_Y - FLOOR_1_TOP + 26, isBauhaus ? 4 : 16);
   ctx.stroke();
 
-  // Chic Stepped Asymmetric Scandinavian Mansard Roof + Glass Atrium Skylight!
+  // --- ICONIC ARCHITECTURAL ROOFLINES! ---
+  const midX = (VILLA_LEFT + LR) / 2;
   ctx.save();
-  const rGrad = ctx.createLinearGradient(0, ROOF_PEAK_Y + 10, 0, ROOF_EAVE_Y + 6);
-  rGrad.addColorStop(0, roofTheme.main); rGrad.addColorStop(1, roofTheme.shade);
-  ctx.fillStyle = rGrad; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.moveTo(VILLA_LEFT - 36, ROOF_EAVE_Y + 4);
-  ctx.lineTo(VILLA_LEFT + 54, ROOF_PEAK_Y + 28);
-  ctx.lineTo(1140, ROOF_PEAK_Y + 28);
-  ctx.lineTo(1180, ROOF_EAVE_Y + 4);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
+  if (isPalladian) {
+    // ANDREA PALLADIO VILLA ROTONDA: Terracotta Saucer Dome + Lantern Cupola + Classical Pediment + Ionic Columns!
+    // Main terracotta hip roof cornice
+    ctx.fillStyle = '#d97a5b'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.moveTo(VILLA_LEFT - 34, ROOF_EAVE_Y + 4);
+    ctx.lineTo(VILLA_LEFT + 54, ROOF_PEAK_Y + 42);
+    ctx.lineTo(LR - 54, ROOF_PEAK_Y + 42);
+    ctx.lineTo(LR + 34, ROOF_EAVE_Y + 4);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
 
-  // Glowing Glass Conservatory Skylight Dome over the right Glass Spa wing!
-  const glass = ctx.createLinearGradient(1180, ROOF_PEAK_Y + 42, 1180, ROOF_EAVE_Y);
-  glass.addColorStop(0, 'rgba(215, 246, 255, 0.88)'); glass.addColorStop(1, 'rgba(170, 224, 245, 0.72)');
-  ctx.fillStyle = glass; ctx.strokeStyle = '#7a5948'; ctx.lineWidth = 2.2;
-  ctx.beginPath();
-  ctx.moveTo(1180, ROOF_EAVE_Y + 2);
-  ctx.quadraticCurveTo(1430, ROOF_PEAK_Y + 16, LR + 26, ROOF_EAVE_Y + 2);
-  ctx.closePath(); ctx.fill(); ctx.stroke();
-  // Skylight mullions
-  for (let gx = 1260; gx <= 1600; gx += 85) {
-    ctx.beginPath(); ctx.moveTo(gx, ROOF_EAVE_Y + 2); ctx.lineTo(gx, ROOF_PEAK_Y + 68); ctx.stroke();
+    // Central Rotonda Drum & Terracotta Dome + Golden Lantern!
+    ctx.fillStyle = '#fbf0dc';
+    roundRect(ctx, midX - 124, ROOF_PEAK_Y - 12, 248, 66, 6); ctx.fill(); ctx.stroke();
+    const dome = ctx.createLinearGradient(midX, ROOF_PEAK_Y - 94, midX, ROOF_PEAK_Y - 8);
+    dome.addColorStop(0, '#e38564'); dome.addColorStop(1, '#c45e42');
+    ctx.fillStyle = dome;
+    ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y - 8, 114, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff5df'; roundRect(ctx, midX - 18, ROOF_PEAK_Y - 134, 36, 26, 6); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y - 138, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Grand Classical Triangular Pediment + 6 Fluted Ionic Columns!
+    ctx.fillStyle = '#fff6e8';
+    ctx.beginPath(); ctx.moveTo(midX - 180, ROOF_EAVE_Y + 4); ctx.lineTo(midX, ROOF_PEAK_Y + 12); ctx.lineTo(midX + 180, ROOF_EAVE_Y + 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#f2e0c4';
+    ctx.beginPath(); ctx.moveTo(midX - 144, ROOF_EAVE_Y - 4); ctx.lineTo(midX, ROOF_PEAK_Y + 26); ctx.lineTo(midX + 144, ROOF_EAVE_Y - 4); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#6b4e42'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🏛️ VILLA ROTONDA', midX, ROOF_EAVE_Y - 22);
+  } else if (isHundert) {
+    // FRIEDENSREICH HUNDERTWASSER HOUSE VIENNA: Undulating Mosaic Parapet + Twin Golden Onion Domes + Rooftop Forest!
+    const patchCols = ['#e8755d', '#f2c14e', '#589ad6', '#fff5e4', '#5cc49c', '#d978a6'];
+    const segW = (LR - VILLA_LEFT + 44) / 12;
+    for (let i = 0; i < 12; i++) {
+      const px = VILLA_LEFT - 22 + i * segW;
+      const ph = 44 + Math.sin(i * 1.4) * 14;
+      ctx.fillStyle = patchCols[i % patchCols.length]; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      roundRect(ctx, px, ROOF_EAVE_Y - ph, segW + 2, ph + 8, 12); ctx.fill(); ctx.stroke();
+    }
+    // Lush Rooftop Tree-Tenants growing right off the roof!
+    [VILLA_LEFT + 140, VILLA_LEFT + 460, midX + 260, LR - 140].forEach((tx, idx) => {
+      ctx.fillStyle = '#8c6244'; ctx.fillRect(tx - 6, ROOF_EAVE_Y - 94, 12, 48);
+      ctx.fillStyle = idx % 2 === 0 ? '#57b86e' : '#73cf7e'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(tx, ROOF_EAVE_Y - 108, 34, 0, Math.PI * 2); ctx.arc(tx - 24, ROOF_EAVE_Y - 94, 22, 0, Math.PI * 2); ctx.arc(tx + 24, ROOF_EAVE_Y - 94, 22, 0, Math.PI * 2); ctx.fill();
+    });
+    // Iconic Twin Shiny Golden Onion Domes!
+    [midX - 110, midX + 86].forEach((dx, idx) => {
+      const r = idx === 0 ? 44 : 32;
+      const dy = ROOF_EAVE_Y - 68;
+      ctx.fillStyle = '#fff5e4'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      roundRect(ctx, dx - r * 0.72, dy, r * 1.44, 34, 6); ctx.fill(); ctx.stroke();
+      const gold = ctx.createRadialGradient(dx - 8, dy - r * 0.6, 4, dx, dy - r * 0.3, r * 1.2);
+      gold.addColorStop(0, '#fff5a6'); gold.addColorStop(0.5, '#f5c23b'); gold.addColorStop(1, '#c9881c');
+      ctx.fillStyle = gold;
+      ctx.beginPath();
+      ctx.moveTo(dx, dy - r * 1.85);
+      ctx.bezierCurveTo(dx + r * 0.35, dy - r * 1.1, dx + r * 1.15, dy - r * 0.6, dx + r * 0.75, dy + 2);
+      ctx.lineTo(dx - r * 0.75, dy + 2);
+      ctx.bezierCurveTo(dx - r * 1.15, dy - r * 0.6, dx - r * 0.35, dy - r * 1.1, dx, dy - r * 1.85);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+    });
+    ctx.fillStyle = '#3b2d47'; roundRect(ctx, midX - 145, ROOF_EAVE_Y - 26, 290, 30, 12); ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff8df'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🌈 HUNDERTWASSER VIENNA 🌳', midX, ROOF_EAVE_Y - 11);
+  } else if (isBauhaus) {
+    // LE CORBUSIER VILLA SAVOYE / BAUHAUS: Flat Crisp White Roof Deck + Curved Pastel Rooftop Solarium Screen!
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+    ctx.fillRect(VILLA_LEFT - 24, ROOF_EAVE_Y - 28, LR - VILLA_LEFT + 48, 34);
+    ctx.strokeRect(VILLA_LEFT - 24, ROOF_EAVE_Y - 28, LR - VILLA_LEFT + 48, 34);
+    // Iconic Villa Savoye Curved Sculptural Rooftop Solarium Screens (Coral-Pink, Cream & Sky Blue!)
+    ctx.fillStyle = '#ff998a';
+    roundRect(ctx, VILLA_LEFT + 140, ROOF_EAVE_Y - 102, 160, 76, 36); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff9ee';
+    roundRect(ctx, VILLA_LEFT + 260, ROOF_EAVE_Y - 86, 220, 60, 26); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#7ec8f2';
+    roundRect(ctx, midX + 120, ROOF_EAVE_Y - 94, 190, 68, 32); ctx.fill(); ctx.stroke();
+    // Primary Bauhaus Geometric Sign!
+    ctx.fillStyle = '#242938'; roundRect(ctx, midX - 136, ROOF_EAVE_Y - 26, 272, 28, 4); ctx.fill();
+    ctx.fillStyle = '#e54d42'; ctx.fillRect(midX - 130, ROOF_EAVE_Y - 20, 14, 16);
+    ctx.fillStyle = '#f2c138'; ctx.beginPath(); ctx.arc(midX - 104, ROOF_EAVE_Y - 12, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#2e6bd6'; ctx.fillRect(midX + 114, ROOF_EAVE_Y - 20, 14, 16);
+    ctx.fillStyle = '#ffffff'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('BAUHAUS · VILLA SAVOYE', midX + 6, ROOF_EAVE_Y - 12);
+  } else {
+    // HOLIDAY GLASS LOFT: Chic Stepped Asymmetric Scandinavian Mansard Roof + Glass Atrium Skylight!
+    const rGrad = ctx.createLinearGradient(0, ROOF_PEAK_Y + 10, 0, ROOF_EAVE_Y + 6);
+    rGrad.addColorStop(0, roofTheme.main); rGrad.addColorStop(1, roofTheme.shade);
+    ctx.fillStyle = rGrad; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(VILLA_LEFT - 36, ROOF_EAVE_Y + 4);
+    ctx.lineTo(VILLA_LEFT + 54, ROOF_PEAK_Y + 28);
+    ctx.lineTo(1140, ROOF_PEAK_Y + 28);
+    ctx.lineTo(1180, ROOF_EAVE_Y + 4);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+
+    const glass = ctx.createLinearGradient(1180, ROOF_PEAK_Y + 42, 1180, ROOF_EAVE_Y);
+    glass.addColorStop(0, 'rgba(215, 246, 255, 0.88)'); glass.addColorStop(1, 'rgba(170, 224, 245, 0.72)');
+    ctx.fillStyle = glass; ctx.strokeStyle = '#7a5948'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.moveTo(1180, ROOF_EAVE_Y + 2); ctx.quadraticCurveTo(1430, ROOF_PEAK_Y + 16, LR + 26, ROOF_EAVE_Y + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+    for (let gx = 1260; gx <= 1600; gx += 85) { ctx.beginPath(); ctx.moveTo(gx, ROOF_EAVE_Y + 2); ctx.lineTo(gx, ROOF_PEAK_Y + 68); ctx.stroke(); }
+
+    ctx.fillStyle = '#423044'; roundRect(ctx, 480, ROOF_PEAK_Y + 44, 300, 38, 14); ctx.fill();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.4; ctx.stroke();
+    ctx.fillStyle = '#fff8df'; ctx.font = '700 16px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('✨ HOLIDAY GLASS LOFT 🎄', 630, ROOF_PEAK_Y + 63);
   }
-
-  // Warm Holiday Loft sign plaque!
-  ctx.fillStyle = '#423044';
-  roundRect(ctx, 480, ROOF_PEAK_Y + 44, 300, 38, 14); ctx.fill();
-  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.4; ctx.stroke();
-  ctx.fillStyle = '#fff8df'; ctx.font = '700 16px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('✨ MANON’S HOLIDAY LOFT 🎄', 630, ROOF_PEAK_Y + 63);
   ctx.restore();
 }
 
@@ -1608,6 +1723,45 @@ function drawStation3D(ctx, st, state, nowSec) {
       if (prImg) drawSpriteAtFeet(ctx, prImg, x, y + 8, 108);
       break;
     }
+    case 'pool': {
+      const plImg = getSpriteImage('furn_pool');
+      drawSoftShadow(ctx, x, y + 8, 114, 16);
+      if (plImg) {
+        drawSpriteAtFeet(ctx, plImg, x, y + 20, 146);
+        // Shimmering sunlit water sparkles!
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
+        for (let i = 0; i < 4; i++) {
+          ctx.globalAlpha = 0.35 + 0.55 * Math.sin(nowSec * 3.8 + i * 1.6);
+          ctx.beginPath(); ctx.arc(x - 52 + i * 34, y - 34 + Math.cos(nowSec * 2 + i) * 6, 3.2, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
+      break;
+    }
+    case 'palladianTable': {
+      const ptImg = getSpriteImage('furn_palladian_table');
+      drawSoftShadow(ctx, x, y + 4, 76, 12);
+      if (ptImg) drawSpriteAtFeet(ctx, ptImg, x, y + 10, 126);
+      break;
+    }
+    case 'harpsichord': {
+      const hpImg = getSpriteImage('furn_harpsichord');
+      drawSoftShadow(ctx, x, y + 4, 62, 11);
+      if (hpImg) drawSpriteAtFeet(ctx, hpImg, x, y + 10, 136);
+      break;
+    }
+    case 'mosaicTub': {
+      const mtImg = getSpriteImage('furn_hundertwasser_tub');
+      drawSoftShadow(ctx, x, y + 4, 74, 12);
+      if (mtImg) drawSpriteAtFeet(ctx, mtImg, x, y + 10, 134);
+      break;
+    }
+    case 'bauhausSofa': {
+      const bsImg = getSpriteImage('furn_bauhaus_sofa');
+      drawSoftShadow(ctx, x, y + 4, 82, 12);
+      if (bsImg) drawSpriteAtFeet(ctx, bsImg, x, y + 10, 108);
+      break;
+    }
 
     // --- HAUNTED MANSION & BASEMENT CRYPT STATIONS ---
     case 'cauldron': {
@@ -1852,7 +2006,8 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
   let drawX = c.x, drawY = c.y, rot = 0, scaleX = 1, scaleY = 1;
 
   const isSleeping = c.state === 'acting' && st?.id === 'bed';
-  const isBathing  = c.state === 'acting' && st?.id === 'bath';
+  const isBathing  = c.state === 'acting' && (st?.id === 'bath' || st?.id === 'mosaicTub' || st?.id === 'pool');
+  const isSwimming = c.state === 'acting' && st?.id === 'pool';
   const isSwinging = c.state === 'acting' && st?.id === 'swing';
   const isFerris   = c.state === 'acting' && st?.id === 'ferris';
   const isCoaster  = c.state === 'acting' && st?.id === 'coaster';
@@ -1862,6 +2017,7 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
 
   if (c.state === 'dangling') { rot = c.dangleAngle; scaleY = 1.07; scaleX = 0.94; }
   else if (isSleeping) { drawX = st.x - 10; drawY = st.y - 36; rot = Math.PI * 0.48; }
+  else if (isSwimming) { drawX = st.x + Math.sin(nowSec * 1.5 + c.animPhase) * 38; drawY = st.y - 16 + Math.sin(nowSec * 4.5) * 4; }
   else if (isBathing)  { drawX = st.x; drawY = st.y - 12; }
   else if (isSwinging) {
     const swAngle = Math.sin(nowSec * 3.4) * 0.28, ropeLen = FLOOR_0_Y - 480 - 28;
@@ -2363,6 +2519,11 @@ function drawProp(ctx, p, nowSec, polterActive = false) {
 
   if (def.customArt) {
     switch (p.kind) {
+      case 'pool': {
+        const pl = getSpriteImage('furn_pool');
+        if (pl) { drawSpriteAtFeet(ctx, pl, 0, 20, 126); }
+        break;
+      }
       case 'xmasTree': {
         const tr = getSpriteImage('furn_xmas_tree');
         if (tr) { drawSpriteAtFeet(ctx, tr, 0, 12, 138); }

@@ -6,7 +6,7 @@
 export const ROOM_IMAGES = {};
 export const SPRITE_IMAGES = {};
 
-const ASSET_VER = '?v=11';
+const ASSET_VER = '?v=12';
 
 const ROOM_FILES = {
   // World Explorer Island Map
@@ -35,6 +35,10 @@ const ROOM_FILES = {
   sweets:            'assets/room_park_carousel.jpg',
   carousel:          'assets/room_park_carousel.jpg',
   tent:              'assets/room_park_carousel.jpg',
+  // Architectural Icon Interiors (Palladio, Hundertwasser, Bauhaus / Le Corbusier!)
+  palladian:         'assets/room_palladian_salon.jpg',
+  hundertwasser:     'assets/room_hundertwasser_room.jpg',
+  bauhaus:           'assets/room_bauhaus_loft.jpg',
   // Haunted Manor (+ Underground Stone Basement Crypt!)
   attic:             'assets/room_haunted_attic.jpg',
   potion:            'assets/room_haunted_attic.jpg',
@@ -64,6 +68,9 @@ const SPRITE_FILES = {
   map_hospital:        'assets/sprites/map_hospital.png',
   map_park:            'assets/sprites/map_park.png',
   map_haunted:         'assets/sprites/map_haunted.png',
+  map_palladian:       'assets/sprites/map_palladian.png',
+  map_hundertwasser:   'assets/sprites/map_hundertwasser.png',
+  map_bauhaus:         'assets/sprites/map_bauhaus.png',
   // Street Vehicles & Live Island Circuit Assets
   prop_scooter:        'assets/sprites/prop_scooter.png',
   prop_car:            'assets/sprites/prop_car.png',
@@ -78,6 +85,12 @@ const SPRITE_FILES = {
   furn_xmas_tree:      'assets/sprites/furn_xmas_tree.png',
   furn_fireplace:      'assets/sprites/furn_fireplace.png',
   furn_presents:       'assets/sprites/furn_presents.png',
+  // Swimming Pool & Period Architectural Furniture
+  furn_pool:           'assets/sprites/furn_pool.png',
+  furn_palladian_table:'assets/sprites/furn_palladian_table.png',
+  furn_harpsichord:    'assets/sprites/furn_harpsichord.png',
+  furn_hundertwasser_tub:'assets/sprites/furn_hundertwasser_tub.png',
+  furn_bauhaus_sofa:   'assets/sprites/furn_bauhaus_sofa.png',
   // Full Studio 3/4 Furniture & Vehicle Library
   furn_bed:            'assets/sprites/furn_bed.png',
   furn_exam_bed:       'assets/sprites/furn_exam_bed.png',

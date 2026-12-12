@@ -16,7 +16,7 @@ export const PLAYER_PRESETS = [
   { name: 'Daddy',  emoji: '☕', color: '#54bd9f' },
 ];
 
-// 8 exact paved isometric plot centres aligned to assets/island_world_map.jpg (1344x756):
+// 9 scenic plots aligned to assets/island_world_map.jpg (1344x756) — 8 iconic built worlds + 1 open buildable cove plot!
 export const ISLAND_PLOT_SLOTS = [
   {
     slotId: 'plot_margot', x: 0.335, y: 0.415, zone: 'Hillside Lane',
@@ -28,8 +28,8 @@ export const ISLAND_PLOT_SLOTS = [
   {
     slotId: 'plot_manon', x: 0.468, y: 0.492, zone: 'Town Square',
     defaultBuilt: {
-      slug: 'manon-house', title: "Manon's Loft", owner: 'Manon',
-      roofTheme: 'lavender', style: 'loft', venueType: 'loft',
+      slug: 'manon-house', title: "Manon's Palladio", owner: 'Manon',
+      roofTheme: 'coral', style: 'palladian', venueType: 'palladian',
     },
   },
   {
@@ -60,8 +60,21 @@ export const ISLAND_PLOT_SLOTS = [
       roofTheme: 'lavender', style: 'haunted', venueType: 'haunted',
     },
   },
-  { slotId: 'plot_beach',  x: 0.458, y: 0.698, zone: 'Sunny Beach',   defaultBuilt: null },
-  { slotId: 'plot_meadow', x: 0.605, y: 0.815, zone: 'Clover Plaza',  defaultBuilt: null },
+  {
+    slotId: 'plot_beach', x: 0.458, y: 0.698, zone: 'Sunny Beach',
+    defaultBuilt: {
+      slug: 'bauhaus-villa', title: 'Bauhaus Villa', owner: 'Town',
+      roofTheme: 'sky', style: 'bauhaus', venueType: 'bauhaus',
+    },
+  },
+  {
+    slotId: 'plot_meadow', x: 0.605, y: 0.815, zone: 'Clover Plaza',
+    defaultBuilt: {
+      slug: 'hundertwasser-house', title: 'Hundertwasser', owner: 'Town',
+      roofTheme: 'gold', style: 'hundertwasser', venueType: 'hundertwasser',
+    },
+  },
+  { slotId: 'plot_cove', x: 0.20, y: 0.78, zone: 'Cove Overlook', defaultBuilt: null },
 ];
 
 export function slugifyWorld(name) {

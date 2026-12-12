@@ -3,7 +3,7 @@
 // chugging Island Steam Train circuit + breaching Whales, leaping Dolphins,
 // drifting Hot-Air Balloon + persistent user-placed Island Sandbox Decorations!
 
-import { getRoomImage, getSpriteImage } from './assets.js?v=11';
+import { getRoomImage, getSpriteImage } from './assets.js?v=12';
 
 const INK = '#6b4e42';
 
@@ -208,11 +208,14 @@ export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, current
 
 function getBuildingSpriteKey(b) {
   const vt = b.venueType || b.style || 'villa';
-  if (vt === 'school')   return 'map_school';
-  if (vt === 'hospital') return 'map_hospital';
-  if (vt === 'park')     return 'map_park';
-  if (vt === 'haunted')  return 'map_haunted';
-  if (vt === 'loft' || b.roofTheme === 'lavender' || b.roofTheme === 'sky' || b.slug === 'manon-house') return 'map_villa_lavender';
+  if (vt === 'palladian' || b.slug === 'manon-house') return 'map_palladian';
+  if (vt === 'hundertwasser') return 'map_hundertwasser';
+  if (vt === 'bauhaus')       return 'map_bauhaus';
+  if (vt === 'school')        return 'map_school';
+  if (vt === 'hospital')      return 'map_hospital';
+  if (vt === 'park')          return 'map_park';
+  if (vt === 'haunted')       return 'map_haunted';
+  if (vt === 'loft' || b.roofTheme === 'lavender' || b.roofTheme === 'sky') return 'map_villa_lavender';
   return 'map_villa_coral';
 }
 
