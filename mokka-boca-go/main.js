@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, PROP_BY_KIND, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=19';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=19';
+} from './world.js?v=20';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=20';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -14,20 +14,20 @@ import {
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   snapPropToSurface, useToolOnTarget, useHeldTool, triggerCauldronStir,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=19';
+} from './sim.js?v=20';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=19';
-import { loadRoomAssets } from './assets.js?v=19';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=19';
+} from './renderer.js?v=20';
+import { loadRoomAssets } from './assets.js?v=20';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=20';
 import {
   CLIENT_ID, PLAYER_PRESETS, ARCHIPELAGO_ISLANDS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=19';
-import { sound } from './audio.js?v=19';
+} from './cloud.js?v=20';
+import { sound } from './audio.js?v=20';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -642,7 +642,7 @@ function endPointer(e) {
     else {
       const friend = state.characters.find(o => o.id !== c.id && o.floor === dropFloor && Math.abs(o.x - c.x) < 68 && o.state !== 'dangling');
       if (friend) commandChat(state, c, friend);
-      else { c.activityText = 'Landed softly!'; c.thinkCooldown = 2.0; }
+      else { c.activityText = 'Waiting where you placed them'; c.thinkCooldown = 8.0; }
     }
     markDirtyAndScheduleSave();
   } else if (d.type === 'prop') {
@@ -835,6 +835,8 @@ async function visitIslandHouse(slug, title, defaultRoof = 'coral', venueType = 
   await flushCloudSave();
   const clean = setActiveWorldSlug(slug);
   islandOverlay.classList.add('hidden');
+  worldLabel.textContent = title;
+  postTicker(state, '🏝️', `Arrived at ${title}! Tap any room to zoom in full-screen!`);
   setSyncBadge('saving');
   try {
     const data = await loadCloudWorld(clean);

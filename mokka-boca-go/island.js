@@ -3,7 +3,7 @@
 // chugging Island Steam Train circuit + breaching Whales, leaping Dolphins,
 // drifting Hot-Air Balloon + persistent user-placed Island Sandbox Decorations!
 
-import { getRoomImage, getSpriteImage } from './assets.js?v=19';
+import { getRoomImage, getSpriteImage } from './assets.js?v=20';
 
 const INK = '#6b4e42';
 
@@ -96,11 +96,11 @@ export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, current
   }
   ctx.restore();
 
-  // 2. Live Ocean Wildlife: Smiling Whale with Water Spout + Leaping Cove Dolphin!
+  // 2. Live Ocean Wildlife: Smiling Whale with Water Spout + Leaping Cove Dolphin (strictly in ocean water!)
   const whaleImg = getSpriteImage('prop_whale');
   if (whaleImg) {
-    const wx = mapX + (0.64 + Math.sin(nowSec * 0.25) * 0.08) * mapW;
-    const wy = mapY + (0.28 + Math.cos(nowSec * 0.9) * 0.012) * mapH;
+    const wx = isCustomSandbox ? (mapX + (0.89 + Math.sin(nowSec * 0.35) * 0.03) * mapW) : (mapX + (0.64 + Math.sin(nowSec * 0.25) * 0.08) * mapW);
+    const wy = isCustomSandbox ? (mapY + (0.14 + Math.cos(nowSec * 0.9) * 0.015) * mapH) : (mapY + (0.28 + Math.cos(nowSec * 0.9) * 0.012) * mapH);
     const dir = Math.cos(nowSec * 0.25) >= 0 ? 1 : -1;
     const wh = 56 * scale, ww = wh * (whaleImg.naturalWidth / Math.max(1, whaleImg.naturalHeight));
     ctx.save(); ctx.translate(wx, wy); ctx.scale(dir, 1);

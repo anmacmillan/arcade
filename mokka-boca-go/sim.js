@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=19';
-import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=19';
-import { sound } from './audio.js?v=19';
+} from './world.js?v=20';
+import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=20';
+import { sound } from './audio.js?v=20';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -776,11 +776,13 @@ function beginStationAction(state, char, st) {
       return;
     }
   }
-  // Whoopee Cushion prank check whenever a character sits down on ANY seat!
-  const isSeat = ['sofa', 'bauhausSofa', 'throne', 'altarPews', 'table', 'palladianTable', 'bistro', 'lounger', 'toilet', 'desk'].includes(st.id);
-  if (isSeat) {
+  // Whoopee Cushion prank check (with 40s per-character cooldown so gags stay fresh & never spam!)
+  const isSeat = ['sofa', 'bauhausSofa', 'throne', 'altarPews', 'pewBench', 'table', 'palladianTable', 'bistro', 'lounger', 'toilet', 'desk'].includes(st.id);
+  const nowMs = Date.now();
+  if (isSeat && (!char.lastPrankMs || nowMs - char.lastPrankMs > 40000)) {
     const cushion = state.props.find(p => p.kind === 'whoopeeCushion' && !p.heldBy && !p.isDragged && p.floor === st.floor && Math.abs(p.x - st.x) < 92);
     if (cushion) {
+      char.lastPrankMs = nowMs;
       char.gag = 'pranked';
       char.gagTimer = 5.5;
       char.needs.fun = clampNeed(char.needs.fun + 24);
@@ -1213,7 +1215,7 @@ export function findNearestTreeOrPlant(state, x, floor) {
     if (d < bestDist) { bestDist = d; best = { key: `${venue.id}_${st.id}_${Math.round(st.x)}`, x: st.x, y: st.y - 88, name: st.name }; }
   }
   // Villa & School Courtyard Garden Tree!
-  if ((venue.id === 'villa' || venue.id === 'school') && floor === 0 && Math.abs(1356 - x) < 180) {
+  if ((venue.id === 'villa' || venue.id === 'school') && floor === 0 && Math.abs(1356 - x) < 230) {
     best = { key: 'garden_tree', x: 1356, y: 420, name: 'Garden Tree' };
   }
   // Potted flower props
@@ -1919,6 +1921,20 @@ export function stepSimulation(state, realDt) {
   }
   wf.bathFull = wf.bathWaterLevel > 0.22;
 
+  // Auto-shut forgotten running sink/shower after 14s when nobody is in the bathroom!
+  if (wf.sinkOn) {
+    wf._sinkIdle = (wf._sinkIdle || 0) + realDt;
+    const sk = getActiveStations(state).find(s => s.id === 'sink');
+    if (sk && state.characters.some(c => c.floor === sk.floor && Math.abs(c.x - sk.x) < 150)) wf._sinkIdle = 0;
+    else if (wf._sinkIdle > 14) { wf.sinkOn = false; wf.sinkRunning = 0; wf._sinkIdle = 0; }
+  }
+  if (wf.showerOn) {
+    wf._showerIdle = (wf._showerIdle || 0) + realDt;
+    const sh = getActiveStations(state).find(s => s.id === 'shower');
+    if (sh && state.characters.some(c => c.floor === sh.floor && Math.abs(c.x - sh.x) < 140)) wf._showerIdle = 0;
+    else if (wf._showerIdle > 14) { wf.showerOn = false; wf._showerIdle = 0; }
+  }
+
   // Ambient steam puffs when Rain Shower or Oven is ON
   if (wf.showerOn && Math.random() < realDt * 4.2) {
     const sh = getActiveStations(state).find(s => s.id === 'shower');
@@ -2279,15 +2295,18 @@ function chooseNextAutonomousAction(state, c) {
       }
     }
     if (trait && trait.loves.includes(st.action)) score += 24;
-    if (pastBedtime && (st.id === 'bed' || st.id === 'examBed')) score += 160;
-    else if (pastBedtime && (st.id === 'sofa' || st.id === 'hammock' || st.id === 'bauhausSofa')) score += 45;
+    // True Sims Need-Priority & Circadian Sleep Curve!
+    const exhausted = c.needs.energy < 28;
+    if ((pastBedtime || exhausted) && (st.id === 'bed' || st.id === 'examBed')) score = (score + 160) * 4;
+    else if ((pastBedtime || exhausted) && (st.id === 'sofa' || st.id === 'hammock' || st.id === 'bauhausSofa')) score += 90;
+    else if ((pastBedtime || exhausted) && st.action !== 'sleep') score *= 0.28;
     else if (st.id === 'bed' && h >= 8 && h < 19.5 && c.needs.energy > 45) score -= 24;
 
     if (state.venueType === 'church') {
       if (c.role === 'priest' && st.id === 'lectern') score += 120;
       else if (c.role === 'choir' && st.id === 'stageMic') score += 120;
       else if (c.role === 'organ' && (st.id === 'organ' || st.id === 'harpsichord')) score += 110;
-      else if (st.id === 'altarPews' || st.id === 'sofa') score += 68;
+      else if (st.id === 'altarPews' || st.id === 'pewBench') score += 68;
     } else if (state.venueType === 'lighthouse') {
       if (c.role === 'keeper' && (st.id === 'fresnelLens' || st.id === 'telescope' || st.id === 'chalkboard')) score += 85;
     } else if (state.venueType === 'skichalet' && st.id === 'skiSlope') {

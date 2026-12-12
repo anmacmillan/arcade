@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette, getFloorY
-} from './world.js?v=19';
-import { getVenueConfig } from './venues.js?v=19';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=19';
+} from './world.js?v=20';
+import { getVenueConfig } from './venues.js?v=20';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=20';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -53,13 +53,37 @@ export function getRoomBadgeRect(room) {
 export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo = null, remotePeers = [], activeRoomId = 'town') {
   const sky = getSkyPalette(state.timeHours);
   const venue = getVenueConfig(state.venueType || 'villa');
+  const weather = state.worldFlags?.weather || 'sunny';
 
-  // 1. Sky
+  // 1. Unified Sky + Weather Atmosphere (single source of truth for clock + weather!)
   const skyGrad = ctx.createLinearGradient(0, 0, 0, viewH);
-  skyGrad.addColorStop(0, sky.top); skyGrad.addColorStop(1, sky.bot);
+  if (weather === 'storm') {
+    skyGrad.addColorStop(0, sky.star > 0.5 ? '#12182e' : '#3d4c6b');
+    skyGrad.addColorStop(1, sky.star > 0.5 ? '#263050' : '#6c7d9c');
+  } else if (weather === 'rain') {
+    skyGrad.addColorStop(0, sky.star > 0.5 ? '#16203d' : '#6889ad');
+    skyGrad.addColorStop(1, sky.star > 0.5 ? '#2b3a60' : '#acc3d9');
+  } else if (weather === 'snow') {
+    skyGrad.addColorStop(0, sky.star > 0.5 ? '#1b264a' : '#96bad9');
+    skyGrad.addColorStop(1, sky.star > 0.5 ? '#344570' : '#e2eff8');
+  } else {
+    skyGrad.addColorStop(0, sky.top); skyGrad.addColorStop(1, sky.bot);
+  }
   ctx.fillStyle = skyGrad; ctx.fillRect(0, 0, viewW, viewH);
 
-  if (sky.star > 0.04) {
+  // Rainbow belongs in the SKY BEHIND the buildings (daytime/dusk only — never slashing over roofs!)
+  if (weather === 'rainbow' && state.timeHours >= 6 && state.timeHours <= 20.5) {
+    ctx.save();
+    const cols = ['rgba(255,107,107,0.34)', 'rgba(255,169,77,0.34)', 'rgba(255,224,102,0.34)', 'rgba(105,219,124,0.34)', 'rgba(77,171,247,0.34)', 'rgba(151,117,250,0.34)'];
+    const rBase = Math.min(viewW, viewH) * 0.68;
+    cols.forEach((col, idx) => {
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(10, rBase * 0.024);
+      ctx.beginPath(); ctx.arc(viewW * 0.5, viewH * 0.72, rBase - idx * Math.max(10, rBase * 0.024), Math.PI * 1.06, Math.PI * 1.94); ctx.stroke();
+    });
+    ctx.restore();
+  }
+
+  if (sky.star > 0.04 && weather !== 'storm' && weather !== 'rain') {
     ctx.save();
     for (let i = 0; i < 60; i++) {
       const sx = ((i * 211.7) % 1000) / 1000 * viewW;
@@ -135,8 +159,8 @@ export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo =
   // Foreground overlays (bed duvet, bathtub front wall + bubbles)
   drawStationOverlays(ctx, state, venue, nowSec);
 
-  // Foreground street life (hide scooter when underground basement occupies foreground)
-  if (!venue.hasBasement) drawStreetForeground(ctx, state, sky, nowSec);
+  // Foreground street life (hide road & cars at Lighthouse ocean island and underground basement venues!)
+  if (!venue.hasBasement && venue.layout !== 'tower') drawStreetForeground(ctx, state, venue, sky, nowSec);
 
   // Volumetric lighting: dusk wash, lamps, switchable decor glow cones!
   drawLightingOverlay(ctx, state, venue, sky, nowSec);
@@ -178,27 +202,31 @@ export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo =
 // =========================================================================
 function drawCelestialsAndClouds(ctx, state, sky, nowSec) {
   const hour = state.timeHours;
+  const weather = state.worldFlags?.weather || 'sunny';
+  const overcast = weather === 'storm' || weather === 'rain';
   const isDay = hour >= 6 && hour <= 19;
   const arcT = isDay ? (hour - 6) / 13 : ((hour >= 19 ? hour - 19 : hour + 5) / 11);
   const cx = 180 + arcT * (WORLD_W - 360), cy = 148 - Math.sin(arcT * Math.PI) * 96;
 
   ctx.save();
-  if (isDay) {
-    const glow = ctx.createRadialGradient(cx, cy, 12, cx, cy, 92);
-    glow.addColorStop(0, 'rgba(255, 245, 170, 0.96)');
-    glow.addColorStop(0.5, 'rgba(255, 224, 125, 0.34)');
-    glow.addColorStop(1, 'rgba(255, 224, 125, 0)');
-    ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, 92, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffe57f'; ctx.beginPath(); ctx.arc(cx, cy, 32, 0, Math.PI * 2); ctx.fill();
-  } else {
-    const mg = ctx.createRadialGradient(cx, cy, 8, cx, cy, 68);
-    mg.addColorStop(0, 'rgba(255, 246, 200, 0.48)'); mg.addColorStop(1, 'rgba(255, 246, 200, 0)');
-    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(cx, cy, 68, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff5cc'; ctx.beginPath(); ctx.arc(cx, cy, 26, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = sky.top; ctx.beginPath(); ctx.arc(cx + 10, cy - 6, 22, 0, Math.PI * 2); ctx.fill();
+  if (!overcast) {
+    if (isDay) {
+      const glow = ctx.createRadialGradient(cx, cy, 12, cx, cy, 92);
+      glow.addColorStop(0, 'rgba(255, 245, 170, 0.96)');
+      glow.addColorStop(0.5, 'rgba(255, 224, 125, 0.34)');
+      glow.addColorStop(1, 'rgba(255, 224, 125, 0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(cx, cy, 92, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffe57f'; ctx.beginPath(); ctx.arc(cx, cy, 32, 0, Math.PI * 2); ctx.fill();
+    } else {
+      const mg = ctx.createRadialGradient(cx, cy, 8, cx, cy, 68);
+      mg.addColorStop(0, 'rgba(255, 246, 200, 0.48)'); mg.addColorStop(1, 'rgba(255, 246, 200, 0)');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(cx, cy, 68, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff5cc'; ctx.beginPath(); ctx.arc(cx, cy, 26, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = sky.top; ctx.beginPath(); ctx.arc(cx + 10, cy - 6, 22, 0, Math.PI * 2); ctx.fill();
+    }
   }
 
-  ctx.fillStyle = sky.star > 0.5 ? 'rgba(180, 192, 240, 0.18)' : 'rgba(255, 252, 246, 0.88)';
+  ctx.fillStyle = weather === 'storm' ? 'rgba(72, 84, 114, 0.85)' : (weather === 'rain' ? 'rgba(136, 158, 186, 0.82)' : (sky.star > 0.5 ? 'rgba(180, 192, 240, 0.18)' : 'rgba(255, 252, 246, 0.88)'));
   [{ x: 160, y: 92, s: 1.15, spd: 8 }, { x: 640, y: 66, s: 0.95, spd: 6 }, { x: 1180, y: 100, s: 1.25, spd: 7.5 }, { x: 1720, y: 76, s: 1.0, spd: 6.5 }].forEach(cl => {
     const x = ((cl.x + nowSec * cl.spd) % (WORLD_W + 320)) - 160;
     ctx.beginPath();
@@ -246,6 +274,15 @@ function drawDistantNeighbourhood(ctx, sky) {
 }
 
 function drawGroundAndStreet(ctx, sky, venue) {
+  if (venue?.layout === 'tower') {
+    // Lighthouse sits on an open ocean reef — sparkling Atlantic waves all the way down, NO suburban cobble road!
+    const deep = ctx.createLinearGradient(0, FLOOR_0_Y - 30, 0, WORLD_H + 140);
+    deep.addColorStop(0, sky.star > 0.5 ? '#1c4f6b' : '#4db4d4');
+    deep.addColorStop(0.35, sky.star > 0.5 ? '#143b54' : '#2f8eb2');
+    deep.addColorStop(1, sky.star > 0.5 ? '#0d2638' : '#1b6485');
+    ctx.fillStyle = deep; ctx.fillRect(-2600, FLOOR_0_Y - 30, WORLD_W + 5200, 720);
+    return;
+  }
   const isSpooky = venue?.id === 'haunted' || venue?.id === 'dracula';
   const g = ctx.createLinearGradient(0, FLOOR_0_Y - 12, 0, FLOOR_0_Y + 38);
   g.addColorStop(0, isSpooky ? '#3a574d' : (sky.star > 0.5 ? '#366558' : '#96df8a'));
@@ -727,30 +764,31 @@ function drawLighthouseTowerStructure(ctx, state, venue, sky, nowSec, activeRoom
   ctx.fillRect(topL - 10, FLOOR_0_TOP - 8, (topR - topL) + 20, 18); ctx.strokeRect(topL - 10, FLOOR_0_TOP - 8, (topR - topL) + 20, 18);
   drawStaircase(ctx, 1030, FLOOR_1_Y, FLOOR_0_Y, 'lighthouse');
 
-  // 5. Overhanging Cast-Iron Gallery Deck + Diamond-Glass Lantern Cupola + Red Copper Dome!
+  // 5. Overhanging Cast-Iron Gallery Deck + Flush Diamond-Glass Lantern Cupola + Red Copper Dome (ZERO gap!)
   ctx.fillStyle = '#2d3340'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
   roundRect(ctx, topL - 62, ROOF_EAVE_Y - 12, (topR - topL) + 124, 18, 6); ctx.fill(); ctx.stroke();
-  // Iron gallery railing
   ctx.fillRect(topL - 56, ROOF_EAVE_Y - 34, (topR - topL) + 112, 5);
   for (let gx = topL - 48; gx <= topR + 48; gx += 26) ctx.fillRect(gx, ROOF_EAVE_Y - 32, 4, 22);
-  // Red iron watch-wall base under glass lantern
-  ctx.fillStyle = '#d64545'; roundRect(ctx, midX - 108, ROOF_EAVE_Y - 56, 216, 44, 6); ctx.fill(); ctx.stroke();
-  // Glowing glass Lantern Room Cupola
+  // Red watch-wall base flush on gallery deck
+  const lanternBaseY = ROOF_EAVE_Y - 52;
+  ctx.fillStyle = '#d64545'; roundRect(ctx, midX - 108, lanternBaseY, 216, 42, 6); ctx.fill(); ctx.stroke();
+  // Glowing glass Lantern Room Cupola seated directly on red watch-wall base!
+  const glassTopY = lanternBaseY - 76;
   ctx.fillStyle = state.worldFlags.lighthouseBeam !== false ? '#fff5b8' : '#c8e4f0';
-  roundRect(ctx, midX - 92, ROOF_PEAK_Y - 46, 184, 78, 8); ctx.fill(); ctx.stroke();
+  roundRect(ctx, midX - 92, glassTopY, 184, 78, 6); ctx.fill(); ctx.stroke();
   ctx.strokeStyle = '#384052'; ctx.lineWidth = 2;
   for (let lx = midX - 66; lx <= midX + 66; lx += 33) {
-    ctx.beginPath(); ctx.moveTo(lx, ROOF_PEAK_Y - 46); ctx.lineTo(lx, ROOF_PEAK_Y + 32); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(lx, glassTopY); ctx.lineTo(lx, lanternBaseY + 2); ctx.stroke();
   }
-  // Classic Red Copper Lighthouse Dome + Brass Finial Ball!
+  // Classic Red Copper Lighthouse Dome seated directly on glass cupola + Brass Finial!
   ctx.fillStyle = '#c83e4d'; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
-  ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y - 44, 96, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-  ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y - 146, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  // Plaque
-  ctx.fillStyle = '#1f334a'; roundRect(ctx, midX - 156, ROOF_EAVE_Y - 50, 312, 28, 9); ctx.fill();
-  ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#fff9ee'; ctx.font = '700 13px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('🗼 EDDYSTONE LIGHTHOUSE ⚓', midX, ROOF_EAVE_Y - 36);
+  ctx.beginPath(); ctx.arc(midX, glassTopY + 2, 96, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(midX, glassTopY - 98, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  // Warm cream/wood plaque
+  ctx.fillStyle = '#fff6e4'; roundRect(ctx, midX - 156, ROOF_EAVE_Y - 44, 312, 28, 10); ctx.fill();
+  ctx.strokeStyle = '#c9975b'; ctx.lineWidth = 2.2; ctx.stroke();
+  ctx.fillStyle = '#4a3326'; ctx.font = '700 13px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('🗼 EDDYSTONE LIGHTHOUSE ⚓', midX, ROOF_EAVE_Y - 30);
   ctx.restore();
 }
 
@@ -1913,15 +1951,18 @@ function drawStation3D(ctx, st, state, nowSec) {
         ctx.strokeStyle = '#deb452'; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(x + 2, y - 58); ctx.lineTo(x + 2, y - 70); ctx.lineTo(x + 9, y - 70); ctx.stroke();
       }
       if (running) {
-        // Animated glistening water stream + rippling basin!
-        const wg = ctx.createLinearGradient(x, y - 68, x, y - 44);
-        wg.addColorStop(0, 'rgba(130, 232, 255, 0.95)'); wg.addColorStop(1, 'rgba(92, 206, 255, 0.55)');
+        // Soft tapered translucent faucet water stream + delicate basin ripples!
+        const wg = ctx.createLinearGradient(x, y - 66, x, y - 46);
+        wg.addColorStop(0, 'rgba(148, 232, 255, 0.72)'); wg.addColorStop(1, 'rgba(116, 214, 255, 0.34)');
         ctx.fillStyle = wg;
-        const wobble = Math.sin(nowSec * 22) * 1.4;
-        ctx.fillRect(x - 2.5 + wobble * 0.3, y - 66, 5, 20 + wobble);
-        ctx.strokeStyle = 'rgba(124, 229, 255, 0.85)'; ctx.lineWidth = 1.6;
-        const rr = 6 + ((nowSec * 18) % 10);
-        ctx.beginPath(); ctx.ellipse(x, y - 47, rr, rr * 0.35, 0, 0, Math.PI * 2); ctx.stroke();
+        const wob = Math.sin(nowSec * 20) * 0.9;
+        ctx.beginPath();
+        ctx.moveTo(x - 1.5, y - 66); ctx.lineTo(x + 1.5, y - 66);
+        ctx.lineTo(x + 3.2 + wob, y - 47); ctx.lineTo(x - 3.2 + wob, y - 47);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(140, 228, 255, 0.65)'; ctx.lineWidth = 1.3;
+        const rr = 5 + ((nowSec * 16) % 9);
+        ctx.beginPath(); ctx.ellipse(x, y - 47, rr, rr * 0.32, 0, 0, Math.PI * 2); ctx.stroke();
       }
       break;
     }
@@ -2349,14 +2390,18 @@ function drawStation3D(ctx, st, state, nowSec) {
           });
           ctx.stroke();
         }
-        // Written chalk text!
+        // Written chalk text auto-fitted to blackboard width!
         const txt = wf.chalkText || ['2 + 2 = 4 ✨', '🪐 ☀️ 🌍 🌙', '🌈 Art Day!', '🎵 Do Re Mi'][(wf.chalkLesson || 0) % 4];
         if (txt) {
           ctx.fillStyle = '#fff9ee';
-          ctx.font = '700 13px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
           const lines = String(txt).split('\n').slice(0, 3);
           lines.forEach((ln, idx) => {
-            ctx.fillText(ln.slice(0, 22), bx + bw / 2, by + bh / 2 + (idx - (lines.length - 1) / 2) * 16);
+            const clean = ln.slice(0, 24);
+            let fs = 12;
+            ctx.font = `700 ${fs}px Fredoka, sans-serif`;
+            while (fs > 8 && ctx.measureText(clean).width > bw - 8) { fs -= 1; ctx.font = `700 ${fs}px Fredoka, sans-serif`; }
+            ctx.fillText(clean, bx + bw / 2, by + bh / 2 + (idx - (lines.length - 1) / 2) * (fs + 3));
           });
         }
         ctx.restore();
@@ -2738,6 +2783,18 @@ function drawStation3D(ctx, st, state, nowSec) {
       roundRect(ctx, x - 16, y - 98, 32, 14, 3); ctx.fill(); ctx.stroke();
       break;
     }
+    case 'pewBench': {
+      // Carved Warm Oak Cathedral Congregation Pew Bench!
+      drawSoftShadow(ctx, x, y + 3, 84, 9);
+      drawBox3D(ctx, x - 78, y - 44, 156, 30, 12, '#a8764c', '#8f603a', '#70492b', 6);
+      drawBox3D(ctx, x - 82, y - 22, 164, 14, 16, '#c28d5e', '#a47248', '#835834', 5);
+      // Gothic side pew ends + crimson velvet cushion
+      ctx.fillStyle = '#9b3048'; roundRect(ctx, x - 74, y - 28, 148, 8, 4); ctx.fill();
+      ctx.fillStyle = '#7c5130'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+      roundRect(ctx, x - 84, y - 54, 12, 54, 5); ctx.fill(); ctx.stroke();
+      roundRect(ctx, x + 72, y - 54, 12, 54, 5); ctx.fill(); ctx.stroke();
+      break;
+    }
     case 'altarPews': {
       const apImg = getSpriteImage('furn_altar_pews');
       drawSoftShadow(ctx, x, y + 5, 92, 14);
@@ -2873,12 +2930,27 @@ function drawStation3D(ctx, st, state, nowSec) {
       ctx.save();
       const sLeft = x - 186, sRight = x + 204, sBase = y + 6, sTop = y - 348;
 
-      // 1. Multi-tier sweeping snowy mountain piste with crisp corduroy grooming!
+      // 0. Soft Watercolour Alpine Mountain Silhouettes behind the piste!
+      const mtnG = ctx.createLinearGradient(x, y - 410, x, y - 160);
+      mtnG.addColorStop(0, '#c8dff2'); mtnG.addColorStop(1, '#9abbd9');
+      ctx.fillStyle = mtnG;
+      ctx.beginPath();
+      ctx.moveTo(sLeft, y - 80);
+      ctx.quadraticCurveTo(sLeft + 90, y - 340, x - 18, y - 280);
+      ctx.quadraticCurveTo(x + 86, y - 415, sRight, y - 300);
+      ctx.lineTo(sRight, sBase); ctx.lineTo(sLeft, sBase); ctx.closePath(); ctx.fill();
+      // Soft snow caps on distant alpine peaks
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.beginPath();
+      ctx.moveTo(x + 32, y - 322); ctx.quadraticCurveTo(x + 86, y - 415, x + 150, y - 332);
+      ctx.quadraticCurveTo(x + 90, y - 310, x + 32, y - 322); ctx.closePath(); ctx.fill();
+
+      // 1. Multi-tier sweeping snowy mountain piste with soft watercolour shading!
       const pisteG = ctx.createLinearGradient(sLeft, sTop, sRight, sBase);
       pisteG.addColorStop(0, '#ffffff');
-      pisteG.addColorStop(0.55, '#eef8ff');
-      pisteG.addColorStop(1, '#d6ecfb');
-      ctx.fillStyle = pisteG; ctx.strokeStyle = 'rgba(130, 165, 198, 0.55)'; ctx.lineWidth = 2;
+      pisteG.addColorStop(0.55, '#eef7fd');
+      pisteG.addColorStop(1, '#d3e8f8');
+      ctx.fillStyle = pisteG; ctx.strokeStyle = 'rgba(130, 165, 198, 0.45)'; ctx.lineWidth = 2;
       ctx.beginPath();
       ctx.moveTo(sLeft, sBase);
       ctx.lineTo(sLeft + 10, y - 76);
@@ -3228,20 +3300,22 @@ function drawStationOverlays(ctx, state, venue, nowSec) {
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.52)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(shower.x - 26, shower.y - 134); ctx.lineTo(shower.x - 2, shower.y - 102); ctx.stroke();
     if (state.worldFlags.showerOn) {
-      // Rising steam clouds above the shower cabin
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.52)';
+      // Delicate soft translucent steam wisps above the shower cabin
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.38)';
       for (let i = 0; i < 4; i++) {
-        const sy = shower.y - 150 - ((nowSec * 18 + i * 14) % 34);
-        ctx.beginPath(); ctx.arc(shower.x - 18 + i * 12, sy, 8 + (i % 2) * 3, 0, Math.PI * 2); ctx.fill();
+        const sy = shower.y - 148 - ((nowSec * 15 + i * 12) % 28);
+        ctx.beginPath(); ctx.arc(shower.x - 14 + i * 9, sy, 5.5 + (i % 2) * 2.5, 0, Math.PI * 2); ctx.fill();
       }
     }
     ctx.restore();
   }
 }
 
-function drawStreetForeground(ctx, state, sky, nowSec) {
+function drawStreetForeground(ctx, state, venue, sky, nowSec) {
   ctx.save();
-  for (const lx of [48, 1185, 1982]) {
+  // Only place street lamps OUTSIDE building walls (never stabbing through wide loft interiors!)
+  const lampXs = venue.layout === 'loft' ? [48, 1982] : [48, 1185, 1982];
+  for (const lx of lampXs) {
     ctx.fillStyle = '#554d5c'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
     roundRect(ctx, lx - 4.5, FLOOR_0_Y - 122, 9, 152, 4); ctx.fill(); ctx.stroke();
     roundRect(ctx, lx - 13, FLOOR_0_Y + 20, 26, 11, 5); ctx.fill(); ctx.stroke();
@@ -4450,17 +4524,17 @@ function drawBathWaterPlumbing(ctx, x, y, level, plugged, tapOn, nowSec, hasSpri
 
 function drawWeatherOverlay(ctx, state, venue, nowSec) {
   const weather = state.worldFlags?.weather || 'sunny';
-  if (weather === 'sunny') return;
+  if (weather === 'sunny' || weather === 'rainbow') return;
   ctx.save();
-  if (weather === 'rainbow') {
-    const cols = ['rgba(255,107,107,0.34)', 'rgba(255,169,77,0.34)', 'rgba(255,224,102,0.34)', 'rgba(105,219,124,0.34)', 'rgba(77,171,247,0.34)', 'rgba(151,117,250,0.34)'];
-    cols.forEach((col, idx) => {
-      ctx.strokeStyle = col; ctx.lineWidth = 16;
-      ctx.beginPath();
-      ctx.arc(WORLD_W * 0.5, 620, 760 - idx * 16, Math.PI * 1.08, Math.PI * 1.92);
-      ctx.stroke();
-    });
-  } else if (weather === 'rain' || weather === 'storm') {
+  // Clip weather precipitation to EXTERIOR ONLY (even-odd mask cuts out every indoor room so rain/snow NEVER falls inside houses or Church!)
+  ctx.beginPath();
+  ctx.rect(-1800, -500, WORLD_W + 3600, WORLD_H + 1500);
+  for (const rm of venue.rooms) {
+    if (rm.building === 'outdoor' || !rm.wall) continue;
+    ctx.rect(rm.x1, rm.y1, rm.x2 - rm.x1, rm.y2 - rm.y1);
+  }
+  ctx.clip('evenodd');
+  if (weather === 'rain' || weather === 'storm') {
     // Soft stormy atmospheric tint
     ctx.fillStyle = weather === 'storm' ? 'rgba(34, 48, 82, 0.24)' : 'rgba(62, 92, 134, 0.12)';
     ctx.fillRect(-1600, -400, WORLD_W + 3200, WORLD_H + 1200);
@@ -4513,7 +4587,8 @@ function drawBubble(ctx, c, nowSec) {
   const popScale = age < 0.24 ? (0.4 + Math.sin((age / 0.24) * Math.PI * 0.68) * 0.72) : 1.0;
   const alpha = Math.min(1, b.timer * 2.5, age * 7 + 0.15);
   const dir = c.facing || 1;
-  const bx = c.x + dir * 22, by = c.y - (c.isPet ? 68 : 118) + Math.sin(nowSec * 4.2) * 2.6;
+  // Offset bubble cleanly to the side so it NEVER overlaps the Sims selection plumbob diamond!
+  const bx = c.x + dir * 38, by = c.y - (c.isPet ? 66 : 114) + Math.sin(nowSec * 4.2) * 2.6;
 
   ctx.save();
   ctx.globalAlpha = Math.max(0, alpha);

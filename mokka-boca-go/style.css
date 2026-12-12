@@ -205,7 +205,10 @@ button.pill:active, a.pill:active {
   top: max(60px, calc(env(safe-area-inset-top) + 52px));
   left: 50%;
   transform: translateX(-50%);
-  max-width: min(92vw, 540px);
+  max-width: min(86vw, 580px);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   display: inline-flex;
   align-items: center;
   gap: 8px;

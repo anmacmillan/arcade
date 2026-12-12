@@ -10,7 +10,7 @@ import {
   FLOOR_1_TOP, FLOOR_1_Y, FLOOR_0_TOP, FLOOR_0_Y, FLOOR_B_TOP, FLOOR_B_Y,
   VILLA_LEFT, VILLA_RIGHT, GARDEN_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   STATIONS as VILLA_STATIONS, ROOMS as VILLA_ROOMS
-} from './world.js?v=19';
+} from './world.js?v=20';
 
 export const VENUE_TYPES = [
   { id: 'villa',         name: 'Family Villa',      emoji: '🏡', defaultRoof: 'coral',    desc: 'Storybook Villa, Garden & Mokka Café' },
@@ -546,9 +546,9 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'organ',     name: 'Cathedral Organ', emoji: '🎹', room: 'ch_choir', floor: 1, x: 750,  y: FLOOR_1_Y, w: 128, h: 162, capacity: 1, tappable: true, action: 'music', verb: 'playing soaring Bach cathedral organ music', effects: { fun: 36, social: 14 }, duration: 7.5, stars: 6 },
         { id: 'schoolBell',name: 'Steeple Bell',    emoji: '🔔', room: 'ch_vault', floor: 1, x: 1120, y: FLOOR_1_Y, w: 72,  h: 112, capacity: 0, tappable: true },
         { id: 'bookshelf', name: 'Hymnals & Choir', emoji: '📚', room: 'ch_vault', floor: 1, x: 1420, y: FLOOR_1_Y, w: 80,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'selecting Sunday choir hymn books', effects: { fun: 22, energy: 8 }, duration: 6, stars: 3 },
-        // Grand Open Nave: Congregation Pews + Chancel + Pulpit & High Altar!
+        // Grand Open Nave: Congregation Pews + Chancel + Pulpit & High Altar (carved oak pews, NO pink sofa!)
         { id: 'altarPews', name: 'Front Pews',      emoji: '⛪', room: 'ch_nave',  floor: 0, x: 320,  y: FLOOR_0_Y, w: 190, h: 134, capacity: 3, tappable: true, action: 'attend', verb: 'attending Sunday service in the oak pews', effects: { energy: 26, social: 22, fun: 18 }, duration: 8, stars: 5 },
-        { id: 'sofa',      name: 'Nave Pews',       emoji: '🪵', room: 'ch_nave',  floor: 0, x: 780,  y: FLOOR_0_Y, w: 180, h: 110, capacity: 3, action: 'attend', verb: 'listening peacefully to the choir & sermon', effects: { energy: 24, social: 20, fun: 18 }, duration: 8 },
+        { id: 'pewBench',  name: 'Nave Pews',       emoji: '🪵', room: 'ch_nave',  floor: 0, x: 780,  y: FLOOR_0_Y, w: 190, h: 110, capacity: 3, action: 'attend', verb: 'listening peacefully to the choir & sermon', effects: { energy: 24, social: 20, fun: 18 }, duration: 8 },
         { id: 'lectern',   name: 'Pulpit & Altar',  emoji: '🕯️', room: 'ch_nave',  floor: 0, x: 1240, y: FLOOR_0_Y, w: 160, h: 148, capacity: 1, tappable: true, action: 'preach', verb: 'delivering a warm joyful village sermon!', effects: { social: 28, fun: 24 }, duration: 8, stars: 6 },
         { id: 'harpsichord',name:'Chancel Clavier', emoji: '🎼', room: 'ch_nave',  floor: 0, x: 1490, y: FLOOR_0_Y, w: 124, h: 136, capacity: 1, tappable: true, action: 'music', verb: 'accompanying the village choir', effects: { fun: 32, social: 14 }, duration: 6.5, stars: 5 },
         { id: 'flowers',   name: 'Churchyard Roses',emoji: '🌷', room: 'ch_yard',  floor: 0, x: 1790, y: FLOOR_0_Y, w: 118, h: 76,  capacity: 1, tappable: true, action: 'garden', verb: 'arranging fresh churchyard lilies & roses', effects: { fun: 22 }, duration: 5.5, stars: 4 },
@@ -1221,16 +1221,21 @@ export function buildEnrichedPropsForVenue(venueType, baseProps) {
     const padX = 36;
     const span = Math.max(44, (room.x2 - room.x1) - padX * 2);
     const isInterior = room.building !== 'outdoor' && room.wall;
-    // Place props naturally across UPPER WALL SHELVES, LOWER WALL SHELVES, TABLETOPS, and FLOOR — so every shelf & table holds real pickable objects!
+    const isSkiOutdoor = room.id === 'sk_slope';
+    // Cap outdoor ski slope clutter to 4 natural alpine props positioned along the diagonal piste!
+    const targetNeeded = isSkiOutdoor ? Math.min(4, needed) : Math.min(8, needed);
     const tierOffsets = isInterior
       ? [-186, -134, -68, -14, -186, -134, -68, -28, -134, -68]
       : [-10, -28, -18, -42, -12, -32, -20, -38, -14, -26];
 
-    for (let i = 0; i < needed && i < pool.length; i++) {
+    for (let i = 0; i < targetNeeded && i < pool.length; i++) {
       const kind = pool[i];
-      const frac = (i + 0.5) / needed;
-      const px = Math.round(room.x1 + padX + span * frac);
-      const py = floorY + tierOffsets[i % tierOffsets.length];
+      const frac = (i + 0.5) / Math.max(1, targetNeeded);
+      const jitterX = ((i * 37) % 15) - 7;
+      const px = Math.round(room.x1 + padX + span * frac + jitterX);
+      const py = isSkiOutdoor
+        ? Math.round(floorY - 12 - frac * 115) // Follow the snowy alpine slope contour!
+        : (floorY + tierOffsets[i % tierOffsets.length]);
       result.push([kind, px, py, room.floor]);
       usedKinds.add(kind);
     }
