@@ -489,13 +489,14 @@ export function planRoute(char, destX, destFloor) {
   char.waypoints = wps;
 }
 
-export function commandToStation(state, char, stationId, immediate = false) {
+export function commandToStation(state, char, stationId, immediate = false, isManual = false) {
   const st = findStation(state, stationId);
   if (!st) return false;
   if (st.petOnly && !char.isPet) return false;
   if (char.isPet && !st.petFriendly) return false;
 
   clearCurrentAction(char);
+  char.manualCommand = isManual;
   char.targetStationId = st.id;
   char.activityText = `Heading to ${st.name}`;
   showBubble(char, st.emoji, 'thought', 2.4);
@@ -533,7 +534,24 @@ export function clearCurrentAction(char) {
   char.targetPartnerId = null;
   char.waypoints = [];
   char.actionTimer = 0;
+  char.manualCommand = false;
   if (char.state !== 'dangling') char.state = 'idle';
+}
+
+export function freezeAllCharacters(state) {
+  for (const c of state.characters) {
+    if (c.state === 'dangling') continue;
+    c.waypoints = [];
+    c.targetPartnerId = null;
+    c.manualCommand = false;
+    // Keep someone tucked in bed or bath if they were already placed there, otherwise freeze standing still!
+    if (c.state === 'walking' || c.state === 'stairs' || c.state === 'chatting') {
+      c.targetStationId = null;
+      c.state = 'idle';
+      c.y = getFloorY(c.floor);
+    }
+    c.activityText = 'Paused (Static dollhouse mode)';
+  }
 }
 
 function beginStationAction(state, char, st) {
@@ -911,6 +929,19 @@ export function stepSimulation(state, realDt) {
     c.needs.hygiene = clampNeed(c.needs.hygiene - dt * (c.isPet ? 0.08 : 0.25));
     c.needs.social  = clampNeed(c.needs.social  - dt * 0.36);
     c.mood = getMoodInfo(c).id;
+
+    if (!state.freeWill && !c.manualCommand) {
+      // Static Toca Boca dollhouse mode: stay completely frozen right where placed!
+      if (c.state === 'walking' || c.state === 'stairs' || c.state === 'chatting') {
+        c.waypoints = [];
+        c.targetStationId = null;
+        c.targetPartnerId = null;
+        c.state = 'idle';
+        c.y = getFloorY(c.floor);
+      }
+      c.activityText = 'Waiting for you (Static mode)';
+      continue;
+    }
 
     if (c.state === 'walking' || c.state === 'stairs') stepMovement(state, c, dt);
     else if (c.state === 'acting') stepActing(state, c, dt);

@@ -9,13 +9,13 @@ import { getVenueConfig, getVenueCameraViews } from './venues.js';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
-  getActiveStations, serializeWorld, hydrateWorld, mergeRemoteWorld,
-  stepSimulation, commandToStation, commandChat, clearCurrentAction,
+  getActiveStations, getActiveRooms, serializeWorld, hydrateWorld, mergeRemoteWorld,
+  stepSimulation, commandToStation, commandChat, clearCurrentAction, freezeAllCharacters,
   givePropToCharacter, togglePropByTap, toggleStationByTap,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
 } from './sim.js';
 import {
-  renderWorld, computeCameraTransform, computeRoomFitCamera, screenToWorld, drawCharacterPortrait
+  renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait
 } from './renderer.js';
 import { loadRoomAssets } from './assets.js';
 import { renderIslandMap } from './island.js';
@@ -438,6 +438,17 @@ function endPointer(e) {
 
   if (d.type === 'pan') {
     if (!d.moved) {
+      // 1. Check clickable Room Name Badges (tap "🔍 Bedroom" to zoom full-screen, tap again to zoom out!)
+      for (const rm of getActiveRooms(state)) {
+        if (rm.id === 'stairs0' || rm.id === 'stairs1' || !rm.wall) continue;
+        const br = getRoomBadgeRect(rm);
+        if (d.startX >= br.x - 4 && d.startX <= br.x + br.w + 4 && d.startY >= br.y - 4 && d.startY <= br.y + br.h + 4) {
+          sound.pop();
+          focusCameraView(activeRoomView === rm.id ? 'town' : rm.id);
+          return;
+        }
+      }
+      // 2. Check tappable interactive stations
       for (const st of getActiveStations(state)) {
         if (!st.tappable) continue;
         if (Math.abs(d.startX - st.x) < st.w * 0.56 && d.startY <= st.y + 12 && d.startY >= st.y - st.h - 14) {
@@ -699,6 +710,12 @@ btnWill.addEventListener('click', () => {
   btnWill.classList.toggle('active', state.freeWill);
   willLabel.textContent = state.freeWill ? 'Alive' : 'Static';
   sound.switchClick(state.freeWill);
+  if (!state.freeWill) {
+    freezeAllCharacters(state);
+    postTicker(state, '🧸', 'Static mode ON — everyone froze right where they are!');
+  } else {
+    postTicker(state, '✨', 'Alive mode ON — everyone is thinking, walking & chatting again!');
+  }
 });
 
 btnSound.addEventListener('click', () => {
@@ -840,7 +857,7 @@ function updateInspectorUI() {
     if (!st.action || st.capacity === 0) continue;
     if (st.petOnly && !c.isPet) continue;
     if (c.isPet && !st.petFriendly) continue;
-    cmds.push({ emoji: st.emoji, label: st.name.split(' ')[0], fn: () => commandToStation(state, c, st.id) });
+    cmds.push({ emoji: st.emoji, label: st.name.split(' ')[0], fn: () => commandToStation(state, c, st.id, false, true) });
   }
 
   for (const cmd of cmds.slice(0, 11)) {
@@ -1001,7 +1018,7 @@ function tick(now) {
   stepSimulation(state, dt);
 
   const remotePeersInHouse = onlinePlayers.filter(p => p.clientId !== CLIENT_ID && p.worldSlug === state.worldSlug);
-  viewport = renderWorld(ctx, state, viewW, viewH, nowSec, camera, drag && drag.moved ? drag : null, remotePeersInHouse);
+  viewport = renderWorld(ctx, state, viewW, viewH, nowSec, camera, drag && drag.moved ? drag : null, remotePeersInHouse, activeRoomView);
 
   if (!islandOverlay.classList.contains('hidden')) {
     islandHitZones = renderIslandMap(islandCtx, viewW, viewH, nowSec, islandPlots, onlinePlayers, state.worldSlug, islandHoverSlot);
