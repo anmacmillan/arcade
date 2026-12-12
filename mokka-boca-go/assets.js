@@ -1,48 +1,143 @@
-// Room gouache backdrop loader & procedural warm paper-grain texture generator.
+// Studio Asset Loader for Mokka Boca Go v9:
+// Loads all 16 cohesive Nano Banana 3 illustrated 1-point perspective room plates
+// + 41 transparent PNG character, skeleton, pet, and hero 3/4 furniture sprites!
 
 export const ROOM_IMAGES = {};
+export const SPRITE_IMAGES = {};
 
-const IMAGE_FILES = {
-  bath:    'assets/room_bath.jpg',
-  kitchen: 'assets/room_kitchen.jpg',
-  living:  'assets/room_living.jpg',
+const ASSET_VER = '?v=9';
+
+const ROOM_FILES = {
+  // Villa & Mokka Café
+  bedroom:           'assets/room_bedroom.jpg',
+  bath:              'assets/room_bath.jpg',
+  kitchen:           'assets/room_kitchen.jpg',
+  living:            'assets/room_living.jpg',
+  cafe:              'assets/room_cafe.jpg',
+  // School (Mokka Academy)
+  classroom:         'assets/room_school_class.jpg',
+  science:           'assets/room_school_lab.jpg',
+  cafeteria:         'assets/room_school_cafe.jpg',
+  music:             'assets/room_school_lab.jpg',
+  library:           'assets/room_school_cafe.jpg',
+  // Hospital (Sunny Hospital)
+  clinic:            'assets/room_hospital_clinic.jpg',
+  ward:              'assets/room_hospital_ward.jpg',
+  reception:         'assets/room_hospital_clinic.jpg',
+  nursery:           'assets/room_hospital_ward.jpg',
+  pharmacy:          'assets/room_cafe.jpg',
+  // Theme Park
+  arcade:            'assets/room_park_arcade.jpg',
+  photo:             'assets/room_park_arcade.jpg',
+  sweets:            'assets/room_park_carousel.jpg',
+  carousel:          'assets/room_park_carousel.jpg',
+  tent:              'assets/room_park_carousel.jpg',
+  // Haunted Manor (+ Underground Stone Basement Crypt!)
+  attic:             'assets/room_haunted_attic.jpg',
+  potion:            'assets/room_haunted_attic.jpg',
+  spookylib:         'assets/room_haunted_ballroom.jpg',
+  ballroom:          'assets/room_haunted_ballroom.jpg',
+  crystal:           'assets/room_haunted_crystal.jpg',
+  basement:          'assets/room_haunted_basement.jpg',
 };
 
+const SPRITE_FILES = {
+  // Core Cast Characters & Friendly Basement Skeleton
+  char_mokka:          'assets/sprites/char_mokka.png',
+  char_pippa:          'assets/sprites/char_pippa.png',
+  char_boba:           'assets/sprites/char_boba.png',
+  char_lulu:           'assets/sprites/char_lulu.png',
+  char_sunny:          'assets/sprites/char_sunny.png',
+  char_skeleton:       'assets/sprites/char_skeleton.png',
+  // Adorable Pets & Phasing Ghost
+  pet_cat:             'assets/sprites/pet_cat.png',
+  pet_puppy:           'assets/sprites/pet_puppy.png',
+  pet_bunny:           'assets/sprites/pet_bunny.png',
+  pet_ghost:           'assets/sprites/pet_ghost.png',
+  // Full Studio 3/4 Furniture Library (Villa, Café, School, Hospital, Theme Park & Haunted Manor!)
+  furn_bed:            'assets/sprites/furn_bed.png',
+  furn_sofa:           'assets/sprites/furn_sofa.png',
+  furn_fridge:         'assets/sprites/furn_fridge.png',
+  furn_stove:          'assets/sprites/furn_stove.png',
+  furn_bath:           'assets/sprites/furn_bath.png',
+  furn_easel:          'assets/sprites/furn_easel.png',
+  furn_espresso:       'assets/sprites/furn_espresso.png',
+  furn_cauldron:       'assets/sprites/furn_cauldron.png',
+  furn_wardrobe:       'assets/sprites/furn_wardrobe.png',
+  furn_bookshelf:      'assets/sprites/furn_bookshelf.png',
+  furn_tv:             'assets/sprites/furn_tv.png',
+  furn_pc:             'assets/sprites/furn_pc.png',
+  furn_radio:          'assets/sprites/furn_radio.png',
+  furn_cattree:        'assets/sprites/furn_cattree.png',
+  furn_vanity:         'assets/sprites/furn_vanity.png',
+  furn_toilet:         'assets/sprites/furn_toilet.png',
+  furn_table:          'assets/sprites/furn_table.png',
+  furn_bakery:         'assets/sprites/furn_bakery.png',
+  furn_lamp:           'assets/sprites/furn_lamp.png',
+  furn_chalkboard:     'assets/sprites/furn_chalkboard.png',
+  furn_piano:          'assets/sprites/furn_piano.png',
+  furn_chemlab:        'assets/sprites/furn_chemlab.png',
+  furn_xray:           'assets/sprites/furn_xray.png',
+  furn_crib:           'assets/sprites/furn_crib.png',
+  furn_claw:           'assets/sprites/furn_claw.png',
+  furn_arcade:         'assets/sprites/furn_arcade.png',
+  furn_carousel:       'assets/sprites/furn_carousel.png',
+  furn_organ:          'assets/sprites/furn_organ.png',
+  furn_crystal:        'assets/sprites/furn_crystal.png',
+  furn_secret_bookcase:'assets/sprites/furn_secret_bookcase.png',
+  furn_treasure_chest: 'assets/sprites/furn_treasure_chest.png',
+};
+
+let loadedOnce = false;
+
 export function loadRoomAssets() {
-  for (const [key, src] of Object.entries(IMAGE_FILES)) {
-    const img = new Image();
-    img.decoding = 'async';
-    img.src = src;
-    ROOM_IMAGES[key] = img;
+  if (loadedOnce) return;
+  loadedOnce = true;
+
+  const urlCache = new Map();
+  const getOrLoad = (src) => {
+    if (!urlCache.has(src)) {
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = src + ASSET_VER;
+      urlCache.set(src, img);
+    }
+    return urlCache.get(src);
+  };
+
+  for (const [key, src] of Object.entries(ROOM_FILES)) {
+    ROOM_IMAGES[key] = getOrLoad(src);
+  }
+  for (const [key, src] of Object.entries(SPRITE_FILES)) {
+    SPRITE_IMAGES[key] = getOrLoad(src);
   }
 }
 
 export function getRoomImage(key) {
+  if (!loadedOnce) loadRoomAssets();
   const img = ROOM_IMAGES[key];
   return (img && img.complete && img.naturalWidth > 0) ? img : null;
 }
 
-// Procedural subtle warm watercolour/gouache paper grain pattern (128x128 tileable)
+export function getSpriteImage(key) {
+  if (!loadedOnce) loadRoomAssets();
+  const img = SPRITE_IMAGES[key];
+  return (img && img.complete && img.naturalWidth > 0) ? img : null;
+}
+
 let cachedGrain = null;
 export function getPaperGrainPattern(ctx) {
   if (cachedGrain) return cachedGrain;
   const c = document.createElement('canvas');
-  c.width = 128;
-  c.height = 128;
+  c.width = 128; c.height = 128;
   const g = c.getContext('2d');
   const img = g.createImageData(128, 128);
   const d = img.data;
   let seed = 4219;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
   for (let i = 0; i < d.length; i += 4) {
     const v = Math.floor(220 + rand() * 35);
-    d[i] = v;
-    d[i + 1] = v - 3;
-    d[i + 2] = v - 9;
-    d[i + 3] = 255;
+    d[i] = v; d[i + 1] = v - 3; d[i + 2] = v - 9; d[i + 3] = 255;
   }
   g.putImageData(img, 0, 0);
   cachedGrain = ctx.createPattern(c, 'repeat');

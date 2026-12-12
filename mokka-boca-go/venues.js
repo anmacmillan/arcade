@@ -7,10 +7,10 @@
 // 5. 'haunted'  — Cosy Haunted Mansion (Potion Library, Organ Ballroom, Witch Attic, Pumpkin Yard)
 
 import {
-  FLOOR_1_TOP, FLOOR_1_Y, FLOOR_0_TOP, FLOOR_0_Y,
+  FLOOR_1_TOP, FLOOR_1_Y, FLOOR_0_TOP, FLOOR_0_Y, FLOOR_B_TOP, FLOOR_B_Y,
   VILLA_LEFT, VILLA_RIGHT, GARDEN_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   STATIONS as VILLA_STATIONS, ROOMS as VILLA_ROOMS
-} from './world.js';
+} from './world.js?v=9';
 
 export const VENUE_TYPES = [
   { id: 'villa',    name: 'Family Villa',    emoji: '🏡', defaultRoof: 'coral',    desc: 'Bedroom, Bath, Kitchen, Living & Café' },
@@ -55,8 +55,9 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'chalkboard', name: 'Chalkboard', emoji: '📐', room: 'r_up_l', floor: 1, x: 245, y: FLOOR_1_Y, w: 150, h: 120, capacity: 1, tappable: true, action: 'teach', verb: 'solving puzzles on the chalkboard', effects: { fun: 20, social: 14 }, duration: 6, stars: 5 },
         { id: 'schoolDesk', name: 'Study Desks', emoji: '✏️', room: 'r_up_l', floor: 1, x: 418, y: FLOOR_1_Y, w: 120, h: 78, capacity: 2, action: 'study', verb: 'writing stories at the desk', effects: { fun: 16, social: 10 }, duration: 6, stars: 4 },
         { id: 'schoolBell', name: 'Brass Bell', emoji: '🔔', room: 'r_up_l', floor: 1, x: 118, y: FLOOR_1_Y, w: 48, h: 100, capacity: 0, tappable: true },
-        { id: 'chemLab',    name: 'Potion Beakers', emoji: '🧪', room: 'r_up_r', floor: 1, x: 762, y: FLOOR_1_Y, w: 138, h: 112, capacity: 1, tappable: true, action: 'experiment', verb: 'mixing fizzing rainbow science', effects: { fun: 32, hygiene: -4 }, duration: 6.5, stars: 6 },
-        { id: 'globe',      name: 'World Globe', emoji: '🌍', room: 'r_up_r', floor: 1, x: 966, y: FLOOR_1_Y, w: 84, h: 110, capacity: 1, tappable: true, action: 'explore', verb: 'spinning the world globe', effects: { fun: 20 }, duration: 5, stars: 3 },
+        { id: 'chemLab',    name: 'Potion Beakers', emoji: '🧪', room: 'r_up_r', floor: 1, x: 750, y: FLOOR_1_Y, w: 132, h: 112, capacity: 1, tappable: true, action: 'experiment', verb: 'mixing fizzing rainbow science', effects: { fun: 32, hygiene: -4 }, duration: 6.5, stars: 6 },
+        { id: 'globe',      name: 'World Globe', emoji: '🌍', room: 'r_up_r', floor: 1, x: 866, y: FLOOR_1_Y, w: 68, h: 100, capacity: 1, tappable: true, action: 'explore', verb: 'spinning the world globe', effects: { fun: 20 }, duration: 5, stars: 3 },
+        { id: 'computer',   name: 'Coding PC', emoji: '🖥️', room: 'r_up_r', floor: 1, x: 988, y: FLOOR_1_Y, w: 110, h: 112, capacity: 1, tappable: true, stateKey: 'pcOn', action: 'gaming', verb: 'coding & playing games at school', effects: { fun: 34, social: 10 }, duration: 6.5, stars: 5 },
         { id: 'lockers',    name: 'Rainbow Lockers', emoji: '🎒', room: 'r_dn_l', floor: 0, x: 158, y: FLOOR_0_Y, w: 120, h: 154, capacity: 1, tappable: true, action: 'locker', verb: 'picking a backpack from the locker', effects: { fun: 14 }, duration: 4.5 },
         { id: 'lunchBar',   name: 'Lunch Counter', emoji: '🍱', room: 'r_dn_l', floor: 0, x: 356, y: FLOOR_0_Y, w: 154, h: 98, capacity: 2, tappable: true, action: 'eat', verb: 'eating lunch with friends', effects: { hunger: 36, social: 16 }, duration: 6, stars: 3 },
         { id: 'piano',      name: 'Grand Piano', emoji: '🎹', room: 'r_dn_r', floor: 0, x: 760, y: FLOOR_0_Y, w: 136, h: 106, capacity: 1, tappable: true, action: 'music', verb: 'playing a joyful melody', effects: { fun: 32, social: 14 }, duration: 6.5, stars: 5 },
@@ -149,39 +150,63 @@ export function getVenueConfig(venueType = 'villa') {
   }
 
   if (venueType === 'haunted') {
+    const hauntedRooms = makeRooms({
+      upL:  { name: 'Witch Attic',   wall: '#342c54', stripe: '#403666', floor: '#5e4b66', art: 'attic' },
+      upR:  { name: 'Potion Lab',    wall: '#2b3d4a', stripe: '#344c5c', floor: '#4f5d66', art: 'potion' },
+      dnL:  { name: 'Spell Library', wall: '#3e2d4d', stripe: '#4c385e', floor: '#694e52', art: 'spookylib' },
+      dnR:  { name: 'Ghost Ballroom',wall: '#2f294a', stripe: '#3b345c', floor: '#5d4d6e', art: 'ballroom' },
+      yard: { name: 'Pumpkin Patch', floor: '#4c6e58' },
+      terr: { name: 'Moon Tower',    floor: '#5d4d6e' },
+      wing: { name: 'Crystal Parlour',wall:'#362c52', stripe: '#453966', floor: '#614d6b', art: 'crystal' },
+    });
+    // Underground Stone Skeleton Basement Crypt!
+    hauntedRooms.push(
+      { id: 'r_bs_l',   name: 'Skeleton Crypt', building: 'basement', floor: -1, x1: VILLA_LEFT, x2: 536,         y1: FLOOR_B_TOP, y2: FLOOR_B_Y + 18, wall: '#3a3248', stripe: '#473d59', floorColor: '#695b6e', artStyle: 'basement' },
+      { id: 'stairs_b', name: 'Crypt Stairs',   building: 'basement', floor: -1, x1: 536,        x2: 642,         y1: FLOOR_B_TOP, y2: FLOOR_B_Y + 18, wall: '#2e273b', stripe: '#3b324d', floorColor: '#5c4e61' },
+      { id: 'r_bs_r',   name: 'Treasure Vault', building: 'basement', floor: -1, x1: 642,        x2: VILLA_RIGHT, y1: FLOOR_B_TOP, y2: FLOOR_B_Y + 18, wall: '#3a3248', stripe: '#473d59', floorColor: '#695b6e', artStyle: 'basement' },
+    );
+
     return {
       id: 'haunted',
+      hasBasement: true,
       signText: '👻  COSY HAUNTED MANOR  🕯️',
       wingSign: '🔮  POTION TOWER  🎃',
-      rooms: makeRooms({
-        upL:  { name: 'Witch Attic',   wall: '#342c54', stripe: '#403666', floor: '#5e4b66', art: 'attic' },
-        upR:  { name: 'Potion Lab',    wall: '#2b3d4a', stripe: '#344c5c', floor: '#4f5d66', art: 'potion' },
-        dnL:  { name: 'Spell Library', wall: '#3e2d4d', stripe: '#4c385e', floor: '#694e52', art: 'spookylib' },
-        dnR:  { name: 'Ghost Ballroom',wall: '#2f294a', stripe: '#3b345c', floor: '#5d4d6e', art: 'ballroom' },
-        yard: { name: 'Pumpkin Patch', floor: '#4c6e58' },
-        terr: { name: 'Moon Tower',    floor: '#5d4d6e' },
-        wing: { name: 'Crystal Parlour',wall:'#362c52', stripe: '#453966', floor: '#614d6b', art: 'crystal' },
-      }),
+      rooms: hauntedRooms,
       stations: [
-        { id: 'bed',       name: 'Velvet Canopy', emoji: '🛏️', room: 'r_up_l', floor: 1, x: 234, y: FLOOR_1_Y, w: 176, h: 86, capacity: 2, action: 'sleep', verb: 'dreaming of friendly ghosts', effects: { energy: 30 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
-        { id: 'lamp',      name: 'Candelabra', emoji: '🕯️', room: 'r_up_l', floor: 1, x: 112, y: FLOOR_1_Y, w: 50, h: 108, capacity: 0, tappable: true, stateKey: 'lampOn' },
-        { id: 'wardrobe',  name: 'Costume Trunk', emoji: '🧙', room: 'r_up_l', floor: 1, x: 422, y: FLOOR_1_Y, w: 88, h: 142, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on spooky cute hats', effects: { fun: 26 }, duration: 5.5, stars: 4 },
-        { id: 'cauldron',  name: 'Magic Cauldron', emoji: '🧪', room: 'r_up_r', floor: 1, x: 820, y: FLOOR_1_Y, w: 132, h: 116, capacity: 1, tappable: true, action: 'brew', verb: 'brewing sparkly bubble potions', effects: { fun: 36, hygiene: -3 }, duration: 6.5, stars: 7 },
-        { id: 'secretDoor',name: 'Secret Bookcase', emoji: '🗝️', room: 'r_dn_l', floor: 0, x: 200, y: FLOOR_0_Y, w: 124, h: 148, capacity: 1, tappable: true, action: 'secret', verb: 'discovering the hidden treasure room', effects: { fun: 34 }, duration: 6, stars: 7 },
-        { id: 'table',     name: 'Banquet Table', emoji: '🧁', room: 'r_dn_l', floor: 0, x: 400, y: FLOOR_0_Y, w: 126, h: 80, capacity: 2, action: 'eat', verb: 'feasting on spooky cupcakes', effects: { hunger: 34, social: 14 }, duration: 6 },
-        { id: 'organ',     name: 'Pipe Organ', emoji: '🎹', room: 'r_dn_r', floor: 0, x: 762, y: FLOOR_0_Y, w: 140, h: 148, capacity: 1, tappable: true, action: 'music', verb: 'playing silly spooky organ chords', effects: { fun: 34, social: 14 }, duration: 6.5, stars: 6 },
-        { id: 'chandelier',name: 'Ghost Chandelier',emoji:'✨', room: 'r_dn_r', floor: 0, x: 960, y: FLOOR_0_Y - 124, w: 110, h: 80, capacity: 0, tappable: true },
-        { id: 'sofa',      name: 'Velvet Settee', emoji: '🛋️', room: 'r_dn_r', floor: 0, x: 956, y: FLOOR_0_Y, w: 162, h: 86, capacity: 2, action: 'lounge', verb: 'telling cosy ghost stories', effects: { energy: 18, social: 20 }, duration: 6.5, petFriendly: true },
-        { id: 'pumpkins',  name: 'Pumpkin Patch', emoji: '🎃', room: 'yard', floor: 0, x: 1242, y: FLOOR_0_Y, w: 140, h: 88, capacity: 1, tappable: true, action: 'garden', verb: 'lighting the smiling jack-o-lanterns', effects: { fun: 28 }, duration: 5.5, stars: 5 },
-        { id: 'crystal',   name: 'Crystal Ball', emoji: '🔮', room: 'wing', floor: 0, x: 1580, y: FLOOR_0_Y, w: 114, h: 106, capacity: 1, tappable: true, action: 'fortune', verb: 'gazing into the glowing crystal ball', effects: { fun: 32, social: 14 }, duration: 6, stars: 6 },
-        { id: 'bistro',    name: 'Potion Tea', emoji: '☕', room: 'wing', floor: 0, x: 1752, y: FLOOR_0_Y, w: 120, h: 80, capacity: 2, action: 'cafeChat', verb: 'sipping starlight cocoa', effects: { hunger: 24, social: 18 }, duration: 6 },
-        { id: 'telescope', name: 'Moon Telescope', emoji: '🔭', room: 'terrace', floor: 1, x: 1524, y: FLOOR_1_Y, w: 84, h: 126, capacity: 1, tappable: true, action: 'stargaze', verb: 'watching bats cross the full moon', effects: { fun: 32 }, duration: 6.5, stars: 6 },
-        { id: 'lounger',   name: 'Broom Perch', emoji: '🧹', room: 'terrace', floor: 1, x: 1696, y: FLOOR_1_Y, w: 148, h: 106, capacity: 2, action: 'sunbathe', verb: 'resting on the moonlit balcony', effects: { energy: 22, fun: 16 }, duration: 6.5, petFriendly: true },
+        { id: 'bed',          name: 'Velvet Canopy',   emoji: '🛏️', room: 'r_up_l', floor: 1, x: 224, y: FLOOR_1_Y, w: 162, h: 118, capacity: 2, action: 'sleep', verb: 'dreaming of friendly ghosts', effects: { energy: 30 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'lamp',         name: 'Candelabra',      emoji: '🕯️', room: 'r_up_l', floor: 1, x: 112, y: FLOOR_1_Y, w: 50, h: 112, capacity: 0, tappable: true, stateKey: 'lampOn' },
+        { id: 'wardrobe',     name: 'Costume Trunk',   emoji: '🧙', room: 'r_up_l', floor: 1, x: 432, y: FLOOR_1_Y, w: 84, h: 144, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on spooky cute hats', effects: { fun: 26 }, duration: 5.5, stars: 4 },
+        { id: 'cauldron',     name: 'Magic Cauldron',  emoji: '🧪', room: 'r_up_r', floor: 1, x: 786, y: FLOOR_1_Y, w: 146, h: 126, capacity: 1, tappable: true, action: 'brew', verb: 'brewing sparkly bubble potions', effects: { fun: 36, hygiene: -3 }, duration: 6.5, stars: 7 },
+        { id: 'chemLab',      name: 'Alchemy Table',   emoji: '⚗️', room: 'r_up_r', floor: 1, x: 966, y: FLOOR_1_Y, w: 134, h: 112, capacity: 1, tappable: true, action: 'experiment', verb: 'bottling moonbeam elixirs', effects: { fun: 30 }, duration: 6, stars: 5 },
+        { id: 'secretDoor',   name: 'Secret Bookcase', emoji: '🗝️', room: 'r_dn_l', floor: 0, x: 196, y: FLOOR_0_Y, w: 112, h: 152, capacity: 1, tappable: true, action: 'secret', verb: 'discovering the hidden treasure room', effects: { fun: 34 }, duration: 6, stars: 7 },
+        { id: 'table',        name: 'Banquet Table',   emoji: '🧁', room: 'r_dn_l', floor: 0, x: 398, y: FLOOR_0_Y, w: 132, h: 98, capacity: 2, action: 'eat', verb: 'feasting on spooky cupcakes', effects: { hunger: 34, social: 14 }, duration: 6 },
+        { id: 'organ',        name: 'Pipe Organ',      emoji: '🎹', room: 'r_dn_r', floor: 0, x: 754, y: FLOOR_0_Y, w: 120, h: 156, capacity: 1, tappable: true, action: 'music', verb: 'playing silly spooky organ chords', effects: { fun: 34, social: 14 }, duration: 6.5, stars: 6 },
+        { id: 'chandelier',   name: 'Poltergeist Light',emoji:'👻', room: 'r_dn_r', floor: 0, x: 954, y: FLOOR_0_Y - 128, w: 116, h: 86, capacity: 0, tappable: true },
+        { id: 'sofa',         name: 'Velvet Settee',   emoji: '🛋️', room: 'r_dn_r', floor: 0, x: 956, y: FLOOR_0_Y, w: 152, h: 108, capacity: 2, action: 'lounge', verb: 'telling cosy ghost stories', effects: { energy: 18, social: 20 }, duration: 6.5, petFriendly: true },
+        // Underground Basement Crypt & Vault Stations!
+        { id: 'skeletonStage',name: 'Skeleton Dance',  emoji: '💀', room: 'r_bs_l', floor: -1, x: 256, y: FLOOR_B_Y, w: 164, h: 110, capacity: 2, tappable: true, action: 'dance', verb: 'rattling in a spooky skeleton dance', effects: { fun: 38, social: 18 }, duration: 6.5, stars: 6 },
+        { id: 'polterBell',   name: 'Poltergeist Bell',emoji: '🔔', room: 'r_bs_l', floor: -1, x: 432, y: FLOOR_B_Y, w: 92, h: 112, capacity: 0, tappable: true },
+        { id: 'treasureChest',name: 'Crypt Treasure',  emoji: '💎', room: 'r_bs_r', floor: -1, x: 794, y: FLOOR_B_Y, w: 136, h: 116, capacity: 1, tappable: true, action: 'secret', verb: 'counting sparkling crypt gems', effects: { fun: 34 }, duration: 6, stars: 7 },
+        { id: 'tv',           name: 'Spooky Retro TV', emoji: '📺', room: 'r_bs_r', floor: -1, x: 974, y: FLOOR_B_Y, w: 110, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching ghost cartoons in the crypt', effects: { fun: 30, social: 12 }, duration: 6.5 },
+        // Yard, Wing & Terrace
+        { id: 'pumpkins',     name: 'Pumpkin Patch',   emoji: '🎃', room: 'yard', floor: 0, x: 1242, y: FLOOR_0_Y, w: 140, h: 88, capacity: 1, tappable: true, action: 'garden', verb: 'lighting the smiling jack-o-lanterns', effects: { fun: 28 }, duration: 5.5, stars: 5 },
+        { id: 'crystal',      name: 'Crystal Ball',    emoji: '🔮', room: 'wing', floor: 0, x: 1564, y: FLOOR_0_Y, w: 124, h: 118, capacity: 1, tappable: true, action: 'fortune', verb: 'gazing into the glowing crystal ball', effects: { fun: 32, social: 14 }, duration: 6, stars: 6 },
+        { id: 'bistro',       name: 'Potion Tea',      emoji: '☕', room: 'wing', floor: 0, x: 1756, y: FLOOR_0_Y, w: 130, h: 98, capacity: 2, action: 'cafeChat', verb: 'sipping starlight cocoa', effects: { hunger: 24, social: 18 }, duration: 6 },
+        { id: 'telescope',    name: 'Moon Telescope',  emoji: '🔭', room: 'terrace', floor: 1, x: 1524, y: FLOOR_1_Y, w: 84, h: 126, capacity: 1, tappable: true, action: 'stargaze', verb: 'watching bats cross the full moon', effects: { fun: 32 }, duration: 6.5, stars: 6 },
+        { id: 'lounger',      name: 'Moonlit Perch',   emoji: '🧹', room: 'terrace', floor: 1, x: 1696, y: FLOOR_1_Y, w: 148, h: 106, capacity: 2, action: 'sunbathe', verb: 'resting on the moonlit balcony', effects: { energy: 22, fun: 16 }, duration: 6.5, petFriendly: true },
       ],
       defaultProps: [
-        ['potion', 820, FLOOR_1_Y - 12, 1], ['wand', 1580, FLOOR_0_Y - 58, 0],
-        ['cupcake', 392, FLOOR_0_Y - 50, 0], ['lantern', 220, FLOOR_0_Y - 12, 0],
-        ['pumpkin', 1245, FLOOR_0_Y - 12, 0], ['teddy', 200, FLOOR_1_Y - 38, 1],
+        // Cauldron alchemy ingredients right inside Potion Lab so you can drop them straight into the Cauldron!
+        ['mushroom',   684, FLOOR_1_Y - 12, 1],
+        ['crystalGem', 722, FLOOR_1_Y - 12, 1],
+        ['potion',     882, FLOOR_1_Y - 12, 1],
+        ['spider',     930, FLOOR_1_Y - 60, 1],
+        ['bone',       210, FLOOR_B_Y - 12, -1],
+        ['goldKey',    740, FLOOR_B_Y - 12, -1],
+        ['wand',       1564, FLOOR_0_Y - 62, 0],
+        ['cupcake',    392, FLOOR_0_Y - 50, 0],
+        ['candle',     270, FLOOR_0_Y - 12, 0],
+        ['pumpkin',    1245, FLOOR_0_Y - 12, 0],
       ],
     };
   }
@@ -226,7 +251,7 @@ export function getVenueCameraViews(venueCfg) {
     haunted:  ['🧙', '🧪', '🗝️', '🎹', '🎃', '🔮'],
   }[venueCfg.id] || ['🏠', '✨', '🍽️', '🛋️', '🌿', '☕'];
 
-  return [
+  const views = [
     { id: 'town', label: 'All', emoji: '🏘️', fullWorld: true },
     pick(byId('r_up_l'), icons[0]),
     pick(byId('r_up_r'), icons[1]),
@@ -235,4 +260,9 @@ export function getVenueCameraViews(venueCfg) {
     pick(byId('yard'),   icons[4]),
     pick(byId('wing'),   icons[5]),
   ];
+  if (venueCfg.hasBasement) {
+    views.push(pick(byId('r_bs_l'), '💀'));
+    views.push(pick(byId('r_bs_r'), '💎'));
+  }
+  return views;
 }

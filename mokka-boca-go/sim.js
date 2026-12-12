@@ -4,13 +4,13 @@
 
 import {
   WORLD_W, PROP_BY_KIND, SURFACES,
-  FLOOR_0_Y, FLOOR_1_Y,
+  FLOOR_0_Y, FLOOR_1_Y, FLOOR_B_Y,
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js';
-import { getVenueConfig } from './venues.js';
-import { sound } from './audio.js';
+} from './world.js?v=9';
+import { getVenueConfig } from './venues.js?v=9';
+import { sound } from './audio.js?v=9';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -145,6 +145,30 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
     makePet({ id: 'mochi', species: venueType === 'haunted' ? 'ghost' : 'cat', floor: 0, x: 1010 }),
   ];
 
+  // Haunted Manor special residents: Phasing Ghosts + Friendly Basement Skeletons!
+  if (venueType === 'haunted') {
+    const boo = chars[chars.length - 1];
+    boo.name = 'Boo';
+    boo.look.phasing = true;
+    boo.phaseOffset = 0;
+
+    const wisp = makePet({ id: 'wisp', name: 'Wisp', species: 'ghost', floor: 1, x: 840 });
+    wisp.look.phasing = true;
+    wisp.phaseOffset = 3.1;
+    chars.push(wisp);
+
+    chars.push(
+      makeCharacter({
+        id: 'skelly', name: 'Skelly', trait: 'playful', floor: -1, x: 260, pitch: 1.28,
+        spriteKey: 'char_skeleton', skin: '#fff7ee', hairColor: '#4b3d63', outfitColor: '#9b82e3',
+      }),
+      makeCharacter({
+        id: 'bony', name: 'Bony', trait: 'social', floor: -1, x: 760, pitch: 0.96,
+        spriteKey: 'char_skeleton', skin: '#fff7ee', hairColor: '#4b3d63', outfitColor: '#ffd166',
+      })
+    );
+  }
+
   return {
     worldSlug,
     worldTitle,
@@ -166,6 +190,8 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
       toasterPop: 0,
       tvOn: true,
       tvChannel: 0,
+      pcOn: true,
+      pcGame: 0,
       radioOn: false,
       espressoSteam: 0,
       mailboxFlag: true,
@@ -182,6 +208,12 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
       chandelierOn: true,
       pumpkinsLit: true,
       cauldronGlow: 0,
+      cauldronColor: '#c78cff',
+      cauldronBrews: 0,
+      poltergeistTimer: 0,
+      poltergeistCooldown: 22,
+      skeletonDance: 0,
+      chestOpen: false,
       roofTheme: venueType === 'school' ? 'gold' : (venueType === 'hospital' ? 'sky' : (venueType === 'park' ? 'berry' : (venueType === 'haunted' ? 'lavender' : 'coral'))),
       roomThemes: { bedroom: 'strawberry', bath: 'mint', kitchen: 'butter', living: 'peach', cafe: 'butter' },
       easelStrokes: [
@@ -228,6 +260,8 @@ export function makeCharacter(opts = {}) {
       hat: opts.hat || 'none',
       eyewear,
       glasses: eyewear !== 'none',
+      customized: !!opts.customized,
+      spriteKey: opts.spriteKey || null,
     },
     needs: {
       hunger: 66 + Math.random() * 26,
@@ -369,6 +403,23 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
       if (sc.friendships) c.friendships = { ...sc.friendships };
       return c;
     });
+    // Upgrade existing Haunted Manor saves with Basement Skeletons & Phasing Ghosts!
+    if (venueType === 'haunted') {
+      for (const c of base.characters) {
+        if (c.look?.species === 'ghost') c.look.phasing = true;
+      }
+      if (!base.characters.some(c => c.look?.spriteKey === 'char_skeleton')) {
+        base.characters.push(
+          makeCharacter({ id: 'skelly', name: 'Skelly', trait: 'playful', floor: -1, x: 260, pitch: 1.28, spriteKey: 'char_skeleton' }),
+          makeCharacter({ id: 'bony',   name: 'Bony',   trait: 'social',  floor: -1, x: 760, pitch: 0.96, spriteKey: 'char_skeleton' }),
+        );
+      }
+      if (!base.characters.some(c => c.id === 'wisp')) {
+        const wisp = makePet({ id: 'wisp', name: 'Wisp', species: 'ghost', floor: 1, x: 840 });
+        wisp.look.phasing = true; wisp.phaseOffset = 3.1;
+        base.characters.push(wisp);
+      }
+    }
   }
   if (Array.isArray(snapshot.props)) {
     base.props = snapshot.props.map(sp => {
@@ -469,12 +520,17 @@ export function planRoute(char, destX, destFloor) {
 
   if (char.floor === 1 && destFloor === 1 && startBld === destBld) {
     wps.push({ x: clampedX, y: FLOOR_1_Y, floor: 1, mode: 'walk' });
+  } else if (char.floor === -1 && destFloor === -1) {
+    wps.push({ x: clampedX, y: FLOOR_B_Y, floor: -1, mode: 'walk' });
   } else {
     if (char.floor === 1) {
       const topX = startBld === 'cafe' ? CAFE_STAIR_TOP_X : VILLA_STAIR_TOP_X;
       const botX = startBld === 'cafe' ? CAFE_STAIR_BOT_X : VILLA_STAIR_BOT_X;
       wps.push({ x: topX, y: FLOOR_1_Y, floor: 1, mode: 'walk' });
       wps.push({ x: botX, y: FLOOR_0_Y, floor: 0, mode: 'stairs' });
+    } else if (char.floor === -1) {
+      wps.push({ x: VILLA_STAIR_BOT_X, y: FLOOR_B_Y, floor: -1, mode: 'walk' });
+      wps.push({ x: VILLA_STAIR_TOP_X, y: FLOOR_0_Y, floor: 0, mode: 'stairs' });
     }
     if (destFloor === 1) {
       const botX = destBld === 'cafe' ? CAFE_STAIR_BOT_X : VILLA_STAIR_BOT_X;
@@ -482,6 +538,10 @@ export function planRoute(char, destX, destFloor) {
       wps.push({ x: botX, y: FLOOR_0_Y, floor: 0, mode: 'walk' });
       wps.push({ x: topX, y: FLOOR_1_Y, floor: 1, mode: 'stairs' });
       wps.push({ x: clampedX, y: FLOOR_1_Y, floor: 1, mode: 'walk' });
+    } else if (destFloor === -1) {
+      wps.push({ x: VILLA_STAIR_TOP_X, y: FLOOR_0_Y, floor: 0, mode: 'walk' });
+      wps.push({ x: VILLA_STAIR_BOT_X, y: FLOOR_B_Y, floor: -1, mode: 'stairs' });
+      wps.push({ x: clampedX, y: FLOOR_B_Y, floor: -1, mode: 'walk' });
     } else {
       wps.push({ x: clampedX, y: FLOOR_0_Y, floor: 0, mode: 'walk' });
     }
@@ -591,6 +651,91 @@ function launchFireworks(state, x, y) {
       kind: 'sparkle', color: cols[i % cols.length], size: 12 + Math.random() * 8,
     });
   }
+}
+
+// Drop ANY portable item onto interactive stations (Cauldron Alchemy, Stove Cooking, Crypt Chest)!
+export function dropPropOnStation(state, prop) {
+  const def = PROP_BY_KIND[prop.kind];
+  if (!def) return false;
+  const wf = state.worldFlags;
+  const stations = getActiveStations(state);
+
+  // 1. Drop ANY item into the Magic Cauldron -> SPLASH & WILD ALCHEMY SPELL!
+  const cauldron = stations.find(s => s.id === 'cauldron' && s.floor === prop.floor && Math.abs(s.x - prop.x) < 92);
+  if (cauldron) {
+    const brewMap = {
+      mushroom:   { col: '#52e59e', spell: 'ghost',    msg: 'Emerald Shroom Splash! The phasing ghosts appeared with a sparkle!' },
+      crystalGem: { col: '#6ce8ff', spell: 'elixir',   msg: 'Crystal Starlight Brew! Popped out a glowing Magic Elixir!' },
+      bone:       { col: '#ffe27a', spell: 'skeleton', msg: 'Bone-Rattle Brew! The basement skeletons started dancing!' },
+      goldKey:    { col: '#ffd166', spell: 'skeleton', msg: 'Golden Crypt Spell! Basement skeletons rattled to life!' },
+      spider:     { col: '#c78cff', spell: 'polter',   msg: 'Spooky Spider Fizz! The Poltergeist woke up and floated everything!' },
+      potion:     { col: '#b388ff', spell: 'polter',   msg: 'Double-Potion Boom! Poltergeist levitating items around the manor!' },
+      wand:       { col: '#ff85c0', spell: 'ghost',    msg: 'Fairy-Witch Spell! Ghosts shimmered into view + Magic Elixir!' },
+    };
+    const recipe = brewMap[prop.kind] || {
+      col: def.color || '#c78cff',
+      spell: 'elixir',
+      msg: `Tossed ${def.name} into the cauldron! Brewed a bubbly Magic Elixir!`,
+    };
+    wf.cauldronColor = recipe.col;
+    wf.cauldronGlow = 7.0;
+    wf.cauldronBrews = (wf.cauldronBrews || 0) + 1;
+    sound.bubble();
+    sound.sparkle();
+    for (let i = 0; i < 18; i++) {
+      spawnParticle(state, cauldron.x + (Math.random() - 0.5) * 56, cauldron.y - 78, i % 2 === 0 ? 'bubble' : 'sparkle', recipe.col);
+    }
+    // Absorb ingredient into the cauldron
+    state.props = state.props.filter(p => p.id !== prop.id);
+    state.stars += 6;
+
+    if (recipe.spell === 'polter') {
+      wf.poltergeistTimer = 10;
+    } else if (recipe.spell === 'skeleton') {
+      wf.skeletonDance = 10;
+      for (const c of state.characters) {
+        if (c.look?.spriteKey === 'char_skeleton') showBubble(c, '💀', 'speech', 3.5);
+      }
+    } else if (recipe.spell === 'ghost') {
+      for (const c of state.characters) {
+        if (c.look?.species === 'ghost') { c.ghostForceShow = 8; showBubble(c, '👻', 'speech', 3.5); }
+      }
+      if (state.props.length < 36) state.props.push(makeProp('elixir', cauldron.x + 56, cauldron.y - 24, cauldron.floor));
+    } else {
+      if (state.props.length < 36) state.props.push(makeProp('elixir', cauldron.x + 56, cauldron.y - 24, cauldron.floor));
+    }
+    postTicker(state, '🧪', `${recipe.msg} (+6 ⭐)`);
+    return true;
+  }
+
+  // 2. Drop food onto the Kitchen Stove -> SIZZLE into a fresh hot dish!
+  const stove = stations.find(s => s.id === 'stove' && s.floor === prop.floor && Math.abs(s.x - prop.x) < 82);
+  if (stove && def.edible) {
+    const cookedPool = ['pancake', 'pizza', 'cupcake', 'croissant'];
+    const cooked = cookedPool[Math.floor(Math.random() * cookedPool.length)];
+    prop.kind = cooked;
+    prop.x = stove.x; prop.y = stove.y - 74; prop.vy = -120;
+    sound.sparkle();
+    for (let i = 0; i < 10; i++) spawnParticle(state, stove.x + (Math.random() - 0.5) * 40, stove.y - 78, 'sparkle', '#ffd166');
+    state.stars += 4;
+    postTicker(state, PROP_BY_KIND[cooked].emoji, `Sizzled ${def.name} on the stove into hot ${PROP_BY_KIND[cooked].name}! (+4 ⭐)`);
+    return true;
+  }
+
+  // 3. Drop item into the Crypt Treasure Chest -> pops out a shiny crystal gem!
+  const chest = stations.find(s => s.id === 'treasureChest' && s.floor === prop.floor && Math.abs(s.x - prop.x) < 88);
+  if (chest) {
+    wf.chestOpen = true;
+    sound.sparkle();
+    for (let i = 0; i < 12; i++) spawnParticle(state, chest.x, chest.y - 54, 'sparkle', '#ffd166');
+    state.props = state.props.filter(p => p.id !== prop.id);
+    state.props.push(makeProp('crystalGem', chest.x + 58, chest.y - 24, chest.floor));
+    state.stars += 5;
+    postTicker(state, '💎', `Hidden ${def.name} in the Crypt Chest — found a Magic Crystal! (+5 ⭐)`);
+    return true;
+  }
+
+  return false;
 }
 
 export function givePropToCharacter(state, prop, char) {
@@ -704,6 +849,17 @@ export function toggleStationByTap(state, st) {
       else wf.tvOn = false;
       sound.switchClick(wf.tvOn);
       postTicker(state, '📺', wf.tvOn ? `TV tuned to ${['Space Rocket 🚀', 'Kitty Comedy 🐱', 'Bake-Off 🧁', 'Mermaid Cove 🧜‍♀️'][wf.tvChannel]}!` : 'TV switched off.');
+      return true;
+    case 'computer':
+      if (!wf.pcOn) { wf.pcOn = true; wf.pcGame = 0; }
+      else if ((wf.pcGame || 0) < 3) wf.pcGame = (wf.pcGame || 0) + 1;
+      else wf.pcOn = false;
+      sound.switchClick(wf.pcOn);
+      if (wf.pcOn) {
+        for (let i = 0; i < 6; i++) spawnParticle(state, st.x, st.y - 76, 'sparkle', '#89c8ff');
+        state.stars += 2;
+      }
+      postTicker(state, '🎮', wf.pcOn ? `Playing ${['Pixel Invaders 👾', 'Turbo Kart 🏎️', 'Dragon Quest 🐉', 'Neko Jump 🐱'][wf.pcGame || 0]} on the Gaming PC! (+2 ⭐)` : 'Gaming PC put to sleep.');
       return true;
     case 'radio':
     case 'piano':
@@ -824,10 +980,10 @@ export function toggleStationByTap(state, st) {
     // --- Haunted Mansion Interactions ---
     case 'cauldron':
       wf.cauldronGlow = 5.0; sound.bubble();
-      for (let i = 0; i < 12; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 44, st.y - 64, 'bubble', '#c78cff');
-      if (state.props.length < 34) state.props.push(makeProp('potion', st.x + 42, FLOOR_1_Y - 14, 1));
+      for (let i = 0; i < 12; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 44, st.y - 64, 'bubble', wf.cauldronColor || '#c78cff');
+      if (state.props.length < 36) state.props.push(makeProp('potion', st.x + 48, FLOOR_1_Y - 14, 1));
       state.stars += 4;
-      postTicker(state, '🧪', 'Bubble bubble! Brewed a sparkly moon potion! (+4 ⭐)');
+      postTicker(state, '🧪', 'Bubble bubble! Drag ANY item into the cauldron to brew magic spells! (+4 ⭐)');
       return true;
     case 'secretDoor':
       wf.secretOpen = !wf.secretOpen; sound.door(wf.secretOpen);
@@ -838,8 +994,40 @@ export function toggleStationByTap(state, st) {
       } else postTicker(state, '📚', 'Secret Bookcase closed.');
       return true;
     case 'chandelier':
-      wf.chandelierOn = !wf.chandelierOn; sound.switchClick(wf.chandelierOn);
-      postTicker(state, '🕯️', wf.chandelierOn ? 'Ballroom chandelier glowing!' : 'Ballroom chandelier dimmed.');
+      wf.chandelierOn = !wf.chandelierOn;
+      wf.poltergeistTimer = 8.5;
+      sound.sparkle();
+      for (let i = 0; i < 12; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 70, st.y - 10, 'sparkle', '#c78cff');
+      postTicker(state, '👻', 'WHOOSH! Poltergeist rattled the chandelier — objects are floating!');
+      return true;
+    case 'polterBell':
+      wf.poltergeistTimer = wf.poltergeistTimer > 0 ? 0 : 10.0;
+      sound.sparkle();
+      for (const c of state.characters) {
+        if (c.look?.species === 'ghost') { c.ghostForceShow = 7; showBubble(c, '👻', 'speech', 3); }
+      }
+      postTicker(state, '👻', wf.poltergeistTimer > 0 ? 'Poltergeist summoned! Watch toys & potions levitate around the manor!' : 'Poltergeist calmed down.');
+      return true;
+    case 'skeletonStage':
+      wf.skeletonDance = 9.0; sound.cozyChord();
+      for (const c of state.characters) {
+        if (c.look?.spriteKey === 'char_skeleton') {
+          showBubble(c, '🎵', 'speech', 3.5);
+          for (let i = 0; i < 5; i++) spawnParticle(state, c.x, c.y - 70, 'note', '#ffd166');
+        }
+      }
+      state.stars += 5;
+      postTicker(state, '💀', 'Clackety-clack! Basement skeletons are doing a spooky dance! (+5 ⭐)');
+      return true;
+    case 'treasureChest':
+      wf.chestOpen = !wf.chestOpen; sound.sparkle();
+      if (wf.chestOpen && state.props.length < 36) {
+        const loot = ['crystalGem', 'goldKey', 'elixir', 'bone', 'mushroom'][Math.floor(Math.random() * 5)];
+        state.props.push(makeProp(loot, st.x + 56, FLOOR_B_Y - 14, -1));
+        for (let i = 0; i < 12; i++) spawnParticle(state, st.x, st.y - 52, 'sparkle', '#ffd166');
+        state.stars += 5;
+        postTicker(state, PROP_BY_KIND[loot].emoji, `Crypt Chest opened! Found ${PROP_BY_KIND[loot].name}! (+5 ⭐)`);
+      } else postTicker(state, '💎', 'Crypt Chest snapped shut.');
       return true;
     case 'pumpkins':
       wf.pumpkinsLit = !wf.pumpkinsLit; sound.switchClick(wf.pumpkinsLit);
@@ -865,6 +1053,18 @@ export function stepSimulation(state, realDt) {
   if (wf.chemFizz > 0) wf.chemFizz = Math.max(0, wf.chemFizz - realDt);
   if (wf.cauldronGlow > 0) wf.cauldronGlow = Math.max(0, wf.cauldronGlow - realDt);
   if (wf.heliSpin > 0) wf.heliSpin = Math.max(0, wf.heliSpin - realDt);
+  if (wf.poltergeistTimer > 0) wf.poltergeistTimer = Math.max(0, wf.poltergeistTimer - realDt);
+  if (wf.skeletonDance > 0) wf.skeletonDance = Math.max(0, wf.skeletonDance - realDt);
+
+  // Autonomous playful Poltergeist mischief in Haunted Manor when Alive!
+  if (state.venueType === 'haunted' && state.freeWill && state.speed > 0 && wf.poltergeistTimer <= 0) {
+    wf.poltergeistCooldown = (wf.poltergeistCooldown ?? 24) - dt;
+    if (wf.poltergeistCooldown <= 0) {
+      wf.poltergeistTimer = 6.5;
+      wf.poltergeistCooldown = 26 + Math.random() * 16;
+      postTicker(state, '👻', 'Oooooh! A cheeky Poltergeist is floating items around the manor!');
+    }
+  }
 
   for (let i = state.particles.length - 1; i >= 0; i--) {
     const p = state.particles[i];
@@ -896,22 +1096,31 @@ export function stepSimulation(state, realDt) {
     }
   }
 
-  // Props gravity + surface snapping
-  for (const p of state.props) {
+  // Props gravity + surface snapping (+ Poltergeist levitation in Haunted Manor!)
+  const polterActive = state.venueType === 'haunted' && wf.poltergeistTimer > 0;
+  for (let idx = 0; idx < state.props.length; idx++) {
+    const p = state.props[idx];
     p.bob += dt * 3;
     if (p.heldBy) {
       const holder = state.characters.find(c => c.id === p.heldBy);
       if (holder) { p.floor = holder.floor; p.x = holder.x + holder.facing * 24; p.y = holder.y - 34; }
       else p.heldBy = null;
     } else if (!p.isDragged) {
-      let restY = getFloorY(p.floor) - 10;
-      for (const s of SURFACES) {
-        if (s.floor === p.floor && p.x >= s.x1 && p.x <= s.x2 && p.y <= s.y + 16) restY = Math.min(restY, s.y);
+      if (polterActive) {
+        const hoverY = getFloorY(p.floor) - 56 - Math.sin(p.bob * 1.4 + idx) * 28;
+        p.y += (hoverY - p.y) * Math.min(1, dt * 3.5);
+        p.vy = 0;
+        if (Math.random() < dt * 1.6) spawnParticle(state, p.x, p.y, 'sparkle', '#c78cff');
+      } else {
+        let restY = getFloorY(p.floor) - 10;
+        for (const s of SURFACES) {
+          if (s.floor === p.floor && p.x >= s.x1 && p.x <= s.x2 && p.y <= s.y + 16) restY = Math.min(restY, s.y);
+        }
+        if (p.y < restY || p.vy < 0) {
+          p.vy += 680 * dt; p.y += p.vy * dt;
+          if (p.y >= restY) { p.y = restY; p.vy = 0; }
+        } else if (p.y > getFloorY(p.floor) - 8) { p.y = getFloorY(p.floor) - 8; p.vy = 0; }
       }
-      if (p.y < restY || p.vy < 0) {
-        p.vy += 680 * dt; p.y += p.vy * dt;
-        if (p.y >= restY) { p.y = restY; p.vy = 0; }
-      } else if (p.y > getFloorY(p.floor) - 8) { p.y = getFloorY(p.floor) - 8; p.vy = 0; }
     }
   }
 
@@ -920,6 +1129,25 @@ export function stepSimulation(state, realDt) {
     c.blinkTimer -= dt;
     if (c.blinkTimer <= 0) { c.isBlinking = !c.isBlinking; c.blinkTimer = c.isBlinking ? 0.14 : (2.2 + Math.random() * 3.4); }
     if (c.bubble) { c.bubble.timer -= dt; if (c.bubble.timer <= 0) c.bubble = null; }
+    // Phasing Ghosts smoothly appear & disappear in Haunted Manor!
+    if (c.look?.species === 'ghost') {
+      if (c.ghostForceShow > 0) {
+        c.ghostForceShow = Math.max(0, c.ghostForceShow - realDt);
+        c.ghostAlpha = 0.96;
+      } else if (c.look.phasing) {
+        c.phaseClock = (c.phaseClock || (c.phaseOffset || 0)) + realDt * 0.55;
+        const raw = Math.sin(c.phaseClock);
+        // Spend ~35% vanished, ~65% visible & glowing
+        const targetA = raw < -0.35 ? 0.05 : Math.min(0.95, 0.15 + (raw + 0.35) * 0.85);
+        const prevA = c.ghostAlpha ?? 0.9;
+        c.ghostAlpha = targetA;
+        if ((prevA <= 0.12 && targetA > 0.12) || (prevA > 0.12 && targetA <= 0.12)) {
+          for (let k = 0; k < 5; k++) spawnParticle(state, c.x + (Math.random() - 0.5) * 26, c.y - 34, 'sparkle', '#d8b4ff');
+        }
+      } else {
+        c.ghostAlpha = 0.94;
+      }
+    }
     if (c.state === 'dangling') { c.dangleAngle = Math.max(-0.45, Math.min(0.45, c.vx * 0.0012)); continue; }
 
     const isSleeping = c.state === 'acting' && c.targetStationId === 'bed';

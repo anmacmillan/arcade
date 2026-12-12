@@ -2,7 +2,7 @@
 // Shows all family houses on one shared cloud island, empty buildable plots,
 // animated ocean waves, lighthouse, sailboat, and live online player badges!
 
-import { ROOF_THEME_BY_ID } from './world.js';
+import { ROOF_THEME_BY_ID } from './world.js?v=9';
 
 const INK = '#6b4e42';
 

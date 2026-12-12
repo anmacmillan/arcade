@@ -4,6 +4,7 @@
 
 export const WORLD_W = 2020;
 export const WORLD_H = 920;
+export const WORLD_H_BASEMENT = 1046;
 
 // Vertical architectural planes
 export const ROOF_PEAK_Y  = 96;
@@ -12,6 +13,8 @@ export const FLOOR_1_TOP  = 214;
 export const FLOOR_1_Y    = 464;   // Upstairs walking floor line (villa + café terrace)
 export const FLOOR_0_TOP  = 484;
 export const FLOOR_0_Y    = 746;   // Downstairs walking floor line (villa + garden + café + street)
+export const FLOOR_B_TOP  = 766;   // Underground Haunted Basement ceiling
+export const FLOOR_B_Y    = 986;   // Underground Haunted Basement walking floor line!
 export const STREET_Y     = 812;   // Cobbled town lane foreground
 
 // Horizontal zones across the neighbourhood
@@ -55,28 +58,34 @@ export const STATIONS = [
   // --- Villa Upstairs: Bedroom ---
   {
     id: 'lamp', name: 'Bedside Lamp', emoji: '💡', room: 'bedroom', floor: 1,
-    x: 118, y: FLOOR_1_Y, w: 46, h: 102, capacity: 0, tappable: true, stateKey: 'lampOn',
+    x: 112, y: FLOOR_1_Y, w: 46, h: 110, capacity: 0, tappable: true, stateKey: 'lampOn',
   },
   {
     id: 'bed', name: 'Cloud Bed', emoji: '🛏️', room: 'bedroom', floor: 1,
-    x: 234, y: FLOOR_1_Y, w: 176, h: 86, capacity: 2,
+    x: 204, y: FLOOR_1_Y, w: 150, h: 118, capacity: 2,
     action: 'sleep', verb: 'snuggled under the quilt',
     effects: { energy: 28, hygiene: -1 }, duration: 9, petFriendly: true,
     seatOffset: { x: 0, y: -22 },
   },
   {
+    id: 'computer', name: 'Gaming PC', emoji: '🖥️', room: 'bedroom', floor: 1,
+    x: 336, y: FLOOR_1_Y, w: 108, h: 112, capacity: 1, tappable: true, stateKey: 'pcOn',
+    action: 'gaming', verb: 'playing pastel computer games',
+    effects: { fun: 34, social: 8, energy: -4 }, duration: 6.5, stars: 4,
+  },
+  {
     id: 'curtain', name: 'Window Blinds', emoji: '🪟', room: 'bedroom', floor: 1,
-    x: 284, y: FLOOR_1_Y - 122, w: 86, h: 84, capacity: 0, tappable: true, stateKey: 'curtainsClosed',
+    x: 260, y: FLOOR_1_Y - 146, w: 86, h: 68, capacity: 0, tappable: true, stateKey: 'curtainsClosed',
   },
   {
     id: 'wardrobe', name: 'Dress-Up Closet', emoji: '👗', room: 'bedroom', floor: 1,
-    x: 386, y: FLOOR_1_Y, w: 88, h: 144, capacity: 1, tappable: true,
+    x: 428, y: FLOOR_1_Y, w: 74, h: 146, capacity: 1, tappable: true,
     action: 'dressup', verb: 'trying on new outfits',
     effects: { fun: 16, social: 4 }, duration: 5.5, stars: 2,
   },
   {
     id: 'bookshelf', name: 'Story Shelf', emoji: '📚', room: 'bedroom', floor: 1,
-    x: 486, y: FLOOR_1_Y, w: 76, h: 136, capacity: 1,
+    x: 498, y: FLOOR_1_Y, w: 72, h: 136, capacity: 1,
     action: 'read', verb: 'reading an adventure book',
     effects: { fun: 18, energy: 4 }, duration: 7, stars: 2,
   },
@@ -259,6 +268,7 @@ export const PROP_CATALOG = [
   { kind: 'disco',      cat: 'decor', name: 'Disco Ball',   emoji: '🪩', customArt: true,  toggleable: true,  effects: { fun: 30, social: 14 }, color: '#c9b6ff' },
   { kind: 'lantern',    cat: 'decor', name: 'Glow Lamp',    emoji: '🏮', customArt: false, toggleable: true,  effects: { fun: 12, energy: 6 },  color: '#ff9a76' },
   { kind: 'pumpkin',    cat: 'decor', name: 'Jack-o-Lantern',emoji:'🎃', customArt: false, toggleable: true,  effects: { fun: 18 },             color: '#ff944d' },
+  { kind: 'candle',     cat: 'decor', name: 'Magic Candle', emoji: '🕯️', customArt: false, toggleable: true,  effects: { fun: 14, energy: 6 },  color: '#ffd166' },
   { kind: 'trophy',     cat: 'decor', name: 'Gold Trophy',  emoji: '🏆', customArt: false, toggleable: false, effects: { fun: 16, social: 10 }, color: '#ffd166' },
   { kind: 'fishbowl',   cat: 'decor', name: 'Goldfish',     emoji: '🐠', customArt: false, toggleable: false, effects: { fun: 20 },             color: '#6ec6ff' },
 
@@ -284,6 +294,13 @@ export const PROP_CATALOG = [
   { kind: 'flower',     cat: 'toys',  name: 'Bouquet',      emoji: '💐', edible: false, effects: { fun: 14, social: 18 }, color: '#ff90b3' },
   { kind: 'wand',       cat: 'toys',  name: 'Magic Wand',   emoji: '🪄', edible: false, effects: { fun: 28, hygiene: 12 }, color: '#b78cff' },
   { kind: 'potion',     cat: 'toys',  name: 'Fizz Potion',  emoji: '🧪', edible: false, effects: { fun: 26, energy: 10 }, color: '#7ce2c3' },
+  { kind: 'elixir',     cat: 'toys',  name: 'Star Elixir',  emoji: '✨', edible: true,  effects: { fun: 34, energy: 26, hunger: 14 }, color: '#ffd166' },
+  { kind: 'mushroom',   cat: 'toys',  name: 'Glow Shroom',  emoji: '🍄', edible: false, effects: { fun: 20 }, color: '#6ee7b7' },
+  { kind: 'crystalGem', cat: 'toys',  name: 'Magic Crystal',emoji: '💎', edible: false, effects: { fun: 24 }, color: '#7ce5ff' },
+  { kind: 'bone',       cat: 'toys',  name: 'Skele-Bone',   emoji: '🦴', edible: false, effects: { fun: 22 }, petLoves: true, color: '#fff4d9' },
+  { kind: 'spider',     cat: 'toys',  name: 'Cute Spider',  emoji: '🕷️', edible: false, effects: { fun: 20 }, color: '#c78cff' },
+  { kind: 'goldKey',    cat: 'toys',  name: 'Skeleton Key', emoji: '🗝️', edible: false, effects: { fun: 22 }, color: '#ffd166' },
+  { kind: 'gamepad',    cat: 'toys',  name: 'Gamepad',      emoji: '🎮', edible: false, effects: { fun: 28, social: 10 }, color: '#89c8ff' },
   { kind: 'medicine',   cat: 'toys',  name: 'Doctor Kit',   emoji: '🩺', edible: false, effects: { energy: 16, hygiene: 16 }, color: '#6ec6ff' },
   { kind: 'ball',       cat: 'toys',  name: 'Basketball',   emoji: '🏀', edible: false, effects: { fun: 26, energy: -4 }, color: '#ff944d' },
   { kind: 'camera',     cat: 'toys',  name: 'Camera',       emoji: '📷', edible: false, effects: { fun: 22, social: 12 }, color: '#7a728a' },
@@ -292,12 +309,15 @@ export const PROP_CATALOG = [
 ];
 export const PROP_BY_KIND = Object.fromEntries(PROP_CATALOG.map(p => [p.kind, p]));
 
-export function getFloorForY(y) {
+export function getFloorForY(y, hasBasement = false) {
+  if (hasBasement && y > FLOOR_0_Y + 26) return -1;
   return y < FLOOR_0_TOP + 12 ? 1 : 0;
 }
 
 export function getFloorY(floor) {
-  return floor === 1 ? FLOOR_1_Y : FLOOR_0_Y;
+  if (floor === 1) return FLOOR_1_Y;
+  if (floor === -1) return FLOOR_B_Y;
+  return FLOOR_0_Y;
 }
 
 export function getBuildingAt(x) {
@@ -307,6 +327,9 @@ export function getBuildingAt(x) {
 }
 
 export function clampXForFloor(x, floor, buildingHint = null) {
+  if (floor === -1) {
+    return Math.max(VILLA_LEFT + 34, Math.min(VILLA_RIGHT - 34, x));
+  }
   if (floor === 0) {
     return Math.max(VILLA_LEFT + 34, Math.min(CAFE_RIGHT - 34, x));
   }

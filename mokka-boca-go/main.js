@@ -2,30 +2,30 @@
 // Asset Library, Expanded Character Creator & Live 2-3 Player Co-Op!)
 
 import {
-  WORLD_W, WORLD_H, PROP_CATALOG, WALL_THEMES, ROOF_THEMES,
+  WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=7';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=7';
+} from './world.js?v=9';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=9';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
   getActiveStations, getActiveRooms, serializeWorld, hydrateWorld, mergeRemoteWorld,
   stepSimulation, commandToStation, commandChat, clearCurrentAction, freezeAllCharacters,
-  givePropToCharacter, togglePropByTap, toggleStationByTap,
+  givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=7';
+} from './sim.js?v=9';
 import {
-  renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait
-} from './renderer.js?v=7';
-import { loadRoomAssets } from './assets.js?v=7';
-import { renderIslandMap } from './island.js?v=7';
+  renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
+} from './renderer.js?v=9';
+import { loadRoomAssets } from './assets.js?v=9';
+import { renderIslandMap } from './island.js?v=9';
 import {
   CLIENT_ID, PLAYER_PRESETS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave
-} from './cloud.js?v=7';
-import { sound } from './audio.js?v=7';
+} from './cloud.js?v=9';
+import { sound } from './audio.js?v=9';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -182,25 +182,28 @@ function updatePlayerPill() {
 }
 
 function clampCamera(cam) {
+  const hasBasement = !!getVenueConfig(state.venueType).hasBasement;
+  const effH = hasBasement ? WORLD_H_BASEMENT : WORLD_H;
   cam.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, cam.zoom));
-  const baseScale = Math.min(viewW / WORLD_W, (viewH - 40) / WORLD_H);
+  const baseScale = Math.min(viewW / WORLD_W, (viewH - 40) / effH);
   const scale = baseScale * cam.zoom;
   const halfVisW = (viewW / scale) / 2;
   const minCx = Math.min(WORLD_W / 2, Math.max(120, halfVisW - 80));
   const maxCx = Math.max(WORLD_W / 2, Math.min(WORLD_W - 120, WORLD_W - halfVisW + 80));
   cam.cx = Math.max(minCx, Math.min(maxCx, cam.cx));
-  cam.cy = Math.max(200, Math.min(WORLD_H - 130, cam.cy));
+  cam.cy = Math.max(180, Math.min(effH - 120, cam.cy));
 }
 
 function focusCameraView(viewId) {
-  const views = getVenueCameraViews(getVenueConfig(state.venueType));
+  const vCfg = getVenueConfig(state.venueType);
+  const views = getVenueCameraViews(vCfg);
   const v = views.find(x => x.id === viewId) || views[0];
   if (v.fullWorld) {
     camTarget.cx = WORLD_W / 2;
-    camTarget.cy = 500;
+    camTarget.cy = vCfg.hasBasement ? 555 : 500;
     camTarget.zoom = 1.0;
   } else if (v.rect) {
-    const fit = computeRoomFitCamera(v.rect, viewW, viewH);
+    const fit = computeRoomFitCamera(v.rect, viewW, viewH, !!vCfg.hasBasement);
     camTarget.cx = fit.cx;
     camTarget.cy = fit.cy;
     camTarget.zoom = fit.zoom;
@@ -446,7 +449,7 @@ function endPointer(e) {
     if (!d.moved) {
       // 1. Check clickable Room Name Badges (tap "🔍 Bedroom" to zoom full-screen, tap again to zoom out!)
       for (const rm of getActiveRooms(state)) {
-        if (rm.id === 'stairs0' || rm.id === 'stairs1' || !rm.wall) continue;
+        if (rm.id === 'stairs0' || rm.id === 'stairs1' || rm.id === 'stairs_b' || !rm.wall) continue;
         const br = getRoomBadgeRect(rm);
         if (d.startX >= br.x - 4 && d.startX <= br.x + br.w + 4 && d.startY >= br.y - 4 && d.startY <= br.y + br.h + 4) {
           sound.pop();
@@ -472,11 +475,23 @@ function endPointer(e) {
     if (!c) return;
     if (!d.moved) {
       state.selectedId = c.id; toyboxDrawer.classList.add('hidden');
-      if (c.isPet) sound.meow(); else sound.pop();
+      if (c.look?.species === 'ghost') {
+        c.ghostForceShow = 7;
+        c.bubble = { emoji: '👻', kind: 'speech', timer: 3.0, maxTimer: 3.0 };
+        sound.sparkle();
+        postTicker(state, '👻', `${c.name} popped out of thin air: "BOO!"`);
+      } else if (c.look?.spriteKey === 'char_skeleton') {
+        state.worldFlags.skeletonDance = 7;
+        sound.cozyChord();
+        for (let i = 0; i < 6; i++) spawnParticle(state, c.x, c.y - 68, 'note', '#ffd166');
+        postTicker(state, '💀', `${c.name} is doing a happy rattling skeleton dance!`);
+      } else if (c.isPet) sound.meow();
+      else sound.pop();
       updateInspectorUI(); return;
     }
     c.state = 'idle'; c.dangleAngle = 0;
-    const dropFloor = getFloorForY(c.y - 24);
+    const hasBasement = !!getVenueConfig(state.venueType).hasBasement;
+    const dropFloor = getFloorForY(c.y - 24, hasBasement);
     c.floor = dropFloor; c.x = clampXForFloor(c.x, dropFloor, getBuildingAt(c.x)); c.y = getFloorY(dropFloor);
     sound.drop();
 
@@ -504,8 +519,13 @@ function endPointer(e) {
       return;
     }
     p.isDragged = false;
-    p.floor = getFloorForY(p.y);
+    const hasBasement = !!getVenueConfig(state.venueType).hasBasement;
+    p.floor = getFloorForY(p.y, hasBasement);
     p.x = clampXForFloor(p.x, p.floor, getBuildingAt(p.x));
+    if (dropPropOnStation(state, p)) {
+      markDirtyAndScheduleSave();
+      return;
+    }
     const target = state.characters.find(c => Math.hypot(p.x - c.x, p.y - (c.isPet ? c.y - 20 : c.y - 44)) < 54);
     if (target) givePropToCharacter(state, p, target);
     else sound.drop();
@@ -757,7 +777,7 @@ document.querySelectorAll('.drawer-tab').forEach(tab => {
       activeAssetCat = which === 'decorItems' ? 'decor' : which;
       libraryHint.textContent = activeAssetCat === 'decor'
         ? 'Tap to place decor — tap placed lamps, lava lamps, tanks & disco balls to switch ON/OFF!'
-        : (activeAssetCat === 'food' ? 'Tap to drop snacks — drag onto any friend to feed them!' : 'Tap to drop toys — drag onto friends for them to hold and carry!');
+        : (activeAssetCat === 'food' ? 'Tap to drop snacks — drag onto friends to feed, or onto the Stove / Cauldron!' : 'Tap to drop toys & magic items — drop ANY item into the Haunted Cauldron to brew spells!');
       renderToybox();
     }
   });
@@ -773,7 +793,8 @@ function renderToybox() {
     btn.addEventListener('click', () => {
       sound.ensure(); sound.pop();
       if (state.props.length >= 36) state.props.shift();
-      const dropFloor = camera.cy < 475 ? 1 : 0;
+      const hasBasement = !!getVenueConfig(state.venueType).hasBasement;
+      const dropFloor = getFloorForY(camera.cy, hasBasement);
       const dropX = clampXForFloor(camera.cx + (Math.random() - 0.5) * 90, dropFloor);
       const p = makeProp(item.kind, dropX, getFloorY(dropFloor) - 56, dropFloor, true);
       state.props.push(p);
@@ -801,7 +822,7 @@ function renderDecorPanel() {
   decorPanel.appendChild(roofRow);
 
   const venue = getVenueConfig(state.venueType);
-  for (const rm of venue.rooms.filter(r => r.wall && r.id !== 'stairs0' && r.id !== 'stairs1')) {
+  for (const rm of venue.rooms.filter(r => r.wall && r.id !== 'stairs0' && r.id !== 'stairs1' && r.id !== 'stairs_b')) {
     const row = document.createElement('div'); row.className = 'decor-row';
     row.innerHTML = `<label>🎨 ${rm.name} Tint</label><div class="swatches"></div>`;
     const sw = row.querySelector('.swatches');
@@ -920,6 +941,7 @@ btnAddChar.addEventListener('click', () => {
 btnRandomLook.addEventListener('click', () => {
   const c = state.characters.find(x => x.id === studioCharId);
   if (!c || c.isPet) return;
+  c.look.customized = true;
   c.look.skin = SKIN_TONES[Math.floor(Math.random() * SKIN_TONES.length)];
   c.look.hairColor = HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)];
   c.look.hairStyle = HAIR_STYLES[Math.floor(Math.random() * HAIR_STYLES.length)];
@@ -994,13 +1016,36 @@ function renderStudio() {
     studioControls.appendChild(row);
   };
 
-  addSwatches('Skin Tone', SKIN_TONES, c.look.skin, v => { c.look.skin = v; });
-  addSwatches('Hair Colour (12)', HAIR_COLORS, c.look.hairColor, v => { c.look.hairColor = v; });
-  addChips('Hair Style (10)', HAIR_STYLES.map(s => ({ val: s, label: s[0].toUpperCase() + s.slice(1) })), c.look.hairStyle, v => { c.look.hairStyle = v; });
-  addChips('Outfit Style (8)', OUTFIT_STYLES.map(o => ({ val: o.id, label: o.label })), c.look.outfitStyle || 'jumper', v => { c.look.outfitStyle = v; });
-  addSwatches('Outfit Colour (12)', OUTFIT_COLORS, c.look.outfitColor, v => { c.look.outfitColor = v; });
-  addChips('Hats & Accessories (11)', HATS.map(h => ({ val: h.id, label: h.label })), c.look.hat, v => { c.look.hat = v; });
-  addChips('Eyewear', EYEWEAR.map(e => ({ val: e.id, label: e.label })), c.look.eyewear || 'none', v => { c.look.eyewear = v; c.look.glasses = v !== 'none'; });
+  const hasBuiltInStudio = ['mokka', 'pippa', 'boba', 'lulu', 'sunny'].includes(c.id);
+  const usingStudio = !!getCharacterSpriteKey(c);
+  if (hasBuiltInStudio || c.look.spriteKey) {
+    addChips('Art Style', [
+      { val: 'studio', label: '✨ Studio Portrait' },
+      { val: 'custom', label: '🎨 Custom Dress-Up' },
+    ], usingStudio ? 'studio' : 'custom', v => {
+      c.look.customized = (v === 'custom');
+    });
+  } else {
+    addChips('Studio Portrait', [
+      { val: 'custom', label: '🎨 Custom' },
+      { val: 'char_mokka', label: '🎀 Mokka' },
+      { val: 'char_pippa', label: '👓 Pippa' },
+      { val: 'char_boba',  label: '🐱 Boba' },
+      { val: 'char_lulu',  label: '🎧 Lulu' },
+      { val: 'char_sunny', label: '👑 Sunny' },
+    ], usingStudio ? (c.look.spriteKey || 'custom') : 'custom', v => {
+      if (v === 'custom') { c.look.customized = true; c.look.spriteKey = null; }
+      else { c.look.customized = false; c.look.spriteKey = v; }
+    });
+  }
+
+  addSwatches('Skin Tone', SKIN_TONES, c.look.skin, v => { c.look.customized = true; c.look.skin = v; });
+  addSwatches('Hair Colour (12)', HAIR_COLORS, c.look.hairColor, v => { c.look.customized = true; c.look.hairColor = v; });
+  addChips('Hair Style (10)', HAIR_STYLES.map(s => ({ val: s, label: s[0].toUpperCase() + s.slice(1) })), c.look.hairStyle, v => { c.look.customized = true; c.look.hairStyle = v; });
+  addChips('Outfit Style (8)', OUTFIT_STYLES.map(o => ({ val: o.id, label: o.label })), c.look.outfitStyle || 'jumper', v => { c.look.customized = true; c.look.outfitStyle = v; });
+  addSwatches('Outfit Colour (12)', OUTFIT_COLORS, c.look.outfitColor, v => { c.look.customized = true; c.look.outfitColor = v; });
+  addChips('Hats & Accessories (11)', HATS.map(h => ({ val: h.id, label: h.label })), c.look.hat, v => { c.look.customized = true; c.look.hat = v; });
+  addChips('Eyewear', EYEWEAR.map(e => ({ val: e.id, label: e.label })), c.look.eyewear || 'none', v => { c.look.customized = true; c.look.eyewear = v; c.look.glasses = v !== 'none'; });
   addChips('Personality', TRAITS.map(t => ({ val: t.id, label: `${t.emoji} ${t.label}` })), c.trait, v => { c.trait = v; updateInspectorUI(); });
 }
 
@@ -1056,6 +1101,7 @@ function tick(now) {
 // Boot!
 loadRoomAssets();
 buildCamRooms();
+focusCameraView('town');
 renderToybox();
 renderDecorPanel();
 initCloudSync();

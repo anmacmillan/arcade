@@ -103,6 +103,8 @@ export function setPlayerProfile(name) {
 
 export function getActiveWorldSlug() {
   try {
+    const param = new URLSearchParams(window.location.search).get('world');
+    if (param) return slugifyWorld(param);
     return localStorage.getItem(ACTIVE_WORLD_KEY) || 'margot-house';
   } catch {
     return 'margot-house';
