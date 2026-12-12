@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Mokka Boca Go — Living Dollhouse</title>
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="stage" aria-label="Mokka Boca Go interactive living dollhouse"></canvas>
+
+  <!-- Top floating HUD -->
+  <header class="hud-top">
+    <div class="hud-group">
+      <a class="pill btn-back" href="../" title="Back to Arcade">← Arcade</a>
+      <button class="pill brand" id="btnWorlds" title="Switch or save cloud worlds">
+        <span class="brand-dot" id="syncDot"></span>
+        <strong id="worldLabel">Margot's Town</strong>
+        <span class="cloud-tag" id="cloudTag">☁️</span>
+      </button>
+      <div class="pill town-stats" id="townStats" title="Mokka Town Stars &amp; Happiness">
+        <span>⭐ <b id="starsCount">25</b></span>
+        <span class="stat-sep">·</span>
+        <span>😊 <b id="happyPct">78%</b></span>
+      </div>
+    </div>
+
+    <div class="hud-group hud-center">
+      <button class="pill btn-sky" id="btnSky" title="Tap to change time of day">
+        <span id="skyIcon">☀️</span>
+        <span id="clockLabel">09:15</span>
+      </button>
+
+      <div class="pill speed-group" role="group" aria-label="Simulation speed">
+        <button class="seg" data-speed="0" title="Pause (static Toca mode)">⏸</button>
+        <button class="seg active" data-speed="1" title="Normal life speed">1×</button>
+        <button class="seg" data-speed="2" title="Fast silly speed">2×</button>
+      </div>
+
+      <button class="pill btn-will active" id="btnWill" title="Toggle Sims autonomy (Free Will)">
+        <span class="will-led"></span>
+        <span id="willLabel">Alive</span>
+      </button>
+    </div>
+
+    <div class="hud-group">
+      <button class="pill icon-pill" id="btnSound" title="Toggle sound">🔊</button>
+      <button class="pill accent-pink" id="btnStudio" title="Dress up or add characters">🎨 People</button>
+      <button class="pill accent-mint" id="btnToybox" title="Items &amp; house builder">🏠 Build</button>
+    </div>
+  </header>
+
+  <!-- Subtle life ticker -->
+  <div class="ticker" id="ticker" aria-live="polite">
+    <span class="ticker-emoji" id="tickerEmoji">🏘️</span>
+    <span id="tickerText">Pinch or tap rooms to zoom in! Tap objects to interact, or watch Mokka Town live!</span>
+  </div>
+
+  <!-- Camera Zoom & Room Quick-Focus Bar -->
+  <nav class="cam-dock" id="camDock" aria-label="Zoom and rooms">
+    <div class="cam-zoom-group">
+      <button class="cam-btn" id="btnZoomOut" title="Zoom out">−</button>
+      <button class="cam-btn" id="btnZoomFit" title="Full town view">Fit</button>
+      <button class="cam-btn" id="btnZoomIn" title="Zoom in">＋</button>
+    </div>
+    <div class="cam-rooms" id="camRooms"></div>
+  </nav>
+
+  <!-- Selected character Sims Inspector dock -->
+  <section class="inspector hidden" id="inspector" aria-label="Selected character">
+    <div class="insp-head">
+      <div class="insp-id">
+        <span class="insp-badge" id="inspBadge">M</span>
+        <div>
+          <div class="insp-name-row">
+            <strong id="inspName">Mokka</strong>
+            <span class="trait-chip" id="inspTrait">Foodie</span>
+            <span class="mood-pill" id="inspMood">😊 Happy</span>
+          </div>
+          <div class="insp-activity" id="inspActivity">Looking for snacks</div>
+        </div>
+      </div>
+      <div class="insp-head-btns">
+        <button class="mini-btn" id="btnEditSelected" title="Style this character">✏️ Style</button>
+        <button class="mini-btn close-btn" id="btnCloseInsp" title="Close">✕</button>
+      </div>
+    </div>
+
+    <div class="insp-needs" id="inspNeeds"></div>
+
+    <div class="insp-actions" id="inspActions"></div>
+  </section>
+
+  <!-- Collapsible Toybox & House Builder drawer -->
+  <aside class="drawer hidden" id="toyboxDrawer" aria-label="Items and House Builder">
+    <div class="drawer-head">
+      <div class="drawer-tabs">
+        <button class="drawer-tab active" data-dtab="toys">🧸 Treats &amp; Toys</button>
+        <button class="drawer-tab" data-dtab="decor">🏠 Paint Rooms</button>
+      </div>
+      <div class="drawer-head-right">
+        <button class="mini-btn" id="btnTidyProps" title="Tidy extra items">🧹 Tidy</button>
+        <button class="mini-btn close-btn" id="btnCloseToybox">✕</button>
+      </div>
+    </div>
+    <div id="tabToys">
+      <div class="drawer-hint" style="margin-bottom:8px;">Tap any item to drop it in the house — drag snacks onto anyone to feed them!</div>
+      <div class="toy-grid" id="toyGrid"></div>
+    </div>
+    <div id="tabDecor" class="hidden">
+      <div class="decor-panel" id="decorPanel"></div>
+    </div>
+  </aside>
+
+  <!-- Cloud Worlds Modal -->
+  <div class="modal-backdrop hidden" id="worldsModal" role="dialog" aria-modal="true" aria-label="Cloud Worlds">
+    <div class="modal-card worlds-card">
+      <div class="modal-head">
+        <strong>☁️ Family Cloud Worlds</strong>
+        <button class="mini-btn close-btn" id="btnCloseWorlds">✕</button>
+      </div>
+      <p class="worlds-sub">Your characters, painted rooms, placed items, paintings &amp; friendships save automatically across devices!</p>
+
+      <div class="world-create-row">
+        <input type="text" id="newWorldInput" maxlength="22" placeholder="Name a new world (e.g. Margot's Villa)" aria-label="New world name">
+        <button class="pill accent-mint" id="btnCreateWorld">＋ Create</button>
+      </div>
+
+      <div class="worlds-list" id="worldsList">
+        <div class="worlds-loading">Loading saved worlds…</div>
+      </div>
+
+      <div class="worlds-foot">
+        <span id="syncStatusText">Ready</span>
+        <button class="mini-btn" id="btnSaveNow">☁️ Save Now</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Character Studio Modal -->
+  <div class="modal-backdrop hidden" id="studioModal" role="dialog" aria-modal="true" aria-label="Character Studio">
+    <div class="modal-card">
+      <div class="modal-head">
+        <strong>🎨 Character Studio</strong>
+        <div class="modal-head-right">
+          <button class="mini-btn accent-mint" id="btnAddChar">＋ New Friend</button>
+          <button class="mini-btn close-btn" id="btnCloseStudio">✕</button>
+        </div>
+      </div>
+
+      <div class="char-tabs" id="studioTabs"></div>
+
+      <div class="studio-body">
+        <div class="studio-preview-col">
+          <canvas id="studioPreview" width="220" height="260"></canvas>
+          <input type="text" id="studioName" maxlength="14" placeholder="Name" aria-label="Character name">
+          <div class="studio-preview-btns">
+            <button class="mini-btn" id="btnRandomLook">🎲 Surprise</button>
+            <button class="mini-btn danger" id="btnRemoveChar" title="Remove extra friend">🗑️ Remove</button>
+          </div>
+        </div>
+
+        <div class="studio-controls" id="studioControls"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="main.js"></script>
+</body>
+</html>

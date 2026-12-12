@@ -1,0 +1,10 @@
+{
+  "name": "Mokka Boca Go — Living Dollhouse",
+  "short_name": "Mokka Boca Go",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#6fc3ff",
+  "theme_color": "#ff85b3"
+}
