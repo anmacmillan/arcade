@@ -192,9 +192,9 @@ function drawDistantNeighbourhood(ctx, sky) {
   ctx.save();
   ctx.fillStyle = sky.star > 0.5 ? '#2c4855' : '#a4dfb0';
   ctx.beginPath();
-  ctx.moveTo(-400, 740); ctx.quadraticCurveTo(240, 520, 760, 645);
-  ctx.quadraticCurveTo(1320, 495, 1860, 625); ctx.quadraticCurveTo(2220, 560, 2500, 740);
-  ctx.lineTo(2500, 960); ctx.lineTo(-400, 960); ctx.closePath(); ctx.fill();
+  ctx.moveTo(-2600, 740); ctx.quadraticCurveTo(-800, 560, 240, 580);
+  ctx.quadraticCurveTo(760, 645, 1320, 495); ctx.quadraticCurveTo(1860, 625, 2500, 560);
+  ctx.lineTo(4600, 740); ctx.lineTo(4600, 1200); ctx.lineTo(-2600, 1200); ctx.closePath(); ctx.fill();
 
   [
     { x: -100, w: 120, h: 150, wall: '#f6e1e4', roof: '#d48d98' },
@@ -217,20 +217,20 @@ function drawDistantNeighbourhood(ctx, sky) {
 function drawGroundAndStreet(ctx, sky) {
   const g = ctx.createLinearGradient(0, FLOOR_0_Y - 12, 0, FLOOR_0_Y + 38);
   g.addColorStop(0, sky.star > 0.5 ? '#366558' : '#96df8a'); g.addColorStop(1, sky.star > 0.5 ? '#294e45' : '#71c36c');
-  ctx.fillStyle = g; ctx.fillRect(-500, FLOOR_0_Y - 8, WORLD_W + 1000, 56);
+  ctx.fillStyle = g; ctx.fillRect(-2600, FLOOR_0_Y - 8, WORLD_W + 5200, 56);
 
   ctx.fillStyle = sky.star > 0.5 ? '#717289' : '#f1e7d7';
-  ctx.fillRect(-500, FLOOR_0_Y + 26, WORLD_W + 1000, 44);
+  ctx.fillRect(-2600, FLOOR_0_Y + 26, WORLD_W + 5200, 44);
   ctx.fillStyle = sky.star > 0.5 ? '#55566c' : '#d6c8b4';
-  ctx.fillRect(-500, FLOOR_0_Y + 66, WORLD_W + 1000, 10);
+  ctx.fillRect(-2600, FLOOR_0_Y + 66, WORLD_W + 5200, 10);
 
   const road = ctx.createLinearGradient(0, FLOOR_0_Y + 76, 0, WORLD_H + 60);
   road.addColorStop(0, sky.star > 0.5 ? '#3a3e57' : '#9c9cab'); road.addColorStop(1, sky.star > 0.5 ? '#292c40' : '#7f8092');
-  ctx.fillStyle = road; ctx.fillRect(-500, FLOOR_0_Y + 76, WORLD_W + 1000, 260);
+  ctx.fillStyle = road; ctx.fillRect(-2600, FLOOR_0_Y + 76, WORLD_W + 5200, 600);
   ctx.fillStyle = sky.star > 0.5 ? 'rgba(255,255,255,0.05)' : 'rgba(255,255,255,0.16)';
-  for (let row = 0; row < 3; row++) for (let x = -200; x < WORLD_W + 200; x += 58) { roundRect(ctx, x + (row % 2) * 28, FLOOR_0_Y + 86 + row * 24, 42, 13, 5); ctx.fill(); }
+  for (let row = 0; row < 3; row++) for (let x = -1400; x < WORLD_W + 1400; x += 58) { roundRect(ctx, x + (row % 2) * 28, FLOOR_0_Y + 86 + row * 24, 42, 13, 5); ctx.fill(); }
   ctx.fillStyle = 'rgba(255, 246, 205, 0.55)';
-  for (let x = -120; x < WORLD_W + 180; x += 110) { roundRect(ctx, x, STREET_Y + 34, 58, 7, 3.5); ctx.fill(); }
+  for (let x = -1400; x < WORLD_W + 1400; x += 110) { roundRect(ctx, x, STREET_Y + 34, 58, 7, 3.5); ctx.fill(); }
 }
 
 function drawCourtyardBackdrop(ctx, state, venue, sky, nowSec) {
@@ -1564,7 +1564,7 @@ function drawLightingOverlay(ctx, state, venue, sky, nowSec) {
   if (sky.nightShade > 0.02) {
     ctx.save();
     ctx.fillStyle = `rgba(22, 24, 60, ${sky.nightShade})`;
-    ctx.fillRect(-500, -300, WORLD_W + 1000, WORLD_H + 600);
+    ctx.fillRect(-2600, -600, WORLD_W + 5200, WORLD_H + 1400);
     ctx.restore();
   }
   const lamp = venue.stations.find(s => s.id === 'lamp');

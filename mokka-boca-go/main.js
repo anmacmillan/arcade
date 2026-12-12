@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, PROP_CATALOG, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js';
-import { getVenueConfig, getVenueCameraViews } from './venues.js';
+} from './world.js?v=7';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=7';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -13,19 +13,19 @@ import {
   stepSimulation, commandToStation, commandChat, clearCurrentAction, freezeAllCharacters,
   givePropToCharacter, togglePropByTap, toggleStationByTap,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js';
+} from './sim.js?v=7';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait
-} from './renderer.js';
-import { loadRoomAssets } from './assets.js';
-import { renderIslandMap } from './island.js';
+} from './renderer.js?v=7';
+import { loadRoomAssets } from './assets.js?v=7';
+import { renderIslandMap } from './island.js?v=7';
 import {
   CLIENT_ID, PLAYER_PRESETS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave
-} from './cloud.js';
-import { sound } from './audio.js';
+} from './cloud.js?v=7';
+import { sound } from './audio.js?v=7';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -40,6 +40,7 @@ const btnSound = document.getElementById('btnSound');
 const btnStudio = document.getElementById('btnStudio');
 const btnToybox = document.getElementById('btnToybox');
 const btnIsland = document.getElementById('btnIsland');
+const btnHouseTitle = document.getElementById('btnHouseTitle');
 const worldLabel = document.getElementById('worldLabel');
 const syncDot = document.getElementById('syncDot');
 const cloudTag = document.getElementById('cloudTag');
@@ -182,8 +183,13 @@ function updatePlayerPill() {
 
 function clampCamera(cam) {
   cam.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, cam.zoom));
-  cam.cx = Math.max(120, Math.min(WORLD_W - 120, cam.cx));
-  cam.cy = Math.max(180, Math.min(WORLD_H - 120, cam.cy));
+  const baseScale = Math.min(viewW / WORLD_W, (viewH - 40) / WORLD_H);
+  const scale = baseScale * cam.zoom;
+  const halfVisW = (viewW / scale) / 2;
+  const minCx = Math.min(WORLD_W / 2, Math.max(120, halfVisW - 80));
+  const maxCx = Math.max(WORLD_W / 2, Math.min(WORLD_W - 120, WORLD_W - halfVisW + 80));
+  cam.cx = Math.max(minCx, Math.min(maxCx, cam.cx));
+  cam.cy = Math.max(200, Math.min(WORLD_H - 130, cam.cy));
 }
 
 function focusCameraView(viewId) {
@@ -638,6 +644,7 @@ btnConfirmBuildPlot.addEventListener('click', async () => {
 
 btnCloseBuildPlot.addEventListener('click', () => buildPlotModal.classList.add('hidden'));
 btnIsland.addEventListener('click', openIslandMap);
+if (btnHouseTitle) btnHouseTitle.addEventListener('click', openIslandMap);
 btnCloseIsland.addEventListener('click', () => { sound.pop(); islandOverlay.classList.add('hidden'); });
 btnIslandSave.addEventListener('click', async () => { sound.sparkle(); await flushCloudSave(); postTicker(state, '☁️', `Saved ${state.worldTitle}!`); });
 btnWave.addEventListener('click', async () => { sound.sparkle(); const w = await sendIslandWave(playerProfile, state.worldTitle, '👋'); lastSeenWaveId = w.id; postTicker(state, '👋', `Waved across Mokka Island!`); });

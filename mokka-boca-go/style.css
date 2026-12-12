@@ -195,6 +195,10 @@ button.pill:active, a.pill:active {
   background: linear-gradient(180deg, #d7fff1, #9df0d5);
 }
 
+.accent-gold {
+  background: linear-gradient(180deg, #fff0b3, #ffd166);
+}
+
 /* Ticker */
 .ticker {
   position: fixed;

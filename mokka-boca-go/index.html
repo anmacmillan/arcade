@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div id="app">
@@ -20,10 +20,13 @@
   <header class="hud-top">
     <div class="hud-group">
       <a class="pill btn-back" href="../" title="Back to Arcade">← Arcade</a>
-      <button class="pill brand" id="btnIsland" title="Open Mokka Island Map — visit houses or build a new one!">
+      <button class="pill accent-gold" id="btnIsland" title="Open Mokka Island Map — visit School, Hospital, Theme Park, Haunted Manor or build a house!">
+        <span>🏝️</span>
+        <strong>Island</strong>
+      </button>
+      <button class="pill brand" id="btnHouseTitle" title="Open Mokka Island Map">
         <span class="brand-dot" id="syncDot"></span>
-        <span>🗺️</span>
-        <strong id="worldLabel">Margot's Villa</strong>
+        <strong id="worldLabel">Margot's House</strong>
         <span class="cloud-tag" id="cloudTag">☁️</span>
       </button>
       <button class="pill player-pill" id="btnPlayer" title="Who is playing? Tap to switch player">
@@ -225,6 +228,6 @@
   </div>
 </div>
 
-<script type="module" src="main.js"></script>
+<script type="module" src="main.js?v=7"></script>
 </body>
 </html>
