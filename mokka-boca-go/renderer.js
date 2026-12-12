@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette, getFloorY
-} from './world.js?v=22';
-import { getVenueConfig } from './venues.js?v=22';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=22';
+} from './world.js?v=23';
+import { getVenueConfig } from './venues.js?v=23';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=23';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -284,6 +284,25 @@ function drawGroundAndStreet(ctx, sky, venue, weather = 'sunny') {
     deep.addColorStop(0.35, sky.star > 0.5 ? '#143b54' : '#2f8eb2');
     deep.addColorStop(1, sky.star > 0.5 ? '#0d2638' : '#1b6485');
     ctx.fillStyle = deep; ctx.fillRect(-2600, FLOOR_0_Y - 30, WORLD_W + 5200, 720);
+    // Sunlit shimmering Atlantic ocean wave bands & crests below the lighthouse reef!
+    const tSec = performance.now() / 1000;
+    ctx.save();
+    for (let row = 0; row < 5; row++) {
+      const wy = FLOOR_0_Y + 8 + row * 34;
+      const drift = Math.sin(tSec * 1.1 + row * 1.4) * 28;
+      ctx.strokeStyle = sky.star > 0.5 ? `rgba(148, 214, 245, ${0.18 - row * 0.025})` : `rgba(225, 250, 255, ${0.36 - row * 0.05})`;
+      ctx.lineWidth = 3 - row * 0.3;
+      ctx.lineCap = 'round';
+      for (let wx = -800; wx < WORLD_W + 800; wx += 180) {
+        const x0 = wx + drift + (row % 2) * 85;
+        ctx.beginPath();
+        ctx.moveTo(x0, wy);
+        ctx.quadraticCurveTo(x0 + 32, wy - 7, x0 + 64, wy);
+        ctx.quadraticCurveTo(x0 + 96, wy + 5, x0 + 122, wy - 1);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
     return;
   }
   const isSpooky = venue?.id === 'haunted' || venue?.id === 'dracula';
@@ -2072,22 +2091,40 @@ function drawStation3D(ctx, st, state, nowSec) {
       ctx.fillStyle = on ? '#ff8474' : '#c6d4de';
       ctx.beginPath(); ctx.arc(x - 16, y - 70, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       if (on) {
-        // Soft translucent mist droplets (no harsh blue stripes!)
+        // Subtle volumetric mist cone + translucent falling droplets (no harsh blue stripes!)
         ctx.save();
+        const mistG = ctx.createLinearGradient(x + 2, y - 130, x + 2, y - 10);
+        mistG.addColorStop(0, 'rgba(182, 238, 255, 0.24)');
+        mistG.addColorStop(0.65, 'rgba(165, 232, 255, 0.14)');
+        mistG.addColorStop(1, 'rgba(180, 242, 255, 0.05)');
+        ctx.fillStyle = mistG;
+        ctx.beginPath();
+        ctx.moveTo(x - 8, y - 132); ctx.lineTo(x + 12, y - 132);
+        ctx.lineTo(x + 21, y - 11); ctx.lineTo(x - 17, y - 11);
+        ctx.closePath(); ctx.fill();
         for (let i = 0; i < 6; i++) {
           const sx = x - 8 + i * 3.8;
           const phase = ((nowSec * 2.8 + i * 0.29) % 1);
           for (let d = 0; d < 4; d++) {
             const p = (phase + d * 0.25) % 1;
             const sy = (y - 128) + p * 116;
-            ctx.fillStyle = `rgba(148, 228, 255, ${(1 - p * 0.55) * 0.58})`;
-            ctx.beginPath(); ctx.ellipse(sx, sy, 1.4, 5.2, 0.05, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = `rgba(148, 228, 255, ${(1 - p * 0.55) * 0.52})`;
+            ctx.beginPath(); ctx.ellipse(sx, sy, 1.35, 5.0, 0.05, 0, Math.PI * 2); ctx.fill();
           }
         }
-        ctx.fillStyle = 'rgba(160, 234, 255, 0.26)';
+        ctx.fillStyle = 'rgba(160, 234, 255, 0.24)';
         ctx.beginPath(); ctx.ellipse(x + 2, y - 9, 20, 3.8, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
+      // Subtle frosted glass highlight + twin brass door hinges on cabin frame
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.beginPath();
+      ctx.moveTo(x - hw + 6, y - 144); ctx.lineTo(x - hw + 17, y - 144);
+      ctx.lineTo(x - hw + 5, y - 40); ctx.lineTo(x - hw + 3, y - 40);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#d4a648';
+      roundRect(ctx, x + hw - 4, y - 124, 5, 11, 2); ctx.fill();
+      roundRect(ctx, x + hw - 4, y - 46, 5, 11, 2); ctx.fill();
       break;
     }
     case 'fridge': {
@@ -2387,9 +2424,25 @@ function drawStation3D(ctx, st, state, nowSec) {
       break;
     case 'lounger':
       drawSoftShadow(ctx, x, y + 2, 74, 10);
-      ctx.strokeStyle = '#ba8556'; ctx.lineWidth = 5.5; ctx.beginPath(); ctx.moveTo(x + 48, y - 4); ctx.lineTo(x + 48, y - 118); ctx.stroke();
-      ctx.fillStyle = '#ff8bb8'; ctx.beginPath(); ctx.arc(x + 48, y - 102, 54, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
-      drawBox3D(ctx, x - 62, y - 6, 120, 26, 18, '#a4f0d8', '#7ce2c3', '#5ac4a3', 12);
+      if (state.venueType === 'haunted' || state.venueType === 'dracula') {
+        // Gothic Velvet Stargazer Chaise + Glowing Wrought-Iron Moon Lantern (NO pink café parasol!)
+        ctx.strokeStyle = '#3a2c44'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x + 50, y - 4); ctx.lineTo(x + 50, y - 112); ctx.quadraticCurveTo(x + 50, y - 126, x + 36, y - 124); ctx.stroke();
+        // Warm golden lantern glow
+        const lg = ctx.createRadialGradient(x + 34, y - 108, 3, x + 34, y - 108, 32);
+        lg.addColorStop(0, 'rgba(255, 220, 130, 0.55)'); lg.addColorStop(1, 'rgba(255, 220, 130, 0)');
+        ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(x + 34, y - 108, 32, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ffe599'; ctx.strokeStyle = '#3a2c44'; ctx.lineWidth = 1.6;
+        roundRect(ctx, x + 26, y - 118, 16, 20, 5); ctx.fill(); ctx.stroke();
+        // Plum velvet stargazer chaise with carved mahogany frame
+        drawBox3D(ctx, x - 62, y - 6, 118, 24, 16, '#7a4576', '#5b3058', '#3c1e3b', 11);
+        ctx.fillStyle = '#9c5a8e'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+        roundRect(ctx, x - 62, y - 34, 28, 22, 10); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#ba8556'; ctx.lineWidth = 5.5; ctx.beginPath(); ctx.moveTo(x + 48, y - 4); ctx.lineTo(x + 48, y - 118); ctx.stroke();
+        ctx.fillStyle = '#ff8bb8'; ctx.beginPath(); ctx.arc(x + 48, y - 102, 54, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+        drawBox3D(ctx, x - 62, y - 6, 120, 26, 18, '#a4f0d8', '#7ce2c3', '#5ac4a3', 12);
+      }
       break;
 
     // --- SCHOOL STATIONS ---
@@ -2445,7 +2498,23 @@ function drawStation3D(ctx, st, state, nowSec) {
       break;
     }
     case 'schoolBell':
-      ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(x, y - 82, 16, Math.PI, 0); ctx.lineTo(x + 20, y - 64); ctx.lineTo(x - 20, y - 64); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Mounted brass bell hanging from timber ceiling bracket with braided pull-rope & tassel (never floating!)
+      ctx.save();
+      ctx.strokeStyle = '#7c5538'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x, y - 246); ctx.lineTo(x, y - 98); ctx.stroke();
+      // Timber beam yoke
+      ctx.fillStyle = '#6f482c'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+      roundRect(ctx, x - 20, y - 104, 40, 9, 4); ctx.fill(); ctx.stroke();
+      // Braided pull-rope hanging down to reachable height + red tassel
+      ctx.strokeStyle = '#c89b6e'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(x, y - 64); ctx.quadraticCurveTo(x + 3, y - 42, x, y - 24); ctx.stroke();
+      ctx.fillStyle = '#e05a6d';
+      ctx.beginPath(); ctx.arc(x, y - 22, 4.5, 0, Math.PI * 2); ctx.fill();
+      // Gleaming brass bell body + clapper
+      ctx.fillStyle = '#d49a36'; ctx.beginPath(); ctx.arc(x, y - 62, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd166'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(x, y - 82, 16, Math.PI, 0); ctx.lineTo(x + 20, y - 64); ctx.lineTo(x - 20, y - 64); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.restore();
       break;
     case 'chemLab': {
       const chemImg = getSpriteImage('furn_chemlab');
@@ -2825,9 +2894,19 @@ function drawStation3D(ctx, st, state, nowSec) {
       break;
     }
     case 'altarPews': {
-      const apImg = getSpriteImage('furn_altar_pews');
-      drawSoftShadow(ctx, x, y + 5, 92, 14);
-      if (apImg) drawSpriteAtFeet(ctx, apImg, x, y + 10, 138);
+      // Front Carved Oak Nave Pew Row with gold hymnbook rail (so Father Thomas's lectern is the ONE true High Altar!)
+      drawSoftShadow(ctx, x, y + 3, 86, 9);
+      drawBox3D(ctx, x - 80, y - 46, 160, 32, 12, '#a8764c', '#8f603a', '#70492b', 6);
+      drawBox3D(ctx, x - 84, y - 22, 168, 14, 16, '#c28d5e', '#a47248', '#835834', 5);
+      // Crimson velvet kneeler cushion + Gothic carved oak pew ends + hymnals
+      ctx.fillStyle = '#9b3048'; roundRect(ctx, x - 76, y - 28, 152, 8, 4); ctx.fill();
+      ctx.fillStyle = '#7c5130'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+      roundRect(ctx, x - 86, y - 56, 12, 56, 5); ctx.fill(); ctx.stroke();
+      roundRect(ctx, x + 74, y - 56, 12, 56, 5); ctx.fill(); ctx.stroke();
+      // Little burgundy hymnals resting neatly on the front pew shelf
+      ctx.fillStyle = '#8b2942';
+      roundRect(ctx, x - 48, y - 52, 14, 7, 2); ctx.fill();
+      roundRect(ctx, x + 30, y - 52, 14, 7, 2); ctx.fill();
       break;
     }
     case 'watchtower': {
@@ -3084,6 +3163,8 @@ function drawStation3D(ctx, st, state, nowSec) {
 
         ctx.save();
         ctx.translate(rx, ry);
+        const pScale = 0.78 + t * 0.28;
+        ctx.scale(pScale, pScale);
         ctx.rotate(-0.24 + lean + (jumpAir > 4 ? -0.18 : 0));
         if (r.type === 'snowboard') {
           // Twin-tip Snowboard + sideways carving rider!

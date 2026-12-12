@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, PROP_BY_KIND, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=22';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=22';
+} from './world.js?v=23';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=23';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -14,20 +14,20 @@ import {
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   snapPropToSurface, useToolOnTarget, useHeldTool, triggerCauldronStir,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=22';
+} from './sim.js?v=23';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=22';
-import { loadRoomAssets } from './assets.js?v=22';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=22';
+} from './renderer.js?v=23';
+import { loadRoomAssets } from './assets.js?v=23';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=23';
 import {
   CLIENT_ID, PLAYER_PRESETS, ARCHIPELAGO_ISLANDS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=22';
-import { sound } from './audio.js?v=22';
+} from './cloud.js?v=23';
+import { sound } from './audio.js?v=23';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -461,14 +461,18 @@ canvas.addEventListener('pointerdown', (e) => {
   const propHitR = Math.max(26, Math.min(44, 30 / sc));
   const charHitR = (c) => Math.max(c.isPet ? 34 : 46, Math.min(c.isPet ? 56 : 74, (c.isPet ? 36 : 48) / sc));
 
-  // 1. Direct Character body hit check first when close so dragging a tool-holding character NEVER grabs a floor flower beneath their shoes!
+  // 1. Direct Character body hit check first (pick CLOSEST character directly under the finger so nearby sleepers never steal a grab!)
+  let bestCloseChar = null, bestCloseDist = Infinity;
   for (let i = state.characters.length - 1; i >= 0; i--) {
     const c = state.characters[i];
     const hitY = c.isPet ? c.y - 22 : c.y - 46;
-    if (Math.hypot(pt.x - c.x, pt.y - hitY) < (c.isPet ? 28 : 38)) {
-      drag = { pointerId: e.pointerId, type: 'char', id: c.id, startX: pt.x, startY: pt.y, startSx: sx, startSy: sy, screenX: sx, screenY: sy, moved: false, offsetX: c.x - pt.x, offsetY: c.y - pt.y };
-      return;
-    }
+    const d = Math.hypot(pt.x - c.x, pt.y - hitY);
+    const lim = c.isPet ? 28 : 38;
+    if (d < lim && d < bestCloseDist) { bestCloseDist = d; bestCloseChar = c; }
+  }
+  if (bestCloseChar) {
+    drag = { pointerId: e.pointerId, type: 'char', id: bestCloseChar.id, startX: pt.x, startY: pt.y, startSx: sx, startSy: sy, screenX: sx, screenY: sy, moved: false, offsetX: bestCloseChar.x - pt.x, offsetY: bestCloseChar.y - pt.y };
+    return;
   }
 
   // 2. Free Props & Placed Home Designer Decor (skip items hidden in closed cupboards OR held in a character's hand, and let oven/cauldron taps through!)

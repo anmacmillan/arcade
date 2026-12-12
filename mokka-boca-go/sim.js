@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=22';
-import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=22';
-import { sound } from './audio.js?v=22';
+} from './world.js?v=23';
+import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=23';
+import { sound } from './audio.js?v=23';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -567,16 +567,16 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
       return p;
     });
   }
-  // If arriving during deep night (22:00..06:15), tuck non-nocturnal characters naturally into beds & sofas!
-  if (base.timeHours >= 22.0 || base.timeHours < 6.2) {
-    const sleepSlots = getActiveStations(base).filter(s => s.id === 'bed' || s.id === 'examBed' || s.id === 'sofa' || s.id === 'bauhausSofa' || s.id === 'hammock');
-    const humans = base.characters.filter(c => !c.isPet && c.look?.spriteKey !== 'char_skeleton');
+  // If arriving during deep night (22:00..06:30), tuck ALL non-nocturnal human characters into beds/sofas/chairs!
+  if (base.timeHours >= 22.0 || base.timeHours < 6.5) {
+    const sleepSlots = getActiveStations(base).filter(s => ['bed', 'examBed', 'sofa', 'bauhausSofa', 'hammock', 'lounger', 'pewBench'].includes(s.id));
+    const humans = base.characters.filter(c => !c.isPet && c.look?.spriteKey !== 'char_skeleton' && c.look?.species !== 'ghost');
     humans.forEach((ch, idx) => {
       const slot = sleepSlots[idx % Math.max(1, sleepSlots.length)];
-      if (slot && idx < sleepSlots.length) {
-        ch.floor = slot.floor; ch.x = slot.x; ch.y = getFloorY(slot.floor);
-        ch.targetStationId = slot.id; ch.state = 'acting'; ch.actionTimer = 18;
-        ch.activityText = (slot.id === 'bed' || slot.id === 'examBed') ? 'Sleeping peacefully' : 'Napping cosily';
+      if (slot) {
+        ch.floor = slot.floor; ch.x = slot.x + (idx >= sleepSlots.length ? 22 : 0); ch.y = getFloorY(slot.floor);
+        ch.targetStationId = slot.id; ch.state = 'acting'; ch.actionTimer = 22;
+        ch.activityText = (slot.id === 'bed' || slot.id === 'examBed') ? 'Sleeping peacefully' : 'Dozing cosily';
       }
     });
   }

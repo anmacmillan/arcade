@@ -10,7 +10,7 @@ import {
   FLOOR_1_TOP, FLOOR_1_Y, FLOOR_0_TOP, FLOOR_0_Y, FLOOR_B_TOP, FLOOR_B_Y,
   VILLA_LEFT, VILLA_RIGHT, GARDEN_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   STATIONS as VILLA_STATIONS, ROOMS as VILLA_ROOMS
-} from './world.js?v=22';
+} from './world.js?v=23';
 
 export const VENUE_TYPES = [
   { id: 'villa',         name: 'Family Villa',      emoji: '🏡', defaultRoof: 'coral',    desc: 'Storybook Villa, Garden & Mokka Café' },
@@ -1189,6 +1189,7 @@ function getRoomCuriosityPool(venueId, room) {
   if (room.building === 'outdoor') {
     if (venueId === 'skichalet') return ['sled', 'skiGoggles', 'snowball', 'cowbell', 'camera', 'balloonToy', 'confettiPop', 'sunglasses', 'snowGlobe', 'duck'];
     if (venueId === 'lighthouse') return ROOM_CURIOSITY_POOLS.lh_sea;
+    if (venueId === 'church') return ['flower', 'roseBloom', 'peaceDove', 'wateringCan', 'candle', 'handBell', 'gardenGnome', 'book'];
     if (venueId === 'park') return ROOM_CURIOSITY_POOLS.park;
     if (venueId === 'trinity') return ['duck', 'prism', 'owl', 'apple', 'butterfly', 'book', 'teacup', 'ball', 'camera', 'flower', 'ukulele', 'crown'];
     if (venueId === 'littleshop') return ROOM_CURIOSITY_POOLS.littleshop;
@@ -1223,8 +1224,9 @@ export function buildEnrichedPropsForVenue(venueType, baseProps) {
     const span = Math.max(44, (room.x2 - room.x1) - padX * 2);
     const isInterior = room.building !== 'outdoor' && room.wall;
     const isSkiOutdoor = room.id === 'sk_slope';
-    // Keep outdoor ski slope crisp (3 snowy items right on the diagonal piste!) & rooms tidy!
-    const targetNeeded = isSkiOutdoor ? Math.min(3, needed) : Math.min(7, needed);
+    const isSeaOutdoor = room.id === 'lh_sea_l' || room.id === 'lh_jetty';
+    // Keep outdoor ski slope & lighthouse shoreline crisp (3 items right on the piste/dock — NO sea litter!)
+    const targetNeeded = (isSkiOutdoor || isSeaOutdoor) ? Math.min(3, needed) : Math.min(7, needed);
     const tierOffsets = isInterior
       ? [-186, -134, -68, -14, -186, -134, -68, -28, -134, -68]
       : [-10, -28, -18, -42, -12, -32, -20, -38, -14, -26];
