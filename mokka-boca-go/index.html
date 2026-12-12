@@ -20,10 +20,16 @@
   <header class="hud-top">
     <div class="hud-group">
       <a class="pill btn-back" href="../" title="Back to Arcade">← Arcade</a>
-      <button class="pill brand" id="btnWorlds" title="Switch or save cloud worlds">
+      <button class="pill brand" id="btnIsland" title="Open Mokka Island Map — visit houses or build a new one!">
         <span class="brand-dot" id="syncDot"></span>
-        <strong id="worldLabel">Margot's Town</strong>
+        <span>🗺️</span>
+        <strong id="worldLabel">Margot's Villa</strong>
         <span class="cloud-tag" id="cloudTag">☁️</span>
+      </button>
+      <button class="pill player-pill" id="btnPlayer" title="Who is playing? Tap to switch player">
+        <span id="playerEmoji">🌸</span>
+        <span id="playerName">Margot</span>
+        <span class="online-badge hidden" id="onlineBadge">● 2</span>
       </button>
       <div class="pill town-stats" id="townStats" title="Mokka Town Stars &amp; Happiness">
         <span>⭐ <b id="starsCount">25</b></span>
@@ -119,27 +125,66 @@
     </div>
   </aside>
 
-  <!-- Cloud Worlds Modal -->
-  <div class="modal-backdrop hidden" id="worldsModal" role="dialog" aria-modal="true" aria-label="Cloud Worlds">
+  <!-- Interactive Mokka Island Map Overlay -->
+  <div class="island-overlay hidden" id="islandOverlay" role="dialog" aria-modal="true" aria-label="Mokka Island Map">
+    <header class="island-top">
+      <div class="pill island-title">
+        <span>🏝️</span>
+        <strong>Mokka Island</strong>
+        <small id="islandSubtitle">Tap any house to visit, or a plot to build!</small>
+      </div>
+      <div class="island-top-right">
+        <button class="pill accent-pink" id="btnWave" title="Wave to everyone playing on the island!">👋 Wave</button>
+        <button class="pill" id="btnIslandSave" title="Save current house now">☁️ Save</button>
+        <button class="pill close-island" id="btnCloseIsland">✕ Back to House</button>
+      </div>
+    </header>
+    <canvas id="islandCanvas"></canvas>
+    <div class="island-online-bar" id="islandOnlineBar"></div>
+  </div>
+
+  <!-- Build New House on Empty Island Plot Modal -->
+  <div class="modal-backdrop hidden" id="buildPlotModal" role="dialog" aria-modal="true" aria-label="Build New House">
     <div class="modal-card worlds-card">
       <div class="modal-head">
-        <strong>☁️ Family Cloud Worlds</strong>
-        <button class="mini-btn close-btn" id="btnCloseWorlds">✕</button>
+        <strong>🏡 Build on <span id="buildPlotZone">Island Plot</span></strong>
+        <button class="mini-btn close-btn" id="btnCloseBuildPlot">✕</button>
       </div>
-      <p class="worlds-sub">Your characters, painted rooms, placed items, paintings &amp; friendships save automatically across devices!</p>
-
-      <div class="world-create-row">
-        <input type="text" id="newWorldInput" maxlength="22" placeholder="Name a new world (e.g. Margot's Villa)" aria-label="New world name">
-        <button class="pill accent-mint" id="btnCreateWorld">＋ Create</button>
+      <p class="worlds-sub">Add a brand-new persistent house to Mokka Island — everyone can visit and play together!</p>
+      <div class="ctrl-row" style="margin-bottom:10px;">
+        <label>House Name</label>
+        <input type="text" id="plotHouseName" maxlength="22" placeholder="e.g. Treehouse Villa or Cat Café">
       </div>
-
-      <div class="worlds-list" id="worldsList">
-        <div class="worlds-loading">Loading saved worlds…</div>
+      <div class="ctrl-row" style="margin-bottom:10px;">
+        <label>Roof Colour</label>
+        <div class="swatches" id="plotRoofSwatches"></div>
       </div>
-
+      <div class="ctrl-row" style="margin-bottom:14px;">
+        <label>House Style</label>
+        <div class="chip-row" id="plotStyleChips">
+          <button class="opt-chip active" data-pstyle="villa">🏡 Storybook Villa</button>
+          <button class="opt-chip" data-pstyle="cafe">☕ Café &amp; Bakery</button>
+        </div>
+      </div>
       <div class="worlds-foot">
-        <span id="syncStatusText">Ready</span>
-        <button class="mini-btn" id="btnSaveNow">☁️ Save Now</button>
+        <span id="buildPlotOwner">Built by Margot</span>
+        <button class="pill accent-mint" id="btnConfirmBuildPlot">✨ Build House!</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Who Is Playing? Player Picker Modal -->
+  <div class="modal-backdrop hidden" id="playerModal" role="dialog" aria-modal="true" aria-label="Choose Player">
+    <div class="modal-card worlds-card">
+      <div class="modal-head">
+        <strong>👋 Who is playing?</strong>
+        <button class="mini-btn close-btn" id="btnClosePlayer">✕</button>
+      </div>
+      <p class="worlds-sub">Pick your name so your sister &amp; Daddy can see which house you're in on Mokka Island and play co-op with you!</p>
+      <div class="player-grid" id="playerGrid"></div>
+      <div class="world-create-row" style="margin-top:12px;">
+        <input type="text" id="customPlayerInput" maxlength="14" placeholder="Or type another name…">
+        <button class="pill accent-pink" id="btnSetCustomPlayer">Join</button>
       </div>
     </div>
   </div>

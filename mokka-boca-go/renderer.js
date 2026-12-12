@@ -32,7 +32,7 @@ export function screenToWorld(sx, sy, vp) {
   };
 }
 
-export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo = null) {
+export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo = null, remotePeers = []) {
   const sky = getSkyPalette(state.timeHours);
 
   // 1. Full-bleed sky gradient
@@ -109,6 +109,11 @@ export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo =
   for (const c of charsOrdered) {
     if (c.bubble) drawBubble(ctx, c, nowSec);
     if (state.selectedId === c.id) drawPlumbob(ctx, c, nowSec);
+  }
+
+  // Live co-op guest cursors (when Margot, Manon, or Dad are in the same house!)
+  if (remotePeers && remotePeers.length > 0) {
+    drawRemotePeers(ctx, remotePeers, nowSec);
   }
 
   drawParticles(ctx, state.particles);
@@ -1701,6 +1706,25 @@ function drawPlumbob(ctx, c, nowSec) {
   ctx.fillStyle = 'rgba(255,255,255,0.42)';
   ctx.beginPath(); ctx.moveTo(0, -15); ctx.lineTo(4, 0); ctx.lineTo(0, 15); ctx.lineTo(-4, 0); ctx.closePath(); ctx.fill();
   ctx.restore();
+}
+
+function drawRemotePeers(ctx, peers, nowSec) {
+  for (const p of peers) {
+    if (typeof p.cursorX !== 'number' || typeof p.cursorY !== 'number') continue;
+    const bob = Math.sin(nowSec * 5) * 2.5;
+    ctx.save();
+    ctx.translate(p.cursorX, p.cursorY + bob);
+    // Floating cute hand/pointer pill
+    ctx.fillStyle = p.color || '#9b82e3';
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 2.5;
+    roundRect(ctx, -38, -28, 76, 26, 13); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '700 12px Fredoka, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`${p.dragging ? '✋' : '👆'} ${String(p.player || 'Friend').slice(0, 7)}`, 0, -15);
+    ctx.restore();
+  }
 }
 
 function drawParticles(ctx, particles) {

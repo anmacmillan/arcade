@@ -1,7 +1,7 @@
-// Main entry point (v2):
-// Pinch-to-zoom, mouse-wheel zoom, 1-finger pan, room camera glide,
-// Toca Boca drag/feed/tap interactions, Sims Inspector, Character Studio,
-// House Builder, and Firebase Cloud World persistence.
+// Main entry point (v4 — Mokka Island Multiplayer):
+// Pinch-to-zoom, wheel zoom, 1-finger pan, room camera glide,
+// interactive Mokka Island map (separate houses for Margot, Manon & Dad + buildable plots),
+// live 2-3 player Firebase RTDB co-op sync, guest cursors & wave alerts!
 
 import {
   WORLD_W, WORLD_H, CAMERA_VIEWS,
@@ -11,7 +11,7 @@ import {
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, HATS,
   createDefaultState, makeCharacter, makeProp,
-  serializeWorld, hydrateWorld,
+  serializeWorld, hydrateWorld, mergeRemoteWorld,
   stepSimulation, commandToStation, commandChat, clearCurrentAction,
   givePropToCharacter, toggleStationByTap, getMoodInfo, getTownHappiness,
   postTicker, spawnParticle
@@ -20,9 +20,13 @@ import {
   renderWorld, computeCameraTransform, screenToWorld, drawCharacterPortrait
 } from './renderer.js';
 import { loadRoomAssets } from './assets.js';
+import { renderIslandMap } from './island.js';
 import {
-  slugifyWorld, getActiveWorldSlug, setActiveWorldSlug,
-  loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld, listCloudWorlds
+  CLIENT_ID, PLAYER_PRESETS, ISLAND_PLOT_SLOTS,
+  slugifyWorld, getPlayerProfile, setPlayerProfile,
+  getActiveWorldSlug, setActiveWorldSlug,
+  loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
+  loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave
 } from './cloud.js';
 import { sound } from './audio.js';
 
@@ -38,10 +42,14 @@ const willLabel = document.getElementById('willLabel');
 const btnSound = document.getElementById('btnSound');
 const btnStudio = document.getElementById('btnStudio');
 const btnToybox = document.getElementById('btnToybox');
-const btnWorlds = document.getElementById('btnWorlds');
+const btnIsland = document.getElementById('btnIsland');
 const worldLabel = document.getElementById('worldLabel');
 const syncDot = document.getElementById('syncDot');
 const cloudTag = document.getElementById('cloudTag');
+const btnPlayer = document.getElementById('btnPlayer');
+const playerEmoji = document.getElementById('playerEmoji');
+const playerNameEl = document.getElementById('playerName');
+const onlineBadge = document.getElementById('onlineBadge');
 const starsCount = document.getElementById('starsCount');
 const happyPct = document.getElementById('happyPct');
 
@@ -85,15 +93,32 @@ const btnRandomLook = document.getElementById('btnRandomLook');
 const btnRemoveChar = document.getElementById('btnRemoveChar');
 const btnCloseStudio = document.getElementById('btnCloseStudio');
 
-const worldsModal = document.getElementById('worldsModal');
-const newWorldInput = document.getElementById('newWorldInput');
-const btnCreateWorld = document.getElementById('btnCreateWorld');
-const worldsList = document.getElementById('worldsList');
-const syncStatusText = document.getElementById('syncStatusText');
-const btnSaveNow = document.getElementById('btnSaveNow');
-const btnCloseWorlds = document.getElementById('btnCloseWorlds');
+// Island & Multiplayer DOM refs
+const islandOverlay = document.getElementById('islandOverlay');
+const islandCanvas = document.getElementById('islandCanvas');
+const islandCtx = islandCanvas.getContext('2d');
+const islandOnlineBar = document.getElementById('islandOnlineBar');
+const btnWave = document.getElementById('btnWave');
+const btnIslandSave = document.getElementById('btnIslandSave');
+const btnCloseIsland = document.getElementById('btnCloseIsland');
+
+const buildPlotModal = document.getElementById('buildPlotModal');
+const buildPlotZone = document.getElementById('buildPlotZone');
+const plotHouseName = document.getElementById('plotHouseName');
+const plotRoofSwatches = document.getElementById('plotRoofSwatches');
+const plotStyleChips = document.getElementById('plotStyleChips');
+const buildPlotOwner = document.getElementById('buildPlotOwner');
+const btnConfirmBuildPlot = document.getElementById('btnConfirmBuildPlot');
+const btnCloseBuildPlot = document.getElementById('btnCloseBuildPlot');
+
+const playerModal = document.getElementById('playerModal');
+const playerGrid = document.getElementById('playerGrid');
+const customPlayerInput = document.getElementById('customPlayerInput');
+const btnSetCustomPlayer = document.getElementById('btnSetCustomPlayer');
+const btnClosePlayer = document.getElementById('btnClosePlayer');
 
 // --- State & Camera ---
+let playerProfile = getPlayerProfile();
 const initialSlug = getActiveWorldSlug();
 const cachedLocal = loadLocalWorld(initialSlug);
 let state = cachedLocal
@@ -103,7 +128,6 @@ let state = cachedLocal
 let viewW = window.innerWidth;
 let viewH = window.innerHeight;
 
-// Smooth camera with target lerp for cinematic room focus + pinch/wheel zoom!
 const MIN_ZOOM = 0.92;
 const MAX_ZOOM = 2.8;
 const camera = { cx: WORLD_W / 2, cy: 500, zoom: 1.0 };
@@ -114,18 +138,43 @@ let viewport = computeCameraTransform(viewW, viewH, camera);
 let lastTickerSeq = -1;
 let studioCharId = state.characters[0]?.id || null;
 
-// Multi-pointer tracking (supports 2-finger pinch-to-zoom AND 1-finger pan/drag!)
+// Multi-pointer + drag tracking
 const activePointers = new Map();
-let pinchStart = null; // { dist, zoom, cx, cy }
-let drag = null;       // { pointerId, type:'char'|'prop'|'pan', id?, startX, startY, startSx, startSy, moved, offsetX, offsetY }
+let pinchStart = null;
+let drag = null;
+let lastPointerWorld = null;
 
-// Cloud sync debounce
+// Cloud & Multiplayer state
 let saveTimer = null;
 let syncState = 'idle';
+let lastSyncedTimestamp = cachedLocal?.updatedAt || 0;
+let lastSeenWaveId = null;
+let onlinePlayers = [];
+let islandPlots = ISLAND_PLOT_SLOTS.map(s => ({ ...s, built: s.defaultBuilt ? { ...s.defaultBuilt, chars: 6, stars: 25 } : null }));
+let islandHitZones = [];
+let islandHoverSlot = null;
+let pendingBuildPlot = null;
+let pendingBuildRoof = 'coral';
+let pendingBuildStyle = 'villa';
 
 function formatSlugTitle(slug) {
-  if (slug === 'margot-house') return "Margot's Town";
+  if (slug === 'margot-house') return "Margot's Villa";
+  if (slug === 'manon-house')  return "Manon's Villa";
+  if (slug === 'mokka-town')   return 'Mokka Town & Café';
   return slug.split('-').map(w => w ? w[0].toUpperCase() + w.slice(1) : '').join(' ');
+}
+
+function updatePlayerPill() {
+  playerEmoji.textContent = playerProfile.emoji || '✨';
+  playerNameEl.textContent = playerProfile.name;
+  const peersInHouse = onlinePlayers.filter(p => p.clientId !== CLIENT_ID && p.worldSlug === state.worldSlug);
+  const totalHere = peersInHouse.length + 1;
+  if (peersInHouse.length > 0) {
+    onlineBadge.textContent = `● ${totalHere} here`;
+    onlineBadge.classList.remove('hidden');
+  } else {
+    onlineBadge.classList.add('hidden');
+  }
 }
 
 function clampCamera(cam) {
@@ -138,18 +187,14 @@ function clampCamera(cam) {
 
 function focusCameraView(viewId) {
   const v = CAMERA_VIEWS.find(x => x.id === viewId) || CAMERA_VIEWS[0];
-  camTarget.cx = v.cx;
-  camTarget.cy = v.cy;
-  camTarget.zoom = v.zoom;
+  camTarget.cx = v.cx; camTarget.cy = v.cy; camTarget.zoom = v.zoom;
   clampCamera(camTarget);
   activeRoomView = v.id;
   updateCamButtons();
 }
 
 function updateCamButtons() {
-  camRooms.querySelectorAll('.cam-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.view === activeRoomView);
-  });
+  camRooms.querySelectorAll('.cam-btn').forEach(b => b.classList.toggle('active', b.dataset.view === activeRoomView));
 }
 
 function updateCamDockVisibility() {
@@ -157,62 +202,114 @@ function updateCamDockVisibility() {
   camDock.classList.toggle('hidden', hide);
 }
 
-function setSyncBadge(mode, msg = '') {
+function setSyncBadge(mode) {
   syncState = mode;
   syncDot.className = 'brand-dot ' + mode;
   cloudTag.textContent = mode === 'saving' ? '⏳' : (mode === 'offline' ? '📱' : '☁️');
-  if (msg) syncStatusText.textContent = msg;
 }
 
 function markDirtyAndScheduleSave(immediate = false) {
   const snap = serializeWorld(state);
   saveLocalWorld(state.worldSlug, snap);
   if (saveTimer) clearTimeout(saveTimer);
-  setSyncBadge('saving', 'Saving to cloud…');
-  saveTimer = setTimeout(() => flushCloudSave(), immediate ? 120 : 2200);
+  setSyncBadge('saving');
+  saveTimer = setTimeout(() => flushCloudSave(), immediate ? 120 : 900);
 }
 
 async function flushCloudSave() {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   const snap = serializeWorld(state);
   try {
-    await saveCloudWorld(state.worldSlug, snap);
-    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    setSyncBadge('saved', `Saved to cloud at ${t}`);
+    const saved = await saveCloudWorld(state.worldSlug, snap);
+    lastSyncedTimestamp = saved.updatedAt;
+    setSyncBadge('saved');
   } catch {
-    setSyncBadge('offline', 'Saved on this device (offline)');
+    setSyncBadge('offline');
   }
 }
 
 async function initCloudSync() {
   worldLabel.textContent = state.worldTitle;
-  setSyncBadge('saving', 'Checking cloud world…');
+  updatePlayerPill();
+  setSyncBadge('saving');
   try {
-    const cloudData = await loadCloudWorld(state.worldSlug);
+    const [cloudData, isl] = await Promise.all([
+      loadCloudWorld(state.worldSlug),
+      loadIslandState().catch(() => null),
+    ]);
+    if (isl) {
+      islandPlots = isl.plots;
+      onlinePlayers = isl.onlinePlayers;
+    }
     if (cloudData) {
       const localTs = cachedLocal?.updatedAt || 0;
       const cloudTs = cloudData.updatedAt || 0;
       if (cloudTs >= localTs) {
         state = hydrateWorld(cloudData, state.worldSlug, cloudData.worldTitle || state.worldTitle);
+        lastSyncedTimestamp = cloudTs;
         worldLabel.textContent = state.worldTitle;
         renderDecorPanel();
-        postTicker(state, '☁️', `Loaded ${state.worldTitle} from the cloud!`);
+        postTicker(state, '☁️', `Loaded ${state.worldTitle} from Mokka Island!`);
       }
-      setSyncBadge('saved', 'Synced with cloud');
+      setSyncBadge('saved');
     } else {
       await flushCloudSave();
     }
+    await heartbeatPresence(playerProfile, state.worldSlug, state.worldTitle, null);
+    updatePlayerPill();
   } catch {
-    setSyncBadge('offline', 'Offline mode — saved on this device');
+    setSyncBadge('offline');
   }
 }
 
-setInterval(() => {
-  if (state.speed > 0 && syncState !== 'saving') flushCloudSave();
-}, 30000);
+// Live Multiplayer Co-Op Heartbeat & Poll (every 2.4 seconds!)
+async function syncMultiplayerStep() {
+  try {
+    const cursor = lastPointerWorld
+      ? { x: lastPointerWorld.x, y: lastPointerWorld.y, dragging: !!(drag && drag.moved && drag.type !== 'pan') }
+      : null;
+    await heartbeatPresence(playerProfile, state.worldSlug, state.worldTitle, cursor);
+
+    const res = await pollMultiplayer(state.worldSlug);
+    onlinePlayers = res.onlinePlayers || [];
+    updatePlayerPill();
+
+    // Handle incoming island wave!
+    if (res.wave && res.wave.id && res.wave.id !== lastSeenWaveId) {
+      const fresh = (Date.now() - (res.wave.at || 0)) < 15000;
+      lastSeenWaveId = res.wave.id;
+      if (fresh && res.wave.fromClient !== CLIENT_ID) {
+        sound.sparkle();
+        postTicker(state, res.wave.emoji || '👋', `${res.wave.player} waved from ${res.wave.worldTitle}!`);
+        for (let i = 0; i < 8; i++) {
+          spawnParticle(state, camera.cx + (Math.random() - 0.5) * 260, camera.cy + (Math.random() - 0.5) * 140, 'heart', '#ff7eb6');
+        }
+      }
+    }
+
+    // Live co-op world merge if another player edited this same house!
+    if (res.world && res.world.updatedAt && res.world.updatedAt > lastSyncedTimestamp && res.world.updatedBy !== CLIENT_ID) {
+      lastSyncedTimestamp = res.world.updatedAt;
+      mergeRemoteWorld(state, res.world, drag && drag.moved ? drag : null);
+      renderDecorPanel();
+      if (state.selectedId) updateInspectorUI();
+    }
+
+    // Also refresh island map metadata if overlay is open
+    if (!islandOverlay.classList.contains('hidden')) {
+      const isl = await loadIslandState();
+      islandPlots = isl.plots;
+      onlinePlayers = isl.onlinePlayers;
+      renderIslandOnlineBar();
+    }
+  } catch { /* silent offline tolerance */ }
+}
+
+setInterval(syncMultiplayerStep, 2400);
+setInterval(() => { if (state.speed > 0 && syncState !== 'saving') flushCloudSave(); }, 28000);
 
 // --- Canvas Sizing ---
-function resizeCanvas() {
+function resizeCanvases() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   viewW = window.innerWidth;
   viewH = window.innerHeight;
@@ -220,21 +317,22 @@ function resizeCanvas() {
   canvas.height = Math.round(viewH * dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   viewport = computeCameraTransform(viewW, viewH, camera);
+
+  islandCanvas.width = Math.round(viewW * dpr);
+  islandCanvas.height = Math.round(viewH * dpr);
+  islandCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-window.addEventListener('resize', resizeCanvas);
-resizeCanvas();
+window.addEventListener('resize', resizeCanvases);
+resizeCanvases();
 
 // --- Mouse Wheel / Trackpad Zoom ---
 canvas.addEventListener('wheel', (e) => {
   e.preventDefault();
   const rect = canvas.getBoundingClientRect();
-  const sx = e.clientX - rect.left;
-  const sy = e.clientY - rect.top;
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
   const before = screenToWorld(sx, sy, viewport);
-
   const factor = Math.exp(-e.deltaY * 0.0022);
   camTarget.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, camTarget.zoom * factor));
-  // Zoom towards pointer!
   const nextVp = computeCameraTransform(viewW, viewH, { ...camTarget, cx: camera.cx, cy: camera.cy });
   const after = screenToWorld(sx, sy, nextVp);
   camTarget.cx += (before.x - after.x);
@@ -244,42 +342,36 @@ canvas.addEventListener('wheel', (e) => {
   updateCamButtons();
 }, { passive: false });
 
-// --- Pointer / Multi-Touch Interaction (Pinch Zoom + Pan + Drag + Tap) ---
+// --- Main House Stage Pointer / Multi-Touch Interaction ---
 canvas.addEventListener('pointerdown', (e) => {
   sound.ensure();
   canvas.setPointerCapture(e.pointerId);
   const rect = canvas.getBoundingClientRect();
-  const sx = e.clientX - rect.left;
-  const sy = e.clientY - rect.top;
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
   activePointers.set(e.pointerId, { sx, sy });
 
-  // 2 fingers -> begin pinch-to-zoom!
   if (activePointers.size === 2) {
-    if (drag && drag.type === 'char') {
+    if (drag?.type === 'char') {
       const c = state.characters.find(x => x.id === drag.id);
       if (c && c.state === 'dangling') { c.state = 'idle'; c.dangleAngle = 0; }
     }
-    if (drag && drag.type === 'prop') {
+    if (drag?.type === 'prop') {
       const p = state.props.find(x => x.id === drag.id);
       if (p) p.isDragged = false;
     }
     drag = null;
     const pts = [...activePointers.values()];
-    const dist = Math.hypot(pts[1].sx - pts[0].sx, pts[1].sy - pts[0].sy);
     pinchStart = {
-      dist: Math.max(20, dist),
-      zoom: camTarget.zoom,
-      cx: camTarget.cx,
-      cy: camTarget.cy,
-      midX: (pts[0].sx + pts[1].sx) / 2,
-      midY: (pts[0].sy + pts[1].sy) / 2,
+      dist: Math.max(20, Math.hypot(pts[1].sx - pts[0].sx, pts[1].sy - pts[0].sy)),
+      zoom: camTarget.zoom, cx: camTarget.cx, cy: camTarget.cy,
+      midX: (pts[0].sx + pts[1].sx) / 2, midY: (pts[0].sy + pts[1].sy) / 2,
     };
     return;
   }
 
   const pt = screenToWorld(sx, sy, viewport);
+  lastPointerWorld = pt;
 
-  // 1. Grab portable prop
   for (let i = state.props.length - 1; i >= 0; i--) {
     const p = state.props[i];
     if (Math.hypot(pt.x - p.x, pt.y - (p.y - 4)) < 28) {
@@ -296,7 +388,6 @@ canvas.addEventListener('pointerdown', (e) => {
     }
   }
 
-  // 2. Grab or tap character / Mochi
   for (let i = state.characters.length - 1; i >= 0; i--) {
     const c = state.characters[i];
     const hitY = c.isPet ? c.y - 20 : c.y - 44;
@@ -307,55 +398,38 @@ canvas.addEventListener('pointerdown', (e) => {
     }
   }
 
-  // 3. Otherwise start a pan/tap gesture on the world (tap activates stations, drag pans camera!)
   drag = {
-    pointerId: e.pointerId,
-    type: 'pan',
-    startX: pt.x,
-    startY: pt.y,
-    startSx: sx,
-    startSy: sy,
-    camStartCx: camTarget.cx,
-    camStartCy: camTarget.cy,
-    moved: false,
+    pointerId: e.pointerId, type: 'pan', startX: pt.x, startY: pt.y, startSx: sx, startSy: sy,
+    camStartCx: camTarget.cx, camStartCy: camTarget.cy, moved: false,
   };
 });
 
 canvas.addEventListener('pointermove', (e) => {
   const rect = canvas.getBoundingClientRect();
-  const sx = e.clientX - rect.left;
-  const sy = e.clientY - rect.top;
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
   if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { sx, sy });
+  const pt = screenToWorld(sx, sy, viewport);
+  lastPointerWorld = pt;
 
-  // Pinch-to-zoom handling
   if (activePointers.size === 2 && pinchStart) {
     const pts = [...activePointers.values()];
     const dist = Math.hypot(pts[1].sx - pts[0].sx, pts[1].sy - pts[0].sy);
-    const midX = (pts[0].sx + pts[1].sx) / 2;
-    const midY = (pts[0].sy + pts[1].sy) / 2;
+    const midX = (pts[0].sx + pts[1].sx) / 2, midY = (pts[0].sy + pts[1].sy) / 2;
     camTarget.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, pinchStart.zoom * (dist / pinchStart.dist)));
     camTarget.cx = pinchStart.cx - (midX - pinchStart.midX) / viewport.scale;
     camTarget.cy = pinchStart.cy - (midY - pinchStart.midY) / viewport.scale;
     clampCamera(camTarget);
-    activeRoomView = '';
-    updateCamButtons();
+    activeRoomView = ''; updateCamButtons();
     return;
   }
 
   if (!drag || drag.pointerId !== e.pointerId) return;
-  const pt = screenToWorld(sx, sy, viewport);
-
   if (!drag.moved && Math.hypot(sx - drag.startSx, sy - drag.startSy) > 9) {
     drag.moved = true;
     canvas.classList.add('dragging');
     if (drag.type === 'char') {
       const c = state.characters.find(x => x.id === drag.id);
-      if (c) {
-        clearCurrentAction(c);
-        c.state = 'dangling';
-        c.activityText = 'Wheee! Flying!';
-        sound.pickup();
-      }
+      if (c) { clearCurrentAction(c); c.state = 'dangling'; c.activityText = 'Wheee! Flying!'; sound.pickup(); }
     }
   }
   if (!drag.moved) return;
@@ -364,16 +438,10 @@ canvas.addEventListener('pointermove', (e) => {
     camTarget.cx = drag.camStartCx - (sx - drag.startSx) / viewport.scale;
     camTarget.cy = drag.camStartCy - (sy - drag.startSy) / viewport.scale;
     clampCamera(camTarget);
-    activeRoomView = '';
-    updateCamButtons();
+    activeRoomView = ''; updateCamButtons();
   } else if (drag.type === 'char') {
     const c = state.characters.find(x => x.id === drag.id);
-    if (c) {
-      const nextX = pt.x + drag.offsetX;
-      c.vx = (nextX - c.x) * 30;
-      c.x = nextX;
-      c.y = pt.y + drag.offsetY;
-    }
+    if (c) { const nx = pt.x + drag.offsetX; c.vx = (nx - c.x) * 30; c.x = nx; c.y = pt.y + drag.offsetY; }
   } else if (drag.type === 'prop') {
     const p = state.props.find(x => x.id === drag.id);
     if (p) { p.x = pt.x + drag.offsetX; p.y = pt.y + drag.offsetY; }
@@ -384,29 +452,22 @@ function endPointer(e) {
   activePointers.delete(e.pointerId);
   if (activePointers.size < 2) pinchStart = null;
   if (!drag || drag.pointerId !== e.pointerId) return;
-
   const d = drag;
   drag = null;
   canvas.classList.remove('dragging');
 
   if (d.type === 'pan') {
     if (!d.moved) {
-      // Clean tap on empty world -> check interactive stations!
       for (const st of STATIONS) {
         if (!st.tappable) continue;
-        const inX = Math.abs(d.startX - st.x) < st.w * 0.56;
-        const inY = d.startY <= st.y + 10 && d.startY >= st.y - st.h - 12;
-        if (inX && inY) {
+        if (Math.abs(d.startX - st.x) < st.w * 0.56 && d.startY <= st.y + 10 && d.startY >= st.y - st.h - 12) {
           toggleStationByTap(state, st);
           markDirtyAndScheduleSave();
           return;
         }
       }
-      // Deselect inspector / drawer on open tap
-      state.selectedId = null;
-      updateInspectorUI();
-      toyboxDrawer.classList.add('hidden');
-      updateCamDockVisibility();
+      state.selectedId = null; updateInspectorUI();
+      toyboxDrawer.classList.add('hidden'); updateCamDockVisibility();
     }
     return;
   }
@@ -415,8 +476,7 @@ function endPointer(e) {
     const c = state.characters.find(x => x.id === d.id);
     if (!c) return;
     if (!d.moved) {
-      state.selectedId = c.id;
-      toyboxDrawer.classList.add('hidden');
+      state.selectedId = c.id; toyboxDrawer.classList.add('hidden');
       if (c.isPet) sound.meow(); else sound.pop();
       updateInspectorUI();
       return;
@@ -449,11 +509,7 @@ function endPointer(e) {
     p.isDragged = false;
     p.floor = getFloorForY(p.y);
     p.x = clampXForFloor(p.x, p.floor, getBuildingAt(p.x));
-
-    const target = state.characters.find(c => {
-      const cy = c.isPet ? c.y - 20 : c.y - 44;
-      return Math.hypot(p.x - c.x, p.y - cy) < 54;
-    });
+    const target = state.characters.find(c => Math.hypot(p.x - c.x, p.y - (c.isPet ? c.y - 20 : c.y - 44)) < 54);
     if (target) givePropToCharacter(state, p, target);
     else sound.drop();
     markDirtyAndScheduleSave();
@@ -463,7 +519,194 @@ function endPointer(e) {
 canvas.addEventListener('pointerup', endPointer);
 canvas.addEventListener('pointercancel', endPointer);
 
-// --- Camera Zoom & Room Quick-Focus Dock ---
+// --- Mokka Island Map Overlay & Plot Building ---
+async function openIslandMap() {
+  sound.ensure(); sound.pop();
+  islandOverlay.classList.remove('hidden');
+  renderIslandOnlineBar();
+  try {
+    const isl = await loadIslandState();
+    islandPlots = isl.plots;
+    onlinePlayers = isl.onlinePlayers;
+    renderIslandOnlineBar();
+  } catch { /* use cached plots */ }
+}
+
+function renderIslandOnlineBar() {
+  islandOnlineBar.innerHTML = '';
+  const list = onlinePlayers.length
+    ? onlinePlayers
+    : [{ clientId: CLIENT_ID, player: playerProfile.name, worldSlug: state.worldSlug, worldTitle: state.worldTitle }];
+  for (const p of list) {
+    const btn = document.createElement('button');
+    btn.className = 'online-chip';
+    const isMe = p.clientId === CLIENT_ID;
+    btn.innerHTML = `<span class="online-dot"></span><span><b>${escapeHtml(p.player)}</b> ${isMe ? '(you)' : ''} in ${escapeHtml(p.worldTitle || formatSlugTitle(p.worldSlug))}</span>`;
+    btn.onclick = () => {
+      if (p.worldSlug) visitIslandHouse(p.worldSlug, p.worldTitle || formatSlugTitle(p.worldSlug));
+    };
+    islandOnlineBar.appendChild(btn);
+  }
+}
+
+islandCanvas.addEventListener('pointermove', (e) => {
+  const rect = islandCanvas.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const hit = islandHitZones.find(z => Math.hypot(x - z.x, y - z.y) < z.r);
+  islandHoverSlot = hit ? hit.slotId : null;
+  islandCanvas.style.cursor = hit ? 'pointer' : 'default';
+});
+
+islandCanvas.addEventListener('pointerdown', (e) => {
+  sound.ensure();
+  const rect = islandCanvas.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const hit = islandHitZones.find(z => Math.hypot(x - z.x, y - z.y) < z.r);
+  if (!hit) return;
+  if (hit.plot.built) {
+    visitIslandHouse(hit.plot.built.slug, hit.plot.built.title, hit.plot.built.roofTheme);
+  } else {
+    openBuildPlotModal(hit.plot);
+  }
+});
+
+async function visitIslandHouse(slug, title, defaultRoof = 'coral') {
+  sound.sparkle();
+  // Save current house cleanly before hopping across the island!
+  await flushCloudSave();
+  const clean = setActiveWorldSlug(slug);
+  islandOverlay.classList.add('hidden');
+  setSyncBadge('saving');
+  try {
+    const data = await loadCloudWorld(clean);
+    if (data) {
+      state = hydrateWorld(data, clean, data.worldTitle || title);
+      lastSyncedTimestamp = data.updatedAt || Date.now();
+    } else {
+      const local = loadLocalWorld(clean);
+      state = local ? hydrateWorld(local, clean, title) : createDefaultState(clean, title);
+      state.worldFlags.roofTheme = defaultRoof;
+      await flushCloudSave();
+    }
+    worldLabel.textContent = state.worldTitle;
+    renderDecorPanel(); updateInspectorUI(); focusCameraView('town');
+    postTicker(state, '🏝️', `Arrived at ${state.worldTitle}!`);
+    setSyncBadge('saved');
+    heartbeatPresence(playerProfile, state.worldSlug, state.worldTitle, null);
+  } catch {
+    const local = loadLocalWorld(clean);
+    state = local ? hydrateWorld(local, clean, title) : createDefaultState(clean, title);
+    worldLabel.textContent = state.worldTitle;
+    renderDecorPanel(); focusCameraView('town');
+    setSyncBadge('offline');
+  }
+}
+
+function openBuildPlotModal(plot) {
+  sound.pop();
+  pendingBuildPlot = plot;
+  pendingBuildRoof = 'mint';
+  pendingBuildStyle = 'villa';
+  buildPlotZone.textContent = plot.zone;
+  plotHouseName.value = `${playerProfile.name}'s ${plot.zone.split(' ')[1] || 'Villa'}`;
+  buildPlotOwner.textContent = `Built by ${playerProfile.name} (+10 ⭐ bonus!)`;
+
+  plotRoofSwatches.innerHTML = '';
+  for (const r of ROOF_THEMES) {
+    const sw = document.createElement('button');
+    sw.className = 'swatch' + (r.id === pendingBuildRoof ? ' active' : '');
+    sw.style.background = r.main; sw.title = r.name;
+    sw.onclick = () => {
+      pendingBuildRoof = r.id; sound.pop();
+      plotRoofSwatches.querySelectorAll('.swatch').forEach(b => b.classList.toggle('active', b === sw));
+    };
+    plotRoofSwatches.appendChild(sw);
+  }
+  plotStyleChips.querySelectorAll('.opt-chip').forEach(ch => {
+    ch.classList.toggle('active', ch.dataset.pstyle === pendingBuildStyle);
+    ch.onclick = () => {
+      pendingBuildStyle = ch.dataset.pstyle; sound.pop();
+      plotStyleChips.querySelectorAll('.opt-chip').forEach(b => b.classList.toggle('active', b === ch));
+    };
+  });
+  buildPlotModal.classList.remove('hidden');
+}
+
+btnConfirmBuildPlot.addEventListener('click', async () => {
+  if (!pendingBuildPlot) return;
+  const title = plotHouseName.value.trim() || `${playerProfile.name}'s House`;
+  const slotId = pendingBuildPlot.slotId;
+  buildPlotModal.classList.add('hidden');
+  sound.sparkle();
+  try {
+    const rec = await claimIslandPlot(slotId, {
+      title, owner: playerProfile.name, roofTheme: pendingBuildRoof, style: pendingBuildStyle,
+    });
+    const slug = setActiveWorldSlug(rec.slug);
+    state = createDefaultState(slug, title);
+    state.worldFlags.roofTheme = pendingBuildRoof;
+    state.stars += 10;
+    worldLabel.textContent = state.worldTitle;
+    renderDecorPanel(); updateInspectorUI(); focusCameraView('town');
+    islandOverlay.classList.add('hidden');
+    await flushCloudSave();
+    postTicker(state, '🏡', `Built "${title}" on Mokka Island! Everyone can visit it now! (+10 ⭐)`);
+  } catch {
+    postTicker(state, '📱', 'Could not reach the island cloud right now — try again when online!');
+  }
+});
+
+btnCloseBuildPlot.addEventListener('click', () => buildPlotModal.classList.add('hidden'));
+btnIsland.addEventListener('click', openIslandMap);
+btnCloseIsland.addEventListener('click', () => { sound.pop(); islandOverlay.classList.add('hidden'); });
+btnIslandSave.addEventListener('click', async () => {
+  sound.sparkle();
+  await flushCloudSave();
+  postTicker(state, '☁️', `Saved ${state.worldTitle} to Mokka Island!`);
+});
+btnWave.addEventListener('click', async () => {
+  sound.sparkle();
+  const w = await sendIslandWave(playerProfile, state.worldTitle, '👋');
+  lastSeenWaveId = w.id;
+  postTicker(state, '👋', `You waved across Mokka Island from ${state.worldTitle}!`);
+});
+
+// --- Player Identity Switcher ---
+function openPlayerModal() {
+  sound.ensure(); sound.pop();
+  playerGrid.innerHTML = '';
+  for (const p of PLAYER_PRESETS) {
+    const b = document.createElement('button');
+    b.className = 'player-choice' + (playerProfile.name === p.name ? ' active' : '');
+    b.innerHTML = `<span class="big">${p.emoji}</span><span>${p.name}</span>`;
+    b.onclick = () => {
+      playerProfile = setPlayerProfile(p.name);
+      updatePlayerPill();
+      playerModal.classList.add('hidden');
+      sound.sparkle();
+      heartbeatPresence(playerProfile, state.worldSlug, state.worldTitle, null);
+      postTicker(state, p.emoji, `Playing as ${p.name}!`);
+    };
+    playerGrid.appendChild(b);
+  }
+  customPlayerInput.value = '';
+  playerModal.classList.remove('hidden');
+}
+
+btnPlayer.addEventListener('click', openPlayerModal);
+btnClosePlayer.addEventListener('click', () => playerModal.classList.add('hidden'));
+btnSetCustomPlayer.addEventListener('click', () => {
+  const n = customPlayerInput.value.trim();
+  if (!n) return;
+  playerProfile = setPlayerProfile(n);
+  updatePlayerPill();
+  playerModal.classList.add('hidden');
+  sound.sparkle();
+  heartbeatPresence(playerProfile, state.worldSlug, state.worldTitle, null);
+  postTicker(state, '✨', `Playing as ${playerProfile.name}!`);
+});
+
+// --- Camera Zoom & Room Dock ---
 function buildCamRooms() {
   camRooms.innerHTML = '';
   for (const v of CAMERA_VIEWS) {
@@ -471,30 +714,13 @@ function buildCamRooms() {
     b.className = 'cam-btn' + (v.id === activeRoomView ? ' active' : '');
     b.dataset.view = v.id;
     b.textContent = `${v.emoji} ${v.label}`;
-    b.onclick = () => {
-      sound.ensure(); sound.pop();
-      focusCameraView(v.id);
-    };
+    b.onclick = () => { sound.ensure(); sound.pop(); focusCameraView(v.id); };
     camRooms.appendChild(b);
   }
 }
-
-btnZoomIn.addEventListener('click', () => {
-  sound.pop();
-  camTarget.zoom = Math.min(MAX_ZOOM, camTarget.zoom * 1.32);
-  clampCamera(camTarget);
-  activeRoomView = ''; updateCamButtons();
-});
-btnZoomOut.addEventListener('click', () => {
-  sound.pop();
-  camTarget.zoom = Math.max(MIN_ZOOM, camTarget.zoom / 1.32);
-  clampCamera(camTarget);
-  activeRoomView = camTarget.zoom < 1.1 ? 'town' : ''; updateCamButtons();
-});
-btnZoomFit.addEventListener('click', () => {
-  sound.pop();
-  focusCameraView('town');
-});
+btnZoomIn.addEventListener('click', () => { sound.pop(); camTarget.zoom = Math.min(MAX_ZOOM, camTarget.zoom * 1.32); clampCamera(camTarget); activeRoomView = ''; updateCamButtons(); });
+btnZoomOut.addEventListener('click', () => { sound.pop(); camTarget.zoom = Math.max(MIN_ZOOM, camTarget.zoom / 1.32); clampCamera(camTarget); activeRoomView = camTarget.zoom < 1.1 ? 'town' : ''; updateCamButtons(); });
+btnZoomFit.addEventListener('click', () => { sound.pop(); focusCameraView('town'); });
 
 // --- Top HUD Controls ---
 btnSky.addEventListener('click', () => {
@@ -513,9 +739,6 @@ document.querySelectorAll('.speed-group .seg').forEach(btn => {
     sound.ensure(); sound.switchClick(true);
     state.speed = Number(btn.dataset.speed);
     document.querySelectorAll('.speed-group .seg').forEach(b => b.classList.toggle('active', b === btn));
-    if (state.speed === 0) postTicker(state, '⏸️', 'Paused — pure Toca dollhouse mode! Drag anyone around.');
-    else if (state.speed === 2) postTicker(state, '⚡', '2× Fast Mode — watch Mokka Town buzz!');
-    else postTicker(state, '▶️', 'Normal cosy speed.');
   });
 });
 
@@ -525,8 +748,6 @@ btnWill.addEventListener('click', () => {
   btnWill.classList.toggle('active', state.freeWill);
   willLabel.textContent = state.freeWill ? 'Alive' : 'Static';
   sound.switchClick(state.freeWill);
-  postTicker(state, state.freeWill ? '✨' : '🧸',
-    state.freeWill ? 'Free Will ON — residents think, stroll & visit Mokka Café!' : 'Static mode — everyone stays right where you put them.');
 });
 
 btnSound.addEventListener('click', () => {
@@ -538,22 +759,11 @@ btnSound.addEventListener('click', () => {
 
 btnToybox.addEventListener('click', () => {
   sound.ensure(); sound.pop();
-  state.selectedId = null;
-  updateInspectorUI();
-  toyboxDrawer.classList.toggle('hidden');
-  updateCamDockVisibility();
+  state.selectedId = null; updateInspectorUI();
+  toyboxDrawer.classList.toggle('hidden'); updateCamDockVisibility();
 });
-btnCloseToybox.addEventListener('click', () => {
-  toyboxDrawer.classList.add('hidden');
-  updateCamDockVisibility();
-});
-
-btnTidyProps.addEventListener('click', () => {
-  sound.sparkle();
-  state.props = state.props.slice(0, 8);
-  postTicker(state, '🧹', 'Tidied up the extra clutter!');
-  markDirtyAndScheduleSave();
-});
+btnCloseToybox.addEventListener('click', () => { toyboxDrawer.classList.add('hidden'); updateCamDockVisibility(); });
+btnTidyProps.addEventListener('click', () => { sound.sparkle(); state.props = state.props.slice(0, 8); markDirtyAndScheduleSave(); });
 
 document.querySelectorAll('.drawer-tab').forEach(tab => {
   tab.addEventListener('click', () => {
@@ -565,7 +775,7 @@ document.querySelectorAll('.drawer-tab').forEach(tab => {
   });
 });
 
-// --- Toybox Grid ---
+// --- Toybox & Room Decor ---
 function renderToybox() {
   toyGrid.innerHTML = '';
   for (const item of PROP_CATALOG) {
@@ -575,37 +785,28 @@ function renderToybox() {
     btn.addEventListener('click', () => {
       sound.ensure(); sound.pop();
       if (state.props.length >= 30) state.props.shift();
-      // Drop item right near current camera centre so zoomed-in play feels instant!
       const dropFloor = camera.cy < 475 ? 1 : 0;
       const dropX = clampXForFloor(camera.cx + (Math.random() - 0.5) * 90, dropFloor);
       const p = makeProp(item.kind, dropX, getFloorY(dropFloor) - 58, dropFloor);
       state.props.push(p);
       spawnParticle(state, p.x, p.y, 'sparkle', item.color);
-      postTicker(state, item.emoji, `Dropped ${item.name} — drag it onto anyone or any table!`);
       markDirtyAndScheduleSave();
     });
     toyGrid.appendChild(btn);
   }
 }
 
-// --- Room & Roof Paint Panel ---
 function renderDecorPanel() {
   decorPanel.innerHTML = '';
-
   const roofRow = document.createElement('div');
   roofRow.className = 'decor-row';
-  roofRow.innerHTML = `<label>🏡 Villa Roof Colour</label><div class="swatches"></div>`;
+  roofRow.innerHTML = `<label>🏡 Roof Colour</label><div class="swatches"></div>`;
   const roofSw = roofRow.querySelector('.swatches');
   for (const r of ROOF_THEMES) {
     const s = document.createElement('button');
     s.className = 'swatch' + (state.worldFlags.roofTheme === r.id ? ' active' : '');
     s.style.background = r.main; s.title = r.name;
-    s.onclick = () => {
-      state.worldFlags.roofTheme = r.id;
-      sound.sparkle(); renderDecorPanel();
-      postTicker(state, '🏡', `Painted the roof ${r.name}!`);
-      markDirtyAndScheduleSave();
-    };
+    s.onclick = () => { state.worldFlags.roofTheme = r.id; sound.sparkle(); renderDecorPanel(); markDirtyAndScheduleSave(); };
     roofSw.appendChild(s);
   }
   decorPanel.appendChild(roofRow);
@@ -620,7 +821,7 @@ function renderDecorPanel() {
   for (const rm of paintableRooms) {
     const row = document.createElement('div');
     row.className = 'decor-row';
-    row.innerHTML = `<label>${rm.label} Wallpaper</label><div class="swatches"></div>`;
+    row.innerHTML = `<label>${rm.label} Tint</label><div class="swatches"></div>`;
     const sw = row.querySelector('.swatches');
     const current = state.worldFlags.roomThemes?.[rm.id];
     for (const wt of WALL_THEMES) {
@@ -630,9 +831,7 @@ function renderDecorPanel() {
       s.onclick = () => {
         if (!state.worldFlags.roomThemes) state.worldFlags.roomThemes = {};
         state.worldFlags.roomThemes[rm.id] = wt.id;
-        sound.sparkle(); renderDecorPanel();
-        postTicker(state, '🎨', `Painted ${rm.label.slice(3)} ${wt.name}!`);
-        markDirtyAndScheduleSave();
+        sound.sparkle(); renderDecorPanel(); markDirtyAndScheduleSave();
       };
       sw.appendChild(s);
     }
@@ -640,31 +839,24 @@ function renderDecorPanel() {
   }
 }
 
-// --- Sims Inspector Dock ---
+// --- Sims Inspector ---
 const NEED_DEFS = [
-  { key: 'hunger',  icon: '🥐', label: 'Tummy' },
-  { key: 'energy',  icon: '🌙', label: 'Energy' },
-  { key: 'fun',     icon: '✨', label: 'Fun' },
-  { key: 'hygiene', icon: '🫧', label: 'Clean' },
-  { key: 'social',  icon: '💕', label: 'Hearts' },
+  { key: 'hunger', icon: '🥐', label: 'Tummy' },
+  { key: 'energy', icon: '🌙', label: 'Energy' },
+  { key: 'fun',    icon: '✨', label: 'Fun' },
+  { key: 'hygiene',icon: '🫧', label: 'Clean' },
+  { key: 'social', icon: '💕', label: 'Hearts' },
 ];
 
 function updateInspectorUI() {
   const c = state.characters.find(x => x.id === state.selectedId);
-  if (!c) {
-    inspector.classList.add('hidden');
-    updateCamDockVisibility();
-    return;
-  }
-  inspector.classList.remove('hidden');
-  updateCamDockVisibility();
+  if (!c) { inspector.classList.add('hidden'); updateCamDockVisibility(); return; }
+  inspector.classList.remove('hidden'); updateCamDockVisibility();
 
   const trait = TRAITS.find(t => t.id === c.trait);
   const mood = getMoodInfo(c);
   inspBadge.textContent = c.isPet ? '🐱' : c.name.slice(0, 1).toUpperCase();
-  inspBadge.style.background = c.isPet
-    ? 'linear-gradient(135deg, #ffbe76, #ff8fb1)'
-    : `linear-gradient(135deg, ${c.look.outfitColor}, #ff85b3)`;
+  inspBadge.style.background = c.isPet ? 'linear-gradient(135deg, #ffbe76, #ff8fb1)' : `linear-gradient(135deg, ${c.look.outfitColor}, #ff85b3)`;
   inspName.textContent = c.name;
   inspTrait.textContent = c.isPet ? '🐾 House Cat' : `${trait?.emoji || ''} ${trait?.label || c.trait}`;
   inspMood.textContent = `${mood.emoji} ${mood.label}`;
@@ -677,10 +869,7 @@ function updateInspectorUI() {
     const barCol = val > 62 ? '#45d19e' : (val > 34 ? '#ffd166' : '#ff7a90');
     const div = document.createElement('div');
     div.className = 'need-item';
-    div.innerHTML = `
-      <div class="need-label"><span>${nd.icon} ${nd.label}</span><span>${val}%</span></div>
-      <div class="need-track"><div class="need-fill" style="width:${val}%;background:${barCol}"></div></div>
-    `;
+    div.innerHTML = `<div class="need-label"><span>${nd.icon} ${nd.label}</span><span>${val}%</span></div><div class="need-track"><div class="need-fill" style="width:${val}%;background:${barCol}"></div></div>`;
     inspNeeds.appendChild(div);
   }
 
@@ -702,41 +891,18 @@ function updateInspectorUI() {
         { emoji: '🎨', label: 'Paint',      fn: () => commandToStation(state, c, 'easel') },
         { emoji: '🌿', label: 'Swing',      fn: () => commandToStation(state, c, 'swing') },
         { emoji: '🛏️', label: 'Nap',        fn: () => commandToStation(state, c, 'bed') },
-        { emoji: '🎵', label: 'Dance',      fn: () => commandToStation(state, c, 'radio') },
       ];
-
-  // Follow/Zoom onto this character button!
   quickCommands.unshift({
-    emoji: '🔍',
-    label: 'Zoom In',
-    fn: () => {
-      camTarget.cx = c.x;
-      camTarget.cy = c.y - 50;
-      camTarget.zoom = 2.15;
-      clampCamera(camTarget);
-      activeRoomView = ''; updateCamButtons();
-    },
+    emoji: '🔍', label: 'Zoom In',
+    fn: () => { camTarget.cx = c.x; camTarget.cy = c.y - 50; camTarget.zoom = 2.15; clampCamera(camTarget); activeRoomView = ''; updateCamButtons(); },
   });
-
   const other = state.characters.find(o => o.id !== c.id);
-  if (other) {
-    quickCommands.splice(1, 0, {
-      emoji: other.isPet ? '🐱' : '💬',
-      label: other.isPet ? `Pet ${other.name}` : `Chat ${other.name}`,
-      fn: () => commandChat(state, c, other),
-    });
-  }
+  if (other) quickCommands.splice(1, 0, { emoji: other.isPet ? '🐱' : '💬', label: other.isPet ? `Pet ${other.name}` : `Chat ${other.name}`, fn: () => commandChat(state, c, other) });
 
   for (const cmd of quickCommands) {
     const b = document.createElement('button');
-    b.className = 'act-chip';
-    b.textContent = `${cmd.emoji} ${cmd.label}`;
-    b.onclick = () => {
-      sound.ensure(); sound.pop();
-      cmd.fn();
-      updateInspectorUI();
-      markDirtyAndScheduleSave();
-    };
+    b.className = 'act-chip'; b.textContent = `${cmd.emoji} ${cmd.label}`;
+    b.onclick = () => { sound.ensure(); sound.pop(); cmd.fn(); updateInspectorUI(); markDirtyAndScheduleSave(); };
     inspActions.appendChild(b);
   }
 }
@@ -744,7 +910,7 @@ function updateInspectorUI() {
 btnCloseInsp.addEventListener('click', () => { state.selectedId = null; updateInspectorUI(); });
 btnEditSelected.addEventListener('click', () => { if (state.selectedId) openStudio(state.selectedId); });
 
-// --- Character Studio Modal ---
+// --- Character Studio ---
 function openStudio(charId = null) {
   const humans = state.characters.filter(c => !c.isPet);
   studioCharId = (charId && humans.some(h => h.id === charId)) ? charId : humans[0]?.id;
@@ -756,7 +922,7 @@ btnCloseStudio.addEventListener('click', () => { studioModal.classList.add('hidd
 
 btnAddChar.addEventListener('click', () => {
   const humans = state.characters.filter(c => !c.isPet);
-  if (humans.length >= 8) { postTicker(state, '🏘️', 'Mokka Town has 8 friends already!'); return; }
+  if (humans.length >= 8) return;
   const names = ['Coco', 'Milo', 'Zoe', 'Kiki', 'Nora', 'Toby', 'Cleo', 'Otto'];
   const unused = names.find(n => !state.characters.some(c => c.name === n)) || `Friend ${humans.length + 1}`;
   const nc = makeCharacter({
@@ -767,12 +933,8 @@ btnAddChar.addEventListener('click', () => {
     outfitColor: OUTFIT_COLORS[Math.floor(Math.random() * OUTFIT_COLORS.length)],
     hat: HATS[Math.floor(Math.random() * HATS.length)],
   });
-  state.characters.push(nc);
-  studioCharId = nc.id;
-  sound.sparkle();
-  postTicker(state, '🎉', `${nc.name} just moved into ${state.worldTitle}!`);
-  renderStudio();
-  markDirtyAndScheduleSave();
+  state.characters.push(nc); studioCharId = nc.id;
+  sound.sparkle(); renderStudio(); markDirtyAndScheduleSave();
 });
 
 btnRandomLook.addEventListener('click', () => {
@@ -827,8 +989,7 @@ function renderStudio() {
 
   studioControls.innerHTML = '';
   const addSwatches = (label, colors, current, onPick) => {
-    const row = document.createElement('div');
-    row.className = 'ctrl-row';
+    const row = document.createElement('div'); row.className = 'ctrl-row';
     row.innerHTML = `<label>${label}</label><div class="swatches"></div>`;
     const box = row.querySelector('.swatches');
     for (const col of colors) {
@@ -841,8 +1002,7 @@ function renderStudio() {
     studioControls.appendChild(row);
   };
   const addChips = (label, opts, current, onPick) => {
-    const row = document.createElement('div');
-    row.className = 'ctrl-row';
+    const row = document.createElement('div'); row.className = 'ctrl-row';
     row.innerHTML = `<label>${label}</label><div class="chip-row"></div>`;
     const box = row.querySelector('.chip-row');
     for (const o of opts) {
@@ -864,107 +1024,43 @@ function renderStudio() {
     { val: 'beanie', label: '🧶 Beanie' }, { val: 'catEars', label: '🐱 Cat Ears' }, { val: 'flower', label: '🌸 Flower' },
   ], c.look.hat, v => { c.look.hat = v; });
   addChips('Glasses', [{ val: false, label: 'No Glasses' }, { val: true, label: '👓 Round Glasses' }], c.look.glasses, v => { c.look.glasses = v; });
-  addChips('Personality (drives what they choose to do!)', TRAITS.map(t => ({ val: t.id, label: `${t.emoji} ${t.label}` })), c.trait, v => { c.trait = v; updateInspectorUI(); });
+  addChips('Personality', TRAITS.map(t => ({ val: t.id, label: `${t.emoji} ${t.label}` })), c.trait, v => { c.trait = v; updateInspectorUI(); });
 }
-
-// --- Cloud Worlds Modal ---
-async function openWorldsModal() {
-  worldsModal.classList.remove('hidden');
-  worldsList.innerHTML = '<div class="worlds-loading">Loading family worlds from the cloud…</div>';
-  try {
-    const list = await listCloudWorlds();
-    worldsList.innerHTML = '';
-    if (!list.length) {
-      worldsList.innerHTML = '<div class="worlds-loading">No other worlds yet — create one above!</div>';
-      return;
-    }
-    for (const w of list) {
-      const btn = document.createElement('div');
-      btn.className = 'world-item' + (w.slug === state.worldSlug ? ' active' : '');
-      const when = w.updatedAt ? new Date(w.updatedAt).toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
-      btn.innerHTML = `
-        <div><strong>${escapeHtml(w.title)}</strong><small>${w.chars} friends · ${when || 'Saved'}</small></div>
-        <span class="mini-btn">${w.slug === state.worldSlug ? '✨ Open' : 'Visit →'}</span>
-      `;
-      btn.onclick = () => switchWorld(w.slug, w.title);
-      worldsList.appendChild(btn);
-    }
-  } catch {
-    worldsList.innerHTML = '<div class="worlds-loading">Could not reach the cloud right now — your current world is safe on this device!</div>';
-  }
-}
-
-async function switchWorld(slug, title) {
-  const clean = setActiveWorldSlug(slug);
-  worldsModal.classList.add('hidden');
-  setSyncBadge('saving', 'Loading world…');
-  try {
-    const data = await loadCloudWorld(clean);
-    if (data) state = hydrateWorld(data, clean, data.worldTitle || title);
-    else {
-      const local = loadLocalWorld(clean);
-      state = local ? hydrateWorld(local, clean, title) : createDefaultState(clean, title);
-    }
-    worldLabel.textContent = state.worldTitle;
-    renderDecorPanel(); updateInspectorUI();
-    sound.sparkle();
-    postTicker(state, '🏘️', `Welcome to ${state.worldTitle}!`);
-    setSyncBadge('saved', 'Synced with cloud');
-  } catch {
-    const local = loadLocalWorld(clean);
-    state = local ? hydrateWorld(local, clean, title) : createDefaultState(clean, title);
-    worldLabel.textContent = state.worldTitle;
-    renderDecorPanel();
-    setSyncBadge('offline', 'Loaded locally (offline)');
-  }
-}
-
-btnWorlds.addEventListener('click', () => { sound.ensure(); sound.pop(); openWorldsModal(); });
-btnCloseWorlds.addEventListener('click', () => worldsModal.classList.add('hidden'));
-btnSaveNow.addEventListener('click', async () => { sound.sparkle(); await flushCloudSave(); openWorldsModal(); });
-
-btnCreateWorld.addEventListener('click', async () => {
-  const raw = newWorldInput.value.trim();
-  if (!raw) return;
-  const slug = setActiveWorldSlug(slugifyWorld(raw));
-  newWorldInput.value = '';
-  state = createDefaultState(slug, raw);
-  worldLabel.textContent = state.worldTitle;
-  renderDecorPanel(); updateInspectorUI();
-  worldsModal.classList.add('hidden');
-  sound.sparkle();
-  postTicker(state, '✨', `Created brand-new cloud world "${raw}"!`);
-  await flushCloudSave();
-});
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
 }
 
-// --- Main Loop (smooth camera lerp + sim tick + render) ---
+// --- Main Animation Loop ---
 let lastTime = performance.now();
 let uiRefreshAccum = 0;
 
 function tick(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.1);
   lastTime = now;
+  const nowSec = now / 1000;
 
-  // Smooth exponential camera interpolation
   const k = 1 - Math.exp(-10 * dt);
   camera.cx += (camTarget.cx - camera.cx) * k;
   camera.cy += (camTarget.cy - camera.cy) * k;
   camera.zoom += (camTarget.zoom - camera.zoom) * k;
 
   stepSimulation(state, dt);
-  viewport = renderWorld(ctx, state, viewW, viewH, now / 1000, camera, drag && drag.moved ? drag : null);
+
+  const remotePeersInHouse = onlinePlayers.filter(p => p.clientId !== CLIENT_ID && p.worldSlug === state.worldSlug);
+  viewport = renderWorld(ctx, state, viewW, viewH, nowSec, camera, drag && drag.moved ? drag : null, remotePeersInHouse);
+
+  // Animate Mokka Island overlay smoothly whenever open!
+  if (!islandOverlay.classList.contains('hidden')) {
+    islandHitZones = renderIslandMap(islandCtx, viewW, viewH, nowSec, islandPlots, onlinePlayers, state.worldSlug, islandHoverSlot);
+  }
 
   uiRefreshAccum += dt;
   if (uiRefreshAccum >= 0.25) {
     uiRefreshAccum = 0;
     const sky = getSkyPalette(state.timeHours);
     skyIcon.textContent = sky.icon;
-    const hrs = Math.floor(state.timeHours);
-    const mins = Math.floor((state.timeHours - hrs) * 60);
+    const hrs = Math.floor(state.timeHours), mins = Math.floor((state.timeHours - hrs) * 60);
     clockLabel.textContent = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
     starsCount.textContent = Math.round(state.stars || 0);
     happyPct.textContent = `${getTownHappiness(state)}%`;
@@ -976,7 +1072,6 @@ function tick(now) {
       tickerEl.classList.add('pop');
       setTimeout(() => tickerEl.classList.remove('pop'), 260);
     }
-
     if (state.selectedId) updateInspectorUI();
   }
 

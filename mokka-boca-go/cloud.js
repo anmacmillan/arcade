@@ -1,10 +1,48 @@
-// Cloud world persistence using the shared family Firebase Realtime Database
-// (same free RTDB backend used by Painting Rooms, Wizard Chess, and Owl Quest).
-// Uses nicknames/world names only — never personal data.
+// Mokka Island Multiplayer & Cloud Persistence (Firebase Realtime Database)
+// Reuses the shared free family RTDB backend (owlq/ARCADE2026/mokkabo).
+// Nicknames and world names only — zero personal data.
 
 const DB = 'https://wizard-chess-manon-default-rtdb.europe-west1.firebasedatabase.app/owlq/ARCADE2026/mokkabo';
 const ACTIVE_WORLD_KEY = 'mokka_boca_world_slug_v1';
-const LOCAL_PREFIX = 'mokka_boca_cache_v1_';
+const LOCAL_PREFIX     = 'mokka_boca_cache_v1_';
+const PLAYER_KEY       = 'mokka_boca_player_v1';
+const ARCADE_NAME_KEY  = 'arcade.name';
+
+export const CLIENT_ID = `c_${Math.random().toString(36).slice(2, 9)}`;
+
+export const PLAYER_PRESETS = [
+  { name: 'Margot', emoji: '🌸', color: '#ff7eb6' },
+  { name: 'Manon',  emoji: '🦋', color: '#9b82e3' },
+  { name: 'Daddy',  emoji: '☕', color: '#54bd9f' },
+];
+
+// 6 scenic island plot coordinates (normalised 0..1 on the 1280x760 island canvas)
+export const ISLAND_PLOT_SLOTS = [
+  {
+    slotId: 'plot_margot', x: 0.25, y: 0.44, zone: 'Blossom Cove',
+    defaultBuilt: {
+      slug: 'margot-house', title: "Margot's Villa", owner: 'Margot',
+      roofTheme: 'coral', style: 'villa',
+    },
+  },
+  {
+    slotId: 'plot_manon', x: 0.50, y: 0.34, zone: 'Starlight Hill',
+    defaultBuilt: {
+      slug: 'manon-house', title: "Manon's Villa", owner: 'Manon',
+      roofTheme: 'lavender', style: 'villa',
+    },
+  },
+  {
+    slotId: 'plot_town', x: 0.74, y: 0.46, zone: 'Harbour Café',
+    defaultBuilt: {
+      slug: 'mokka-town', title: 'Mokka Town & Café', owner: 'Everyone',
+      roofTheme: 'mint', style: 'cafe',
+    },
+  },
+  { slotId: 'plot_beach',  x: 0.31, y: 0.71, zone: 'Sunny Beach',   defaultBuilt: null },
+  { slotId: 'plot_meadow', x: 0.54, y: 0.68, zone: 'Clover Meadow', defaultBuilt: null },
+  { slotId: 'plot_cliff',  x: 0.76, y: 0.72, zone: 'Lighthouse Bay',defaultBuilt: null },
+];
 
 export function slugifyWorld(name) {
   return String(name || '')
@@ -13,6 +51,32 @@ export function slugifyWorld(name) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 24) || 'margot-house';
+}
+
+export function getPlayerProfile() {
+  try {
+    const raw = localStorage.getItem(PLAYER_KEY);
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && p.name) return p;
+    }
+    const arcadeName = localStorage.getItem(ARCADE_NAME_KEY);
+    if (arcadeName) {
+      const match = PLAYER_PRESETS.find(x => x.name.toLowerCase() === arcadeName.toLowerCase());
+      return match || { name: arcadeName.slice(0, 14), emoji: '✨', color: '#ffd166' };
+    }
+  } catch { /* ignore */ }
+  return PLAYER_PRESETS[0];
+}
+
+export function setPlayerProfile(name) {
+  const clean = String(name || '').trim().slice(0, 14) || 'Margot';
+  const match = PLAYER_PRESETS.find(x => x.name.toLowerCase() === clean.toLowerCase());
+  const prof = match || { name: clean, emoji: '✨', color: '#64a6e6' };
+  try {
+    localStorage.setItem(PLAYER_KEY, JSON.stringify(prof));
+  } catch { /* ignore */ }
+  return prof;
 }
 
 export function getActiveWorldSlug() {
@@ -25,41 +89,79 @@ export function getActiveWorldSlug() {
 
 export function setActiveWorldSlug(slug) {
   const clean = slugifyWorld(slug);
-  try {
-    localStorage.setItem(ACTIVE_WORLD_KEY, clean);
-  } catch { /* private mode */ }
+  try { localStorage.setItem(ACTIVE_WORLD_KEY, clean); } catch { /* ignore */ }
   return clean;
 }
 
 export function saveLocalWorld(slug, snapshot) {
-  try {
-    localStorage.setItem(LOCAL_PREFIX + slug, JSON.stringify(snapshot));
-  } catch { /* quota */ }
+  try { localStorage.setItem(LOCAL_PREFIX + slug, JSON.stringify(snapshot)); } catch { /* ignore */ }
 }
 
 export function loadLocalWorld(slug) {
   try {
     const raw = localStorage.getItem(LOCAL_PREFIX + slug);
     return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+  } catch { return null; }
 }
 
-export async function listCloudWorlds() {
-  const res = await fetch(`${DB}/index.json`, { cache: 'no-store' });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
-  const data = await res.json();
-  if (!data || typeof data !== 'object') return [];
-  return Object.entries(data)
-    .filter(([, v]) => v && typeof v.title === 'string')
-    .map(([slug, v]) => ({
-      slug,
-      title: v.title,
-      chars: v.chars || 0,
-      updatedAt: v.updatedAt || 0,
-    }))
-    .sort((a, b) => b.updatedAt - a.updatedAt);
+// Fetch the full shared island plots + live online players
+export async function loadIslandState() {
+  const [plotsRes, idxRes, presRes] = await Promise.all([
+    fetch(`${DB}/island/plots.json`, { cache: 'no-store' }),
+    fetch(`${DB}/index.json`, { cache: 'no-store' }),
+    fetch(`${DB}/island/presence.json`, { cache: 'no-store' }),
+  ]);
+
+  const savedPlots = (plotsRes.ok ? await plotsRes.json() : null) || {};
+  const idx        = (idxRes.ok ? await idxRes.json() : null) || {};
+  const presRaw    = (presRes.ok ? await presRes.json() : null) || {};
+
+  // Build merged plot list (defaults + cloud custom plots + any legacy index worlds)
+  const plots = ISLAND_PLOT_SLOTS.map(slot => {
+    const cloudPlot = savedPlots[slot.slotId];
+    const info = cloudPlot || slot.defaultBuilt;
+    if (!info) return { ...slot, built: null };
+    const meta = idx[info.slug] || {};
+    return {
+      ...slot,
+      built: {
+        slug: info.slug,
+        title: meta.title || info.title,
+        owner: info.owner || 'Family',
+        roofTheme: meta.roofTheme || info.roofTheme || 'coral',
+        style: info.style || 'villa',
+        chars: meta.chars || 6,
+        stars: meta.stars || 25,
+        updatedAt: meta.updatedAt || info.updatedAt || 0,
+      },
+    };
+  });
+
+  // Active players seen within last 22 seconds
+  const now = Date.now();
+  const onlinePlayers = Object.entries(presRaw)
+    .filter(([, v]) => v && typeof v.updatedAt === 'number' && (now - v.updatedAt) < 22000)
+    .map(([cid, v]) => ({ clientId: cid, ...v }));
+
+  return { plots, onlinePlayers };
+}
+
+export async function claimIslandPlot(slotId, { title, owner, roofTheme, style }) {
+  const slug = slugifyWorld(title);
+  const rec = {
+    slug,
+    title: String(title || 'New House').trim().slice(0, 22),
+    owner: String(owner || 'Family').trim().slice(0, 14),
+    roofTheme: roofTheme || 'coral',
+    style: style || 'villa',
+    updatedAt: Date.now(),
+  };
+  await fetch(`${DB}/island/plots/${slotId}.json`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(rec),
+  });
+  return rec;
 }
 
 export async function loadCloudWorld(slug) {
@@ -80,12 +182,15 @@ export async function saveCloudWorld(slug, snapshot) {
     ...snapshot,
     worldSlug: clean,
     updatedAt: Date.now(),
+    updatedBy: CLIENT_ID,
   };
   saveLocalWorld(clean, stamped);
 
   const meta = {
     title: stamped.worldTitle || clean,
+    roofTheme: stamped.worldFlags?.roofTheme || 'coral',
     chars: Array.isArray(stamped.characters) ? stamped.characters.length : 0,
+    stars: Math.round(stamped.stars || 0),
     updatedAt: stamped.updatedAt,
   };
 
@@ -103,4 +208,62 @@ export async function saveCloudWorld(slug, snapshot) {
   ]);
   if (!wRes.ok || !iRes.ok) throw new Error('Cloud save failed');
   return stamped;
+}
+
+// --- Live Co-Op Presence, Guest Cursors & Island Waves ---
+export async function heartbeatPresence(playerProfile, worldSlug, worldTitle, cursor = null) {
+  const payload = {
+    player: playerProfile.name,
+    emoji: playerProfile.emoji || '✨',
+    color: playerProfile.color || '#ff7eb6',
+    worldSlug,
+    worldTitle,
+    cursorX: cursor ? Math.round(cursor.x) : null,
+    cursorY: cursor ? Math.round(cursor.y) : null,
+    dragging: !!cursor?.dragging,
+    updatedAt: Date.now(),
+  };
+  try {
+    await fetch(`${DB}/island/presence/${CLIENT_ID}.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch { /* offline ok */ }
+}
+
+export async function pollMultiplayer(worldSlug) {
+  const [presRes, waveRes, worldRes] = await Promise.all([
+    fetch(`${DB}/island/presence.json`, { cache: 'no-store' }),
+    fetch(`${DB}/island/waves/latest.json`, { cache: 'no-store' }),
+    fetch(`${DB}/worlds/${slugifyWorld(worldSlug)}.json`, { cache: 'no-store' }),
+  ]);
+  const now = Date.now();
+  const presRaw = (presRes.ok ? await presRes.json() : null) || {};
+  const onlinePlayers = Object.entries(presRaw)
+    .filter(([, v]) => v && typeof v.updatedAt === 'number' && (now - v.updatedAt) < 22000)
+    .map(([cid, v]) => ({ clientId: cid, ...v }));
+
+  const wave = waveRes.ok ? await waveRes.json() : null;
+  const world = worldRes.ok ? await worldRes.json() : null;
+  return { onlinePlayers, wave, world };
+}
+
+export async function sendIslandWave(playerProfile, worldTitle, emoji = '👋') {
+  const payload = {
+    id: `w_${Date.now()}_${CLIENT_ID}`,
+    fromClient: CLIENT_ID,
+    player: playerProfile.name,
+    emoji,
+    worldTitle,
+    at: Date.now(),
+  };
+  try {
+    await fetch(`${DB}/island/waves/latest.json`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+  } catch { /* offline ok */ }
+  return payload;
 }

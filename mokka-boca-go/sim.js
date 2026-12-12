@@ -319,6 +319,64 @@ export function postTicker(state, emoji, text) {
   state.tickerSeq++;
 }
 
+// Smoothly merges remote co-op changes from another player in the same house
+// without interrupting whichever character or prop the local player is dragging!
+export function mergeRemoteWorld(state, remote, draggingInfo = null) {
+  if (!remote || typeof remote !== 'object') return;
+  if (typeof remote.stars === 'number') state.stars = Math.max(state.stars || 0, remote.stars);
+  if (remote.worldFlags) {
+    const wf = remote.worldFlags;
+    state.worldFlags.lampOn         = !!wf.lampOn;
+    state.worldFlags.curtainsClosed = !!wf.curtainsClosed;
+    state.worldFlags.wardrobeOpen   = !!wf.wardrobeOpen;
+    if (typeof wf.bathFull === 'boolean') state.worldFlags.bathFull = wf.bathFull;
+    if (typeof wf.fridgeOpen === 'boolean') state.worldFlags.fridgeOpen = wf.fridgeOpen;
+    if (typeof wf.tvOn === 'boolean') state.worldFlags.tvOn = wf.tvOn;
+    if (typeof wf.tvChannel === 'number') state.worldFlags.tvChannel = wf.tvChannel;
+    if (typeof wf.flowerBloom === 'number') state.worldFlags.flowerBloom = wf.flowerBloom;
+    if (wf.roofTheme) state.worldFlags.roofTheme = wf.roofTheme;
+    if (wf.roomThemes) state.worldFlags.roomThemes = { ...state.worldFlags.roomThemes, ...wf.roomThemes };
+    if (Array.isArray(wf.easelStrokes)) state.worldFlags.easelStrokes = wf.easelStrokes.slice(-42);
+  }
+
+  // Merge characters (preserve local dragged character, smoothly adopt remote looks/positions/additions)
+  if (Array.isArray(remote.characters) && remote.characters.length > 0) {
+    const remoteIds = new Set(remote.characters.map(c => c.id));
+    for (const rc of remote.characters) {
+      const existing = state.characters.find(c => c.id === rc.id);
+      if (existing) {
+        if (draggingInfo?.type === 'char' && draggingInfo.id === existing.id) continue;
+        existing.name = rc.name || existing.name;
+        existing.trait = rc.trait || existing.trait;
+        if (rc.look) existing.look = { ...existing.look, ...rc.look };
+        if (rc.friendships) existing.friendships = { ...existing.friendships, ...rc.friendships };
+        // If remote moved character significantly (e.g. another player dragged them), teleport cleanly
+        if (rc.floor !== existing.floor || Math.abs(rc.x - existing.x) > 140) {
+          existing.floor = rc.floor ?? existing.floor;
+          existing.x = clampXForFloor(rc.x, existing.floor);
+          existing.y = getFloorY(existing.floor);
+          existing.waypoints = [];
+          existing.state = 'idle';
+        }
+      } else {
+        const added = rc.isPet ? makeCat(rc) : makeCharacter({
+          id: rc.id, name: rc.name, trait: rc.trait, floor: rc.floor, x: rc.x, pitch: rc.pitch, ...(rc.look || {}),
+        });
+        state.characters.push(added);
+      }
+    }
+    state.characters = state.characters.filter(c => remoteIds.has(c.id) || (draggingInfo?.type === 'char' && draggingInfo.id === c.id));
+  }
+
+  // Merge props (skip if user is currently dragging a prop)
+  if (Array.isArray(remote.props) && draggingInfo?.type !== 'prop') {
+    state.props = remote.props.map(sp => {
+      const f = sp.floor ?? 0;
+      return makeProp(sp.kind, clampXForFloor(sp.x, f), Math.min(getFloorY(f) - 8, sp.y), f);
+    });
+  }
+}
+
 export function spawnParticle(state, x, y, kind, color = '#ff7eb6', text = null) {
   state.particles.push({
     x, y,
