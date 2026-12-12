@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette, getFloorY
-} from './world.js?v=23';
-import { getVenueConfig } from './venues.js?v=23';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=23';
+} from './world.js?v=24';
+import { getVenueConfig } from './venues.js?v=24';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=24';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -104,7 +104,7 @@ export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo =
   ctx.translate(vp.offsetX + parX, vp.offsetY);
   ctx.scale(vp.scale, vp.scale);
   drawCelestialsAndClouds(ctx, state, sky, nowSec);
-  drawDistantNeighbourhood(ctx, sky, weather);
+  drawDistantNeighbourhood(ctx, sky, weather, venue);
   ctx.restore();
 
   // 3. Main World Camera Layer
@@ -249,8 +249,23 @@ function drawCelestialsAndClouds(ctx, state, sky, nowSec) {
   ctx.restore();
 }
 
-function drawDistantNeighbourhood(ctx, sky, weather = 'sunny') {
+function drawDistantNeighbourhood(ctx, sky, weather = 'sunny', venue = null) {
   ctx.save();
+  if (venue?.layout === 'tower') {
+    // Open Atlantic oceanic horizon behind Eddystone Lighthouse (NO suburban green hills or houses!)
+    const hG = ctx.createLinearGradient(0, 620, 0, 760);
+    hG.addColorStop(0, sky.star > 0.5 ? '#1b4764' : '#6cc8e2');
+    hG.addColorStop(1, sky.star > 0.5 ? '#153b54' : '#4ab1d2');
+    ctx.fillStyle = hG;
+    ctx.fillRect(-2600, 650, WORLD_W + 5200, 220);
+    // Tiny distant white sailboat gliding peacefully along the far horizon!
+    const bx = 260 + ((performance.now() / 1000) * 10) % 440;
+    ctx.fillStyle = sky.star > 0.5 ? 'rgba(220, 236, 255, 0.55)' : 'rgba(255, 253, 248, 0.85)';
+    ctx.beginPath(); ctx.moveTo(bx, 648); ctx.lineTo(bx + 12, 626); ctx.lineTo(bx + 22, 648); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#8b5e3c'; ctx.fillRect(bx - 2, 648, 26, 4);
+    ctx.restore();
+    return;
+  }
   const snowy = weather === 'snow';
   ctx.fillStyle = snowy ? (sky.star > 0.5 ? '#586c8c' : '#e4eff9') : (sky.star > 0.5 ? '#2c4855' : '#a4dfb0');
   ctx.beginPath();
@@ -284,22 +299,44 @@ function drawGroundAndStreet(ctx, sky, venue, weather = 'sunny') {
     deep.addColorStop(0.35, sky.star > 0.5 ? '#143b54' : '#2f8eb2');
     deep.addColorStop(1, sky.star > 0.5 ? '#0d2638' : '#1b6485');
     ctx.fillStyle = deep; ctx.fillRect(-2600, FLOOR_0_Y - 30, WORLD_W + 5200, 720);
-    // Sunlit shimmering Atlantic ocean wave bands & crests below the lighthouse reef!
+    // Sculpted Atlantic granite rock islet plinth directly beneath the lighthouse tower + lapping white sea foam!
     const tSec = performance.now() / 1000;
     ctx.save();
+    ctx.fillStyle = sky.star > 0.5 ? '#3c4a59' : '#6c7a89';
+    ctx.strokeStyle = 'rgba(42, 52, 64, 0.45)'; ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(570, FLOOR_0_Y + 26);
+    ctx.quadraticCurveTo(612, FLOOR_0_Y - 12, 690, FLOOR_0_Y - 6);
+    ctx.lineTo(1355, FLOOR_0_Y - 6);
+    ctx.quadraticCurveTo(1432, FLOOR_0_Y - 10, 1475, FLOOR_0_Y + 26);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Lapping white shoreline sea foam around the granite reef
+    const foamDrift = Math.sin(tSec * 2.2) * 8;
+    ctx.strokeStyle = 'rgba(242, 252, 255, 0.72)'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(558 + foamDrift, FLOOR_0_Y + 25);
+    ctx.quadraticCurveTo(790, FLOOR_0_Y + 18, 1020 + foamDrift * 0.5, FLOOR_0_Y + 26);
+    ctx.quadraticCurveTo(1260, FLOOR_0_Y + 32, 1488 - foamDrift, FLOOR_0_Y + 24);
+    ctx.stroke();
+    // Sunlit shimmering Atlantic ocean wave bands & golden glitter sparkles!
     for (let row = 0; row < 5; row++) {
-      const wy = FLOOR_0_Y + 8 + row * 34;
-      const drift = Math.sin(tSec * 1.1 + row * 1.4) * 28;
-      ctx.strokeStyle = sky.star > 0.5 ? `rgba(148, 214, 245, ${0.18 - row * 0.025})` : `rgba(225, 250, 255, ${0.36 - row * 0.05})`;
-      ctx.lineWidth = 3 - row * 0.3;
+      const wy = FLOOR_0_Y + 22 + row * 34;
+      const drift = Math.sin(tSec * 1.15 + row * 1.4) * 28;
+      ctx.strokeStyle = sky.star > 0.5 ? `rgba(148, 214, 245, ${0.22 - row * 0.028})` : `rgba(232, 252, 255, ${0.42 - row * 0.05})`;
+      ctx.lineWidth = 3.2 - row * 0.3;
       ctx.lineCap = 'round';
-      for (let wx = -800; wx < WORLD_W + 800; wx += 180) {
+      for (let wx = -800; wx < WORLD_W + 800; wx += 170) {
         const x0 = wx + drift + (row % 2) * 85;
         ctx.beginPath();
         ctx.moveTo(x0, wy);
         ctx.quadraticCurveTo(x0 + 32, wy - 7, x0 + 64, wy);
         ctx.quadraticCurveTo(x0 + 96, wy + 5, x0 + 122, wy - 1);
         ctx.stroke();
+        // Shimmering sunlight diamond flecks
+        if (row < 3 && ((wx / 170 + row) % 2 === 0)) {
+          ctx.fillStyle = sky.star > 0.5 ? 'rgba(205, 232, 255, 0.25)' : 'rgba(255, 250, 210, 0.42)';
+          ctx.beginPath(); ctx.ellipse(x0 + 52, wy - 2, 10, 2.2, 0, 0, Math.PI * 2); ctx.fill();
+        }
       }
     }
     ctx.restore();
@@ -2091,29 +2128,37 @@ function drawStation3D(ctx, st, state, nowSec) {
       ctx.fillStyle = on ? '#ff8474' : '#c6d4de';
       ctx.beginPath(); ctx.arc(x - 16, y - 70, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       if (on) {
-        // Subtle volumetric mist cone + translucent falling droplets (no harsh blue stripes!)
+        // Volumetric translucent rain-shower mist cone + crisp falling droplets + warm steam puffs!
         ctx.save();
         const mistG = ctx.createLinearGradient(x + 2, y - 130, x + 2, y - 10);
-        mistG.addColorStop(0, 'rgba(182, 238, 255, 0.24)');
-        mistG.addColorStop(0.65, 'rgba(165, 232, 255, 0.14)');
-        mistG.addColorStop(1, 'rgba(180, 242, 255, 0.05)');
+        mistG.addColorStop(0, 'rgba(155, 232, 255, 0.36)');
+        mistG.addColorStop(0.65, 'rgba(142, 224, 255, 0.22)');
+        mistG.addColorStop(1, 'rgba(180, 242, 255, 0.12)');
         ctx.fillStyle = mistG;
         ctx.beginPath();
-        ctx.moveTo(x - 8, y - 132); ctx.lineTo(x + 12, y - 132);
-        ctx.lineTo(x + 21, y - 11); ctx.lineTo(x - 17, y - 11);
+        ctx.moveTo(x - 10, y - 132); ctx.lineTo(x + 14, y - 132);
+        ctx.lineTo(x + 23, y - 11); ctx.lineTo(x - 19, y - 11);
         ctx.closePath(); ctx.fill();
-        for (let i = 0; i < 6; i++) {
-          const sx = x - 8 + i * 3.8;
-          const phase = ((nowSec * 2.8 + i * 0.29) % 1);
+        for (let i = 0; i < 8; i++) {
+          const sx = x - 11 + i * 3.4;
+          const phase = ((nowSec * 3.1 + i * 0.23) % 1);
           for (let d = 0; d < 4; d++) {
             const p = (phase + d * 0.25) % 1;
             const sy = (y - 128) + p * 116;
-            ctx.fillStyle = `rgba(148, 228, 255, ${(1 - p * 0.55) * 0.52})`;
-            ctx.beginPath(); ctx.ellipse(sx, sy, 1.35, 5.0, 0.05, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = `rgba(110, 214, 255, ${(1 - p * 0.45) * 0.72})`;
+            ctx.beginPath(); ctx.ellipse(sx, sy, 1.5, 6.2, 0.04, 0, Math.PI * 2); ctx.fill();
           }
         }
-        ctx.fillStyle = 'rgba(160, 234, 255, 0.24)';
-        ctx.beginPath(); ctx.ellipse(x + 2, y - 9, 20, 3.8, 0, 0, Math.PI * 2); ctx.fill();
+        // Soft warm rising steam puffs inside the glass cabin
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+        for (let st = 0; st < 3; st++) {
+          const sp = ((nowSec * 0.65 + st * 0.33) % 1);
+          ctx.globalAlpha = (1 - sp) * 0.42;
+          ctx.beginPath(); ctx.arc(x - 8 + st * 9, y - 44 - sp * 78, 7 + sp * 6, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = 'rgba(130, 226, 255, 0.38)';
+        ctx.beginPath(); ctx.ellipse(x + 2, y - 9, 22, 4.4, 0, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
       // Subtle frosted glass highlight + twin brass door hinges on cabin frame
@@ -2497,25 +2542,32 @@ function drawStation3D(ctx, st, state, nowSec) {
       }
       break;
     }
-    case 'schoolBell':
-      // Mounted brass bell hanging from timber ceiling bracket with braided pull-rope & tassel (never floating!)
+    case 'schoolBell': {
+      // Mounted brass bell hanging from timber ceiling bracket with braided pull-rope & tassel (grander in Village Church!)
+      const isChurch = state.venueType === 'church';
+      const bs = isChurch ? 1.42 : 1.0;
       ctx.save();
-      ctx.strokeStyle = '#7c5538'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.strokeStyle = '#7c5538'; ctx.lineWidth = isChurch ? 6.5 : 5; ctx.lineCap = 'round';
       ctx.beginPath(); ctx.moveTo(x, y - 246); ctx.lineTo(x, y - 98); ctx.stroke();
       // Timber beam yoke
-      ctx.fillStyle = '#6f482c'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
-      roundRect(ctx, x - 20, y - 104, 40, 9, 4); ctx.fill(); ctx.stroke();
-      // Braided pull-rope hanging down to reachable height + red tassel
-      ctx.strokeStyle = '#c89b6e'; ctx.lineWidth = 2.6;
-      ctx.beginPath(); ctx.moveTo(x, y - 64); ctx.quadraticCurveTo(x + 3, y - 42, x, y - 24); ctx.stroke();
-      ctx.fillStyle = '#e05a6d';
-      ctx.beginPath(); ctx.arc(x, y - 22, 4.5, 0, Math.PI * 2); ctx.fill();
-      // Gleaming brass bell body + clapper
-      ctx.fillStyle = '#d49a36'; ctx.beginPath(); ctx.arc(x, y - 62, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffd166'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
-      ctx.beginPath(); ctx.arc(x, y - 82, 16, Math.PI, 0); ctx.lineTo(x + 20, y - 64); ctx.lineTo(x - 20, y - 64); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#6f482c'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+      roundRect(ctx, x - 22 * bs, y - 106, 44 * bs, 10, 4); ctx.fill(); ctx.stroke();
+      // Braided pull-rope hanging down to reachable height + crimson tassel
+      ctx.strokeStyle = '#c89b6e'; ctx.lineWidth = isChurch ? 3.5 : 2.6;
+      ctx.beginPath(); ctx.moveTo(x, y - 64); ctx.quadraticCurveTo(x + 4, y - 40, x, y - 20); ctx.stroke();
+      ctx.fillStyle = '#d9485f';
+      ctx.beginPath(); ctx.arc(x, y - 18, isChurch ? 6 : 4.5, 0, Math.PI * 2); ctx.fill();
+      // Gleaming gilded brass bell body + clapper
+      ctx.fillStyle = '#d49a36'; ctx.beginPath(); ctx.arc(x, y - 60, 5.5 * bs, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffd166'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.arc(x, y - 82, 16 * bs, Math.PI, 0);
+      ctx.lineTo(x + 21 * bs, y - 62);
+      ctx.lineTo(x - 21 * bs, y - 62);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.restore();
       break;
+    }
     case 'chemLab': {
       const chemImg = getSpriteImage('furn_chemlab');
       if (chemImg) {
@@ -3058,7 +3110,7 @@ function drawStation3D(ctx, st, state, nowSec) {
       pisteG.addColorStop(0, '#ffffff');
       pisteG.addColorStop(0.55, '#eef7fd');
       pisteG.addColorStop(1, '#d3e8f8');
-      ctx.fillStyle = pisteG; ctx.strokeStyle = 'rgba(130, 165, 198, 0.45)'; ctx.lineWidth = 2;
+      ctx.fillStyle = pisteG;
       ctx.beginPath();
       ctx.moveTo(sLeft, sBase);
       ctx.lineTo(sLeft + 10, y - 76);
@@ -3066,7 +3118,7 @@ function drawStation3D(ctx, st, state, nowSec) {
       ctx.lineTo(sRight, sTop);
       ctx.lineTo(sRight, sBase);
       ctx.closePath();
-      ctx.fill(); ctx.stroke();
+      ctx.fill();
 
       // Subtle groomed snow contour lines & blue-piste snow banks
       ctx.strokeStyle = 'rgba(155, 200, 232, 0.45)'; ctx.lineWidth = 1.6;
@@ -3672,8 +3724,11 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
   const st = c.targetStationId ? venue.stations.find(s => s.id === c.targetStationId) : null;
   let drawX = c.x, drawY = c.y, rot = 0, scaleX = 1, scaleY = 1;
 
+  const isNightNow = state.timeHours >= 21.5 || state.timeHours < 6.5;
   const isSleeping = c.state === 'acting' && (st?.id === 'bed' || st?.id === 'examBed');
   const isHammock  = c.state === 'acting' && st?.id === 'hammock';
+  const isNightLounger = isNightNow && c.state === 'acting' && st?.id === 'lounger';
+  const isDozing   = isSleeping || isHammock || isNightLounger || (isNightNow && c.state === 'acting' && (st?.id === 'sofa' || st?.id === 'bauhausSofa'));
   const isPunting  = c.state === 'acting' && st?.id === 'punt';
   const isSkiing   = c.state === 'acting' && st?.id === 'skiSlope';
   const isBathing  = c.state === 'acting' && (st?.id === 'bath' || st?.id === 'mosaicTub' || st?.id === 'pool' || st?.id === 'shower');
@@ -3684,7 +3739,7 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
   const isCoaster  = c.state === 'acting' && st?.id === 'coaster';
   const isDancing  = (c.state === 'acting' && (st?.id === 'radio' || st?.id === 'stageMic' || st?.id === 'skeletonStage'))
     || (c.look?.spriteKey === 'char_skeleton' && (state.worldFlags.skeletonDance || 0) > 0);
-  const isSitting  = c.state === 'acting' && (st?.id === 'sofa' || st?.id === 'bauhausSofa' || st?.id === 'throne' || st?.id === 'altarPews' || st?.id === 'table' || st?.id === 'palladianTable' || st?.id === 'bistro' || st?.id === 'lounger' || st?.id === 'toilet');
+  const isSitting  = c.state === 'acting' && (st?.id === 'sofa' || st?.id === 'bauhausSofa' || st?.id === 'throne' || st?.id === 'altarPews' || st?.id === 'pewBench' || st?.id === 'pewBench2' || st?.id === 'table' || st?.id === 'palladianTable' || st?.id === 'bistro' || st?.id === 'lounger' || st?.id === 'toilet');
   const isEating   = (c.eatingTimer || 0) > 0 || (c.state === 'acting' && (st?.action === 'eat' || st?.action === 'snack' || st?.action === 'pastry' || st?.action === 'cafeChat'));
 
   if (c.state === 'dangling') { rot = c.dangleAngle; scaleY = 1.07; scaleX = 0.94; }
@@ -3694,6 +3749,12 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
     drawX = st.x - 10;
     drawY = st.y - 52 + breathe;
     rot = -0.38;
+  }
+  else if (isNightLounger) {
+    // Reclined stargazing snooze on terrace lounger at night!
+    drawX = st.x - 6;
+    drawY = st.y - 26 + Math.sin(nowSec * 1.8) * 1.2;
+    rot = Math.PI * 0.42;
   }
   else if (isHammock)  {
     const sway = Math.sin(nowSec * 2.0) * 0.12;
@@ -3830,7 +3891,7 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
     ctx.fillStyle = 'rgba(255, 84, 130, 0.55)';
     ctx.beginPath(); ctx.ellipse(-12, -62, 7, 4, 0, 0, Math.PI * 2); ctx.ellipse(12, -62, 7, 4, 0, 0, Math.PI * 2); ctx.fill();
   }
-  drawCharacterMoodOverlay(ctx, c, isEating, isSleeping, nowSec);
+  drawCharacterMoodOverlay(ctx, c, isEating, isDozing, nowSec);
   if (isSkiing) {
     // Alternate between colourful Twin-Tip Snowboard and Carving Alpine Skis + poles!
     const ridesBoard = (c.id.charCodeAt(0) % 2) === 1;
@@ -3908,6 +3969,23 @@ function drawCharacterMoodOverlay(ctx, c, isEating, isSleeping, nowSec) {
       ctx.moveTo(w * 16, -64);
       ctx.quadraticCurveTo(w * 16 + Math.sin(nowSec * 5 + w) * 6, -78, w * 16, -92);
       ctx.stroke();
+    }
+  }
+  // Visual Sims Low-Need Indicator Badge (makes autonomous needs immediately readable above characters!)
+  if (!c.isPet && !c.bubble) {
+    const needPairs = [
+      ['hunger', n.hunger ?? 80, '🥐'],
+      ['energy', n.energy ?? 80, '🛏️'],
+      ['hygiene', n.hygiene ?? 80, '🛁'],
+      ['fun', n.fun ?? 80, '🎈'],
+    ];
+    needPairs.sort((a, b) => a[1] - b[1]);
+    if (needPairs[0][1] < 36) {
+      const bobY = -114 + Math.sin(nowSec * 3.5 + (c.animPhase || 0)) * 3;
+      ctx.fillStyle = 'rgba(255, 250, 240, 0.92)'; ctx.strokeStyle = '#e88b5a'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(0, bobY, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.font = '13px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(needPairs[0][2], 0, bobY + 1);
     }
   }
 
@@ -4601,23 +4679,32 @@ function drawBathWaterPlumbing(ctx, x, y, level, plugged, tapOn, nowSec, hasSpri
     ctx.beginPath(); ctx.ellipse(x + 4, y - 58, 44, 14, 0, 0, Math.PI * 2); ctx.fill();
   }
   if (level > 0.02) {
-    ctx.fillStyle = hasSprite ? 'rgba(130, 232, 248, 0.42)' : 'rgba(130, 232, 248, 0.85)';
+    ctx.fillStyle = hasSprite ? `rgba(116, 224, 246, ${0.38 + level * 0.28})` : 'rgba(130, 232, 248, 0.85)';
     ctx.beginPath(); ctx.ellipse(x + (hasSprite ? 4 : 0), wy, rx, ry, 0, 0, Math.PI * 2); ctx.fill();
-    if (level > 0.3 && !hasSprite) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-      for (let i = 0; i < 6; i++) {
+    if (level > 0.25) {
+      const bCount = Math.max(2, Math.round(level * 6));
+      ctx.fillStyle = `rgba(255, 255, 255, ${0.45 + level * 0.45})`;
+      for (let i = 0; i < bCount; i++) {
         ctx.beginPath();
-        ctx.arc(x - 36 + i * 14.5, wy - 2 + Math.sin(nowSec * 3.2 + i) * 2, 5.5 + level * 3.2, 0, Math.PI * 2);
+        ctx.arc(x - 32 + i * 13.5, wy - 2 + Math.sin(nowSec * 3.2 + i) * 2, 3.8 + level * 3.2, 0, Math.PI * 2);
         ctx.fill();
       }
     }
-    // Swirling drain vortex when plug is pulled out & water is draining!
+    // Bold rotating 3-arm white/aqua drain vortex spiral when plug is pulled out & water is draining!
     if (!plugged) {
-      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.2;
+      ctx.save();
+      ctx.translate(x + 20, wy);
+      ctx.fillStyle = 'rgba(28, 92, 128, 0.55)';
+      ctx.beginPath(); ctx.ellipse(0, 0, 5.5, 2.8, 0, 0, Math.PI * 2); ctx.fill();
       for (let s = 0; s < 3; s++) {
-        const a = nowSec * 10 + s * 2.1;
-        ctx.beginPath(); ctx.arc(x + 22, wy, 4 + s * 3.5, a, a + 1.5); ctx.stroke();
+        const a = nowSec * 11 + s * (Math.PI * 2 / 3);
+        ctx.strokeStyle = s === 0 ? '#ffffff' : 'rgba(198, 246, 255, 0.92)';
+        ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 6 + s * 4.5, 3 + s * 2, 0, a, a + 1.85);
+        ctx.stroke();
       }
+      ctx.restore();
     }
   } else if (hasSprite) {
     // Subtle empty tub floor tint when completely drained!

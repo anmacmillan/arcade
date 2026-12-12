@@ -95,8 +95,12 @@ html, body {
 .tl-dots { display: flex; gap: 4px; align-items: center; }
 .tl-dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
 .tl-sub { font-size: 11px; color: #7a5948; }
-@media (max-width: 1320px) {
-  .hud-top .pill { padding: 0 8px; font-size: 12px; height: 36px; gap: 4px; }
+.btn-sky { min-width: 82px; justify-content: center; }
+.btn-weather { min-width: 90px; justify-content: center; }
+.btn-will { min-width: 88px; justify-content: center; }
+@media (max-width: 1380px) {
+  .hud-top .pill { padding: 0 8px; font-size: 13px; height: 36px; gap: 4px; }
+  .hud-group { gap: 5px; }
 }
 
 .hud-group {

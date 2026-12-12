@@ -10,7 +10,7 @@ import {
   FLOOR_1_TOP, FLOOR_1_Y, FLOOR_0_TOP, FLOOR_0_Y, FLOOR_B_TOP, FLOOR_B_Y,
   VILLA_LEFT, VILLA_RIGHT, GARDEN_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   STATIONS as VILLA_STATIONS, ROOMS as VILLA_ROOMS
-} from './world.js?v=23';
+} from './world.js?v=24';
 
 export const VENUE_TYPES = [
   { id: 'villa',         name: 'Family Villa',      emoji: '🏡', defaultRoof: 'coral',    desc: 'Storybook Villa, Garden & Mokka Café' },
@@ -555,7 +555,7 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'flowers',   name: 'Churchyard Roses',emoji: '🌷', room: 'ch_yard',  floor: 0, x: 1790, y: FLOOR_0_Y, w: 118, h: 76,  capacity: 1, tappable: true, action: 'garden', verb: 'arranging fresh churchyard lilies & roses', effects: { fun: 22 }, duration: 5.5, stars: 4 },
       ],
       defaultProps: [
-        ['handBell', 1180, FLOOR_0_Y - 68, 0], ['candle', 1270, FLOOR_0_Y - 68, 0],
+        ['candle', 1270, FLOOR_0_Y - 68, 0],
         ['book', 320, FLOOR_0_Y - 68, 0], ['flower', 1420, FLOOR_0_Y - 12, 0],
         ['peaceDove', 780, FLOOR_1_Y - 134, 1],
       ],
@@ -1157,7 +1157,7 @@ const ROOM_CURIOSITY_POOLS = {
   trianon:            ['scissors', 'handFan', 'poodleToy', 'roseBloom', 'macaron', 'crown', 'musicBox', 'perfume', 'handMirror', 'teacup', 'cupcake', 'jewelBox', 'butterfly'],
   palace:             ['whoopeeCushion', 'corgiPlush', 'trumpet', 'waxSeal', 'jewelBox', 'crown', 'teacup', 'cupcake', 'musicBox', 'chessSet', 'handFan', 'roseBloom', 'newspaper'],
   botanique:          ['scissors', 'wateringCan', 'shears', 'butterfly', 'seedPacket', 'gardenGnome', 'honeyBee', 'magnifier', 'roseBloom', 'apple', 'waffle', 'teacup', 'flower'],
-  church:             ['handBell', 'peaceDove', 'candle', 'flower', 'musicBox', 'book', 'teacup', 'cupcake', 'jamJar', 'scroll', 'trumpet', 'roseBloom'],
+  church:             ['peaceDove', 'candle', 'flower', 'musicBox', 'book', 'scroll', 'trumpet', 'roseBloom'],
   panopticon:         ['whoopeeCushion', 'marmalade', 'digSpoon', 'whistle', 'escapeMap', 'goldKey', 'toast', 'dice', 'newspaper', 'chessSet', 'teacup', 'magnifier', 'alarmClock'],
   dracula:            ['potion', 'elixir', 'wand', 'broomstick', 'garlic', 'batToy', 'book', 'crystalGem', 'spider', 'bone', 'mushroom', 'candle', 'lantern'],
   attic:              ['wand', 'broomstick', 'garlic', 'batToy', 'book', 'spider', 'crystalGem', 'lantern', 'candle', 'snowGlobe', 'owl', 'potion', 'mushroom'],
@@ -1189,7 +1189,7 @@ function getRoomCuriosityPool(venueId, room) {
   if (room.building === 'outdoor') {
     if (venueId === 'skichalet') return ['sled', 'skiGoggles', 'snowball', 'cowbell', 'camera', 'balloonToy', 'confettiPop', 'sunglasses', 'snowGlobe', 'duck'];
     if (venueId === 'lighthouse') return ROOM_CURIOSITY_POOLS.lh_sea;
-    if (venueId === 'church') return ['flower', 'roseBloom', 'peaceDove', 'wateringCan', 'candle', 'handBell', 'gardenGnome', 'book'];
+    if (venueId === 'church') return ['flower', 'roseBloom', 'peaceDove', 'wateringCan', 'candle', 'book'];
     if (venueId === 'park') return ROOM_CURIOSITY_POOLS.park;
     if (venueId === 'trinity') return ['duck', 'prism', 'owl', 'apple', 'butterfly', 'book', 'teacup', 'ball', 'camera', 'flower', 'ukulele', 'crown'];
     if (venueId === 'littleshop') return ROOM_CURIOSITY_POOLS.littleshop;
@@ -1198,8 +1198,8 @@ function getRoomCuriosityPool(venueId, room) {
   // Room-specific overrides so EVERY room's starting objects truly belong to that room!
   if (room.id === 'lh_bunk') return ['alarmClock', 'pillow', 'slippers', 'diary', 'book', 'lantern', 'compass', 'snowGlobe', 'teacup', 'camera'];
   if (room.id === 'lh_gal') return ['kettle', 'teacup', 'croissant', 'cheeseWheel', 'jamJar', 'mixingBowl', 'eggTimer', 'pepperMill', 'apple', 'pretzel'];
-  if (room.id === 'ch_choir') return ['handBell', 'musicBox', 'book', 'scroll', 'candle', 'peaceDove', 'trumpet', 'flower', 'teacup', 'crown'];
-  if (room.id === 'ch_nave') return ['candle', 'handBell', 'book', 'flower', 'roseBloom', 'peaceDove', 'scroll', 'musicBox', 'trumpet', 'crown'];
+  if (room.id === 'ch_choir') return ['musicBox', 'book', 'scroll', 'candle', 'peaceDove', 'trumpet', 'flower', 'crown'];
+  if (room.id === 'ch_nave') return ['candle', 'book', 'flower', 'roseBloom', 'peaceDove', 'scroll', 'musicBox', 'trumpet'];
   return ROOM_CURIOSITY_POOLS[key]
     || ROOM_CURIOSITY_POOLS[venueId]
     || ROOM_CURIOSITY_POOLS.living;
@@ -1224,9 +1224,11 @@ export function buildEnrichedPropsForVenue(venueType, baseProps) {
     const span = Math.max(44, (room.x2 - room.x1) - padX * 2);
     const isInterior = room.building !== 'outdoor' && room.wall;
     const isSkiOutdoor = room.id === 'sk_slope';
+    if (isSkiOutdoor) continue; // Keep the painted St. Anton Alpine Ski Piste completely free of stray floating floor props!
     const isSeaOutdoor = room.id === 'lh_sea_l' || room.id === 'lh_jetty';
-    // Keep outdoor ski slope & lighthouse shoreline crisp (3 items right on the piste/dock — NO sea litter!)
-    const targetNeeded = (isSkiOutdoor || isSeaOutdoor) ? Math.min(3, needed) : Math.min(7, needed);
+    const isChurchOutdoor = venue.id === 'church' && room.building === 'outdoor';
+    // Keep lighthouse shoreline & serene churchyard crisp (max 3 curated items — NO litter!)
+    const targetNeeded = (isSeaOutdoor || isChurchOutdoor) ? Math.min(3, needed) : Math.min(7, needed);
     const tierOffsets = isInterior
       ? [-186, -134, -68, -14, -186, -134, -68, -28, -134, -68]
       : [-10, -28, -18, -42, -12, -32, -20, -38, -14, -26];

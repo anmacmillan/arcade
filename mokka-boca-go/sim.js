@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=23';
-import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=23';
-import { sound } from './audio.js?v=23';
+} from './world.js?v=24';
+import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=24';
+import { sound } from './audio.js?v=24';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -129,10 +129,10 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
 
   const chars = [
     makeCharacter({
-      id: 'mokka', name: 'Mokka', trait: 'foodie', floor: 0, x: 1520, pitch: 1.08,
+      id: 'mokka', name: 'Mokka', trait: 'foodie', floor: 0, x: venueType === 'skichalet' ? 420 : 1520, pitch: 1.08,
       skin: '#e5ab80', hairColor: '#3b2720', hairStyle: 'pigtails',
-      outfitStyle: venueType === 'hospital' ? 'doctor' : (venueType === 'school' ? 'school' : 'dress'),
-      outfitColor: '#ff7eb6', hat: venueType === 'hospital' ? 'nurse' : 'bow', eyewear: 'none',
+      outfitStyle: venueType === 'hospital' ? 'doctor' : (venueType === 'school' ? 'school' : (venueType === 'skichalet' ? 'hoodie' : 'dress')),
+      outfitColor: '#ff7eb6', hat: venueType === 'hospital' ? 'nurse' : (venueType === 'skichalet' ? 'beanie' : 'bow'), eyewear: 'none',
     }),
     makeCharacter({
       id: 'pippa', name: 'Pippa', trait: 'creative', floor: 1, x: 745, pitch: 1.22,
@@ -151,9 +151,9 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
       outfitStyle: 'stripes', outfitColor: '#7ce2c3', hat: 'headphones', eyewear: 'none',
     }),
     makeCharacter({
-      id: 'sunny', name: 'Sunny', trait: 'social', floor: 0, x: 1715, pitch: 1.02,
+      id: 'sunny', name: 'Sunny', trait: 'social', floor: 0, x: venueType === 'skichalet' ? 1280 : 1715, pitch: 1.02,
       skin: '#965c3a', hairColor: '#3b2720', hairStyle: 'waves',
-      outfitStyle: 'jumper', outfitColor: '#ff9a76', hat: 'crown', eyewear: 'hearts',
+      outfitStyle: 'jumper', outfitColor: '#ff9a76', hat: venueType === 'skichalet' ? 'beanie' : 'crown', eyewear: 'hearts',
     }),
     makePet({ id: 'mochi', species: (venueType === 'haunted' || venueType === 'dracula') ? 'ghost' : 'cat', floor: 0, x: 1010 }),
   ];
@@ -539,14 +539,16 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
     const seenPerVenueKind = new Map();
     const cleanedSaved = [];
     const gothicBan = new Set(['ball', 'gamepad', 'skateboard']);
+    const churchBan = new Set(['ball', 'gamepad', 'skateboard', 'balloonToy', 'scissors', 'cupcake', 'croissant', 'jamJar', 'teacup', 'handBell']);
     for (const sp of snapshot.props) {
       const f = venueType === 'park' ? 0 : (sp.floor ?? 0);
       const cx = clampXForFloor(sp.x, f, null, layout);
       const cy = Math.min(getFloorY(f) + 6, sp.y);
       const rm = vCfg.rooms.find(r => r.floor === f && cx >= r.x1 && cx <= r.x2);
-      if (rm?.id === 'sk_slope' && !skiAllowed.has(sp.kind)) continue;
+      if (rm?.id === 'sk_slope') continue; // Never leave stray loose props floating on top of the St. Anton ski piste!
       if (rm?.id === 'terrace') continue;
       if ((venueType === 'haunted' || venueType === 'dracula') && gothicBan.has(sp.kind)) continue;
+      if (venueType === 'church' && churchBan.has(sp.kind)) continue;
       const rk = `${rm?.id || f}_${sp.kind}`;
       if ((seenPerRoomKind.get(rk) || 0) >= 1) continue; // Strict max 1 per kind per room!
       if ((seenPerVenueKind.get(sp.kind) || 0) >= 2) continue; // Strict max 2 per kind per venue!
@@ -566,6 +568,14 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
       else if (t[2] >= getFloorY(t[3]) - 54) p.depthY = t[2];
       return p;
     });
+  }
+  // On St. Anton Ski Chalet, keep idle cloud-loaded characters inside the warm chalet rooms rather than towering over the distant ski slope!
+  if (venueType === 'skichalet') {
+    for (const ch of base.characters) {
+      if (ch.floor === 0 && ch.x > 1490 && ch.targetStationId !== 'skiSlope') {
+        ch.x = 1260 + Math.round((ch.id.charCodeAt(0) % 5) * 32);
+      }
+    }
   }
   // If arriving during deep night (22:00..06:30), tuck ALL non-nocturnal human characters into beds/sofas/chairs!
   if (base.timeHours >= 22.0 || base.timeHours < 6.5) {
