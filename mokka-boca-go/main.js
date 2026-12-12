@@ -19,6 +19,7 @@ import {
 import {
   renderWorld, computeCameraTransform, screenToWorld, drawCharacterPortrait
 } from './renderer.js';
+import { loadRoomAssets } from './assets.js';
 import {
   slugifyWorld, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld, listCloudWorlds
@@ -983,6 +984,7 @@ function tick(now) {
 }
 
 // Boot!
+loadRoomAssets();
 buildCamRooms();
 renderToybox();
 renderDecorPanel();

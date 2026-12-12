@@ -830,6 +830,7 @@ button.pill:active, a.pill:active {
   left: 50%;
   bottom: max(12px, env(safe-area-inset-bottom));
   transform: translateX(-50%);
+  width: max-content;
   max-width: 96vw;
   display: flex;
   align-items: center;
