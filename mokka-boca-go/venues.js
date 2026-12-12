@@ -10,7 +10,7 @@ import {
   FLOOR_1_TOP, FLOOR_1_Y, FLOOR_0_TOP, FLOOR_0_Y, FLOOR_B_TOP, FLOOR_B_Y,
   VILLA_LEFT, VILLA_RIGHT, GARDEN_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   STATIONS as VILLA_STATIONS, ROOMS as VILLA_ROOMS
-} from './world.js?v=18';
+} from './world.js?v=19';
 
 export const VENUE_TYPES = [
   { id: 'villa',         name: 'Family Villa',      emoji: '🏡', defaultRoof: 'coral',    desc: 'Storybook Villa, Garden & Mokka Café' },
@@ -124,45 +124,43 @@ export function getVenueConfig(venueType = 'villa') {
   }
 
   if (venueType === 'lighthouse') {
-    // HISTORIC EDDYSTONE / BELL ROCK LIGHTHOUSE (Curved Masonry Tower, First-Order Brass Fresnel Lens & Sea Jetty!)
-    const LR = 1620;
+    // HISTORIC EDDYSTONE LIGHTHOUSE — TRUE TAPERED VERTICAL TOWER surrounded by rocky Atlantic sea on BOTH sides!
+    const TL = 640, TR = 1400; // Tapered circular tower footprint (narrower upstairs: 700..1340)
     return {
       id: 'lighthouse',
-      layout: 'loft',
-      loftRight: LR,
+      layout: 'tower',
+      loftRight: TR,
+      towerLeft: TL,
+      towerRight: TR,
       signText: '🗼  EDDYSTONE HISTORIC LIGHTHOUSE  ⚓',
       wingSign: '',
       rooms: [
-        { id: 'lh_lant',  name: 'Lantern Room',   building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#eef6fa', stripe: '#dcecf5', floorColor: '#cfa678', artStyle: 'lighthouse_lantern' },
-        { id: 'stairs1',  name: 'Spiral Stair',   building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f2efe8', stripe: '#e5dfd4', floorColor: '#c9a072' },
-        { id: 'lh_watch', name: 'Watchroom',      building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f4f0e8', stripe: '#e8e0d2', floorColor: '#d1a778', artStyle: 'lighthouse' },
-        { id: 'lh_bunk',  name: "Keeper's Bunk",  building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f4f0e8', stripe: '#e8e0d2', floorColor: '#d1a778', artStyle: 'lighthouse' },
-        { id: 'lh_gal',   name: 'Keeper Galley',  building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#f2eee6', stripe: '#e6dfd2', floorColor: '#cfa374', artStyle: 'lighthouse' },
-        { id: 'lh_chart', name: 'Sea Chart Room', building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#f4f0e8', stripe: '#e8e0d2', floorColor: '#d1a778', artStyle: 'lighthouse' },
-        { id: 'lh_jetty', name: 'Rocky Sea Jetty',building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#56b4cc' },
+        { id: 'lh_sea_l', name: 'Atlantic Reef',  building: 'outdoor',floor: 0, x1: 60,   x2: TL,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#48a8c4' },
+        { id: 'lh_lant',  name: 'Lantern & Watch',building: 'villa',  floor: 1, x1: 700,  x2: 1030, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP,    wall: '#eef6fa', stripe: '#dcecf5', floorColor: '#cfa678', artStyle: 'lighthouse_lantern' },
+        { id: 'lh_bunk',  name: "Keeper's Bunk",  building: 'villa',  floor: 1, x1: 1030, x2: 1340, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP,    wall: '#f4f0e8', stripe: '#e8e0d2', floorColor: '#d1a778', artStyle: 'lighthouse' },
+        { id: 'lh_gal',   name: 'Tower Galley',   building: 'villa',  floor: 0, x1: TL,   x2: 1040, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#f2eee6', stripe: '#e6dfd2', floorColor: '#cfa374', artStyle: 'lighthouse' },
+        { id: 'lh_chart', name: 'Chart & Bunk',   building: 'villa',  floor: 0, x1: 1040, x2: TR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#f4f0e8', stripe: '#e8e0d2', floorColor: '#d1a778', artStyle: 'lighthouse' },
+        { id: 'lh_jetty', name: 'Supply Jetty',   building: 'outdoor',floor: 0, x1: TR,   x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#48a8c4' },
       ],
       stations: [
-        { id: 'fresnelLens', name: 'Fresnel Beacon', emoji: '🗼', room: 'lh_lant',  floor: 1, x: 260,  y: FLOOR_1_Y, w: 128, h: 186, capacity: 1, tappable: true, action: 'explore', verb: 'winding the clockwork First-Order Fresnel Lens!', effects: { fun: 38, social: 14 }, duration: 6.5, stars: 7 },
-        { id: 'telescope',   name: 'Sea Spyglass',   emoji: '🔭', room: 'lh_lant',  floor: 1, x: 432,  y: FLOOR_1_Y, w: 84,  h: 126, capacity: 1, tappable: true, action: 'stargaze', verb: 'spotting tall ships & whales on the horizon', effects: { fun: 32 }, duration: 6, stars: 5 },
-        { id: 'chalkboard',  name: 'Ship Watch Log', emoji: '⚓', room: 'lh_watch', floor: 1, x: 760,  y: FLOOR_1_Y, w: 138, h: 134, capacity: 1, tappable: true, action: 'study', verb: 'recording tides & fog signals in the Watch Log', effects: { fun: 26 }, duration: 6, stars: 5 },
-        { id: 'radio',       name: 'Shipping Radio', emoji: '📻', room: 'lh_watch', floor: 1, x: 924,  y: FLOOR_1_Y, w: 72,  h: 96,  capacity: 2, tappable: true, stateKey: 'radioOn', action: 'music', verb: 'listening to the BBC Shipping Forecast!', effects: { fun: 28, energy: 10 }, duration: 6 },
-        { id: 'bookshelf',   name: 'Nautical Charts',emoji: '🗺️', room: 'lh_watch', floor: 1, x: 1056, y: FLOOR_1_Y, w: 78,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'studying historic Atlantic sea charts', effects: { fun: 24 }, duration: 6, stars: 4 },
-        { id: 'bed',         name: 'Curved Bunk',    emoji: '🛏️', room: 'lh_bunk',  floor: 1, x: 1266, y: FLOOR_1_Y, w: 158, h: 118, capacity: 1, action: 'sleep', verb: 'napping to the sound of ocean waves', effects: { energy: 36 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
-        { id: 'wardrobe',    name: 'Oilskin Locker', emoji: '🧥', room: 'lh_bunk',  floor: 1, x: 1492, y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on yellow sou’wester raincoats', effects: { fun: 22 }, duration: 5.5, stars: 3 },
-        // Downstairs Keeper's Galley + Maritime Study + Rocky Sea Jetty!
-        { id: 'fireplace',   name: 'Cast-Iron Stove',emoji: '🔥', room: 'lh_gal',   floor: 0, x: 174,  y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'warming up after a breezy night watch', effects: { energy: 26 }, duration: 6 },
-        { id: 'stove',       name: 'Galley Range',   emoji: '🍲', room: 'lh_gal',   floor: 0, x: 330,  y: FLOOR_0_Y, w: 100, h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'simmering warm coastal fish chowder & bread', effects: { hunger: 34, fun: 20 }, duration: 6, stars: 4 },
-        { id: 'microwave',   name: 'Galley Microwave',emoji:'♨️', room: 'lh_gal',   floor: 0, x: 446,  y: FLOOR_0_Y, w: 66,  h: 102, capacity: 0, tappable: true, stateKey: 'microwaveOpen' },
-        { id: 'table',       name: 'Galley Table',   emoji: '🫖', room: 'lh_gal',   floor: 0, x: 774,  y: FLOOR_0_Y, w: 126, h: 100, capacity: 2, action: 'eat', verb: 'sharing hot mugs of keeper’s tea & biscuits', effects: { hunger: 32, social: 20 }, duration: 6 },
-        { id: 'fridge',      name: 'Provisions Box', emoji: '🍎', room: 'lh_gal',   floor: 0, x: 1018, y: FLOOR_0_Y, w: 92,  h: 158, capacity: 1, tappable: true, stateKey: 'fridgeOpen', action: 'snack', verb: 'checking ship provisions & honey jars', effects: { hunger: 28 }, duration: 5 },
-        { id: 'sofa',        name: 'Porthole Settee',emoji: '🛋️', room: 'lh_chart', floor: 0, x: 1272, y: FLOOR_0_Y, w: 164, h: 108, capacity: 2, action: 'lounge', verb: 'watching dolphins through the brass porthole', effects: { energy: 20, social: 18 }, duration: 6.5, petFriendly: true },
-        { id: 'easel',       name: 'Seascape Easel', emoji: '🎨', room: 'lh_chart', floor: 0, x: 1492, y: FLOOR_0_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'painting stormy sea watercolours', effects: { fun: 30 }, duration: 6.5, stars: 5 },
-        { id: 'punt',        name: 'Harbour Skiff',  emoji: '⛵', room: 'lh_jetty', floor: 0, x: 1796, y: FLOOR_0_Y, w: 220, h: 126, capacity: 2, tappable: true, action: 'punt', verb: 'rowing the supply boat around the lighthouse rocks!', effects: { fun: 38, social: 18 }, duration: 7, petFriendly: true, seatOffset: { x: 0, y: -22 }, stars: 6 },
+        // Upstairs Tower: First-Order Brass Fresnel Beacon, Spyglass, Watch Log, Curved Keeper's Bunk
+        { id: 'fresnelLens', name: 'Fresnel Beacon', emoji: '🗼', room: 'lh_lant',  floor: 1, x: 786,  y: FLOOR_1_Y, w: 122, h: 186, capacity: 1, tappable: true, action: 'explore', verb: 'winding the clockwork First-Order Fresnel Lens!', effects: { fun: 38, social: 14 }, duration: 6.5, stars: 7 },
+        { id: 'telescope',   name: 'Sea Spyglass',   emoji: '🔭', room: 'lh_lant',  floor: 1, x: 920,  y: FLOOR_1_Y, w: 78,  h: 126, capacity: 1, tappable: true, action: 'stargaze', verb: 'spotting tall ships & whales on the horizon', effects: { fun: 32 }, duration: 6, stars: 5 },
+        { id: 'radio',       name: 'Shipping Radio', emoji: '📻', room: 'lh_lant',  floor: 1, x: 996,  y: FLOOR_1_Y, w: 66,  h: 96,  capacity: 1, tappable: true, stateKey: 'radioOn', action: 'music', verb: 'listening to the BBC Shipping Forecast!', effects: { fun: 28, energy: 10 }, duration: 6 },
+        { id: 'bed',         name: 'Curved Bunk',    emoji: '🛏️', room: 'lh_bunk',  floor: 1, x: 1138, y: FLOOR_1_Y, w: 148, h: 118, capacity: 1, action: 'sleep', verb: 'sleeping to the rhythm of ocean waves', effects: { energy: 40 }, duration: 8, petFriendly: true, seatOffset: { x: 0, y: -22 } },
+        { id: 'wardrobe',    name: 'Oilskin Locker', emoji: '🧥', room: 'lh_bunk',  floor: 1, x: 1280, y: FLOOR_1_Y, w: 78,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on yellow sou’wester raincoats', effects: { fun: 22 }, duration: 5.5, stars: 3 },
+        // Downstairs Tower: Stone Galley, Range, Provisions, Sea Chart Desk, Daybed, plus Outdoor Supply Skiff!
+        { id: 'stove',       name: 'Galley Range',   emoji: '🍲', room: 'lh_gal',   floor: 0, x: 736,  y: FLOOR_0_Y, w: 98,  h: 118, capacity: 1, tappable: true, action: 'cook', verb: 'simmering warm coastal fish chowder', effects: { hunger: 34, fun: 20 }, duration: 6, stars: 4 },
+        { id: 'table',       name: 'Galley Table',   emoji: '🫖', room: 'lh_gal',   floor: 0, x: 874,  y: FLOOR_0_Y, w: 120, h: 100, capacity: 2, action: 'eat', verb: 'sharing hot mugs of keeper’s tea & biscuits', effects: { hunger: 32, social: 20 }, duration: 6 },
+        { id: 'fridge',      name: 'Provisions Box', emoji: '🍎', room: 'lh_gal',   floor: 0, x: 986,  y: FLOOR_0_Y, w: 86,  h: 158, capacity: 1, tappable: true, stateKey: 'fridgeOpen', action: 'snack', verb: 'checking ship provisions & honey jars', effects: { hunger: 28 }, duration: 5 },
+        { id: 'chalkboard',  name: 'Ship Watch Log', emoji: '⚓', room: 'lh_chart', floor: 0, x: 1126, y: FLOOR_0_Y, w: 128, h: 134, capacity: 1, tappable: true, action: 'study', verb: 'recording tides & fog signals in the Watch Log', effects: { fun: 26 }, duration: 6, stars: 5 },
+        { id: 'sofa',        name: 'Porthole Settee',emoji: '🛋️', room: 'lh_chart', floor: 0, x: 1296, y: FLOOR_0_Y, w: 154, h: 108, capacity: 2, action: 'lounge', verb: 'watching dolphins through the brass porthole', effects: { energy: 24, social: 18 }, duration: 6.5, petFriendly: true },
+        { id: 'punt',        name: 'Harbour Skiff',  emoji: '⛵', room: 'lh_jetty', floor: 0, x: 1650, y: FLOOR_0_Y, w: 220, h: 126, capacity: 2, tappable: true, action: 'punt', verb: 'rowing the supply boat around the lighthouse reef!', effects: { fun: 38, social: 18 }, duration: 7, petFriendly: true, seatOffset: { x: 0, y: -22 }, stars: 6 },
       ],
       defaultProps: [
-        ['latte', 762, FLOOR_0_Y - 52, 0], ['croissant', 804, FLOOR_0_Y - 52, 0],
-        ['book', 1056, FLOOR_1_Y - 96, 1], ['camera', 432, FLOOR_1_Y - 12, 1],
-        ['duck', 1790, FLOOR_0_Y - 12, 0], ['lantern', 260, FLOOR_1_Y - 12, 1],
+        ['kettle', 736, FLOOR_0_Y - 68, 0], ['teacup', 862, FLOOR_0_Y - 68, 0], ['croissant', 896, FLOOR_0_Y - 68, 0],
+        ['compass', 920, FLOOR_1_Y - 68, 1], ['lantern', 786, FLOOR_1_Y - 134, 1], ['alarmClock', 1200, FLOOR_1_Y - 68, 1],
+        ['crab', 1520, FLOOR_0_Y - 12, 0], ['lifebuoy', 440, FLOOR_0_Y - 12, 0], ['conch', 320, FLOOR_0_Y - 12, 0],
       ],
     };
   }
@@ -232,8 +230,10 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'wardrobe',       name: 'Ski Gear Closet',emoji: '🧣', room: 'sk_bed',   floor: 1, x: 424,  y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'putting on cosy ski beanies & goggles!', effects: { fun: 24 }, duration: 5.5, stars: 4 },
         { id: 'sofa',           name: 'Alpine Sofa',    emoji: '🛋️', room: 'sk_view',  floor: 1, x: 786,  y: FLOOR_1_Y, w: 164, h: 108, capacity: 2, action: 'lounge', verb: 'watching snowfall over the Tyrolean peaks', effects: { energy: 22, social: 16 }, duration: 6.5, petFriendly: true },
         { id: 'tv',             name: 'Chalet TV',      emoji: '📺', room: 'sk_view',  floor: 1, x: 1018, y: FLOOR_1_Y, w: 108, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching alpine ski championships!', effects: { fun: 30 }, duration: 6 },
-        { id: 'sink',           name: 'Chalet Basin',   emoji: '🪥', room: 'sk_spa',   floor: 1, x: 1226, y: FLOOR_1_Y, w: 78,  h: 132, capacity: 1, tappable: true, action: 'wash', verb: 'warming chilly alpine cheeks', effects: { hygiene: 24 }, duration: 4.5 },
-        { id: 'bath',           name: 'Hot Pine Tub',   emoji: '🫧', room: 'sk_spa',   floor: 1, x: 1404, y: FLOOR_1_Y, w: 146, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in a steaming mountain spa tub!', effects: { hygiene: 42, energy: 20 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        { id: 'sink',           name: 'Chalet Basin',   emoji: '🪥', room: 'sk_spa',   floor: 1, x: 1196, y: FLOOR_1_Y, w: 74,  h: 132, capacity: 1, tappable: true, stateKey: 'sinkOn', action: 'wash', verb: 'warming chilly alpine cheeks', effects: { hygiene: 24 }, duration: 4.5 },
+        { id: 'toilet',         name: 'Alpine Loo',     emoji: '🚽', room: 'sk_spa',   floor: 1, x: 1272, y: FLOOR_1_Y, w: 56,  h: 84,  capacity: 1, tappable: true, action: 'loo', verb: 'using the warm chalet loo', effects: { hygiene: 12 }, duration: 3.5 },
+        { id: 'bath',           name: 'Hot Pine Tub',   emoji: '🫧', room: 'sk_spa',   floor: 1, x: 1384, y: FLOOR_1_Y, w: 144, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in a steaming mountain spa tub!', effects: { hygiene: 42, energy: 20 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        { id: 'shower',         name: 'Steam Shower',   emoji: '🚿', room: 'sk_spa',   floor: 1, x: 1510, y: FLOOR_1_Y, w: 76,  h: 162, capacity: 1, tappable: true, stateKey: 'showerOn', action: 'shower', verb: 'warming up in the alpine steam shower', effects: { hygiene: 44, energy: 16 }, duration: 6.0 },
         // Downstairs Fondue Stube + Après-Ski Hot Chocolate Bar + SNOWY SKI SLOPES & CHAIRLIFT!
         { id: 'fireplace',      name: 'Tyrolean Hearth',emoji: '🔥', room: 'sk_stube', floor: 0, x: 174,  y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'thawing ski boots by the crackling fire!', effects: { energy: 28, fun: 16 }, duration: 6, stars: 4 },
         { id: 'palladianTable', name: 'Fondue Table',   emoji: '🧀', room: 'sk_stube', floor: 0, x: 404,  y: FLOOR_0_Y, w: 164, h: 116, capacity: 2, action: 'eat', verb: 'dipping warm bread into alpine cheese fondue!', effects: { hunger: 38, social: 24 }, duration: 6.5, stars: 5 },
@@ -361,8 +361,10 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'wardrobe',       name: 'Pastel Gowns',    emoji: '👗', room: 'pt_bed',  floor: 1, x: 424,  y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on silk ribbons & garden hats', effects: { fun: 26 }, duration: 5.5, stars: 4 },
         { id: 'harpsichord',    name: 'Versailles Harp', emoji: '🎼', room: 'pt_mus',  floor: 1, x: 780,  y: FLOOR_1_Y, w: 128, h: 138, capacity: 1, tappable: true, action: 'music', verb: 'playing Mozart minuets in the salon', effects: { fun: 36, social: 16 }, duration: 6.5, stars: 6 },
         { id: 'easel',          name: 'Botanical Easel', emoji: '🎨', room: 'pt_mus',  floor: 1, x: 1016, y: FLOOR_1_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'painting Versailles garden roses', effects: { fun: 28 }, duration: 6.5, stars: 5 },
-        { id: 'sink',           name: 'Perfume Vanity',  emoji: '🪥', room: 'pt_bath', floor: 1, x: 1246, y: FLOOR_1_Y, w: 78,  h: 132, capacity: 1, tappable: true, action: 'wash', verb: 'dabbing orange-blossom water', effects: { hygiene: 24 }, duration: 4.5 },
-        { id: 'bath',           name: 'Rose Petal Tub',  emoji: '🫧', room: 'pt_bath', floor: 1, x: 1480, y: FLOOR_1_Y, w: 146, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in fragrant lavender bubbles', effects: { hygiene: 42, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        { id: 'sink',           name: 'Perfume Vanity',  emoji: '🪥', room: 'pt_bath', floor: 1, x: 1200, y: FLOOR_1_Y, w: 74,  h: 132, capacity: 1, tappable: true, stateKey: 'sinkOn', action: 'wash', verb: 'dabbing orange-blossom water', effects: { hygiene: 24 }, duration: 4.5 },
+        { id: 'toilet',         name: 'Trianon Loo',     emoji: '🚽', room: 'pt_bath', floor: 1, x: 1278, y: FLOOR_1_Y, w: 56,  h: 84,  capacity: 1, tappable: true, action: 'loo', verb: 'using the porcelain loo', effects: { hygiene: 12 }, duration: 3.5 },
+        { id: 'bath',           name: 'Rose Petal Tub',  emoji: '🫧', room: 'pt_bath', floor: 1, x: 1396, y: FLOOR_1_Y, w: 144, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in fragrant lavender bubbles', effects: { hygiene: 42, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        { id: 'shower',         name: 'Brass Shower',    emoji: '🚿', room: 'pt_bath', floor: 1, x: 1520, y: FLOOR_1_Y, w: 76,  h: 162, capacity: 1, tappable: true, stateKey: 'showerOn', action: 'shower', verb: 'refreshing under the rose-water shower', effects: { hygiene: 44, energy: 14 }, duration: 6.0 },
         // Downstairs Grand Salon + Brioche Tea + Versailles Hammock Garden!
         { id: 'fireplace',      name: 'Marble Hearth',   emoji: '🔥', room: 'pt_sal',  floor: 0, x: 174,  y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'warming by the gilded Trianon fireplace', effects: { energy: 22 }, duration: 6 },
         { id: 'palladianTable', name: 'Macaron Table',   emoji: '🧁', room: 'pt_sal',  floor: 0, x: 404,  y: FLOOR_0_Y, w: 164, h: 116, capacity: 2, action: 'eat', verb: 'sharing rose macarons & brioche!', effects: { hunger: 36, social: 24 }, duration: 6.5, stars: 5 },
@@ -456,9 +458,10 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'harpsichord',    name: 'Royal Spinet',   emoji: '🎼', room: 'rp_music',  floor: 1, x: 760,  y: FLOOR_1_Y, w: 128, h: 138, capacity: 1, tappable: true, action: 'music', verb: 'playing Handel for the palace ball', effects: { fun: 34, social: 16 }, duration: 6.5, stars: 6 },
         { id: 'bookshelf',      name: 'Royal Archives', emoji: '📚', room: 'rp_music',  floor: 1, x: 936,  y: FLOOR_1_Y, w: 80,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'reading royal decrees & fairy tales', effects: { fun: 22 }, duration: 6, stars: 4 },
         { id: 'easel',          name: 'Portrait Easel', emoji: '🎨', room: 'rp_music',  floor: 1, x: 1068, y: FLOOR_1_Y, w: 78,  h: 138, capacity: 1, tappable: true, action: 'paint', verb: 'painting a royal corgi portrait', effects: { fun: 28 }, duration: 6.5, stars: 5 },
-        { id: 'sink',           name: 'Gilded Basin',   emoji: '🪥', room: 'rp_bath',   floor: 1, x: 1236, y: FLOOR_1_Y, w: 78,  h: 132, capacity: 1, tappable: true, action: 'wash', verb: 'freshening up before the banquet', effects: { hygiene: 24 }, duration: 4.5 },
-        { id: 'toilet',         name: 'Royal Loo',      emoji: '🚽', room: 'rp_bath',   floor: 1, x: 1344, y: FLOOR_1_Y, w: 62,  h: 86,  capacity: 1, tappable: true, action: 'loo', verb: 'using the golden palace loo', effects: { hygiene: 12 }, duration: 3.5 },
-        { id: 'bath',           name: 'Palace Tub',     emoji: '🫧', room: 'rp_bath',   floor: 1, x: 1502, y: FLOOR_1_Y, w: 146, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in rose-petal bubbles', effects: { hygiene: 42, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        { id: 'sink',           name: 'Gilded Basin',   emoji: '🪥', room: 'rp_bath',   floor: 1, x: 1200, y: FLOOR_1_Y, w: 74,  h: 132, capacity: 1, tappable: true, stateKey: 'sinkOn', action: 'wash', verb: 'freshening up before the banquet', effects: { hygiene: 24 }, duration: 4.5 },
+        { id: 'toilet',         name: 'Royal Loo',      emoji: '🚽', room: 'rp_bath',   floor: 1, x: 1278, y: FLOOR_1_Y, w: 58,  h: 86,  capacity: 1, tappable: true, action: 'loo', verb: 'using the golden palace loo', effects: { hygiene: 12 }, duration: 3.5 },
+        { id: 'bath',           name: 'Palace Tub',     emoji: '🫧', room: 'rp_bath',   floor: 1, x: 1396, y: FLOOR_1_Y, w: 144, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in rose-petal bubbles', effects: { hygiene: 42, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        { id: 'shower',         name: 'Royal Shower',   emoji: '🚿', room: 'rp_bath',   floor: 1, x: 1522, y: FLOOR_1_Y, w: 76,  h: 162, capacity: 1, tappable: true, stateKey: 'showerOn', action: 'shower', verb: 'singing in the gilded rain shower', effects: { hygiene: 44, energy: 14 }, duration: 6.0 },
         // Downstairs Crimson-and-Gold Throne Room + State Kitchen + Palace Pool!
         { id: 'fireplace',      name: 'State Hearth',   emoji: '🔥', room: 'rp_throne', floor: 0, x: 174,  y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'warming by the palace marble hearth', effects: { energy: 22 }, duration: 6 },
         { id: 'throne',         name: 'Golden Throne',  emoji: '👑', room: 'rp_throne', floor: 0, x: 374,  y: FLOOR_0_Y, w: 120, h: 158, capacity: 1, tappable: true, action: 'lounge', verb: 'ruling Mokka Island from the Golden Throne!', effects: { fun: 38, social: 20 }, duration: 6.5, stars: 7, seatOffset: { x: 0, y: -18 } },
@@ -523,7 +526,7 @@ export function getVenueConfig(venueType = 'villa') {
   }
 
   if (venueType === 'church') {
-    // EUROPEAN VILLAGE PARISH CHURCH (Rose Stained-Glass Nave, Pipe Organ, Choir Altar, Bell Tower!)
+    // ST. MOKKA VILLAGE CHURCH — GRAND OPEN VAULTED NAVE, CHOIR LOFT BALCONY, PIPE ORGAN & PRIEST AT ALTAR (NOT little rooms!)
     const LR = 1620;
     return {
       id: 'church',
@@ -532,31 +535,28 @@ export function getVenueConfig(venueType = 'villa') {
       signText: '⛪  ST. MOKKA VILLAGE CHURCH  🔔',
       wingSign: '',
       rooms: [
-        { id: 'ch_choir', name: 'Choir Loft',     building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#faf4e8', stripe: '#f0e6d2', floorColor: '#d9c6a8', artStyle: 'church' },
-        { id: 'stairs1',  name: 'Belfry Steps',   building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f8f2e4', stripe: '#ece2ce', floorColor: '#d4c0a0' },
-        { id: 'ch_bell',  name: 'Organ Gallery',  building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#faf4e8', stripe: '#f0e6d2', floorColor: '#d9c6a8', artStyle: 'church' },
-        { id: 'ch_vest',  name: 'Vestry Study',   building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#f6efe2', stripe: '#eae0cd', floorColor: '#d6a97c', artStyle: 'library' },
-        { id: 'ch_nave',  name: 'Sunlit Nave',    building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#faf4e8', stripe: '#efe4cf', floorColor: '#d8c5a8', artStyle: 'church' },
-        { id: 'ch_hall',  name: 'Parish Tea Hall',building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff3e2', stripe: '#ffe5c4', floorColor: '#d4a375', artStyle: 'cafe' },
-        { id: 'ch_yard',  name: 'Flower Yard',    building: 'outdoor',floor: 0, x1: LR,        x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
+        { id: 'ch_choir', name: 'Choir & Organ Loft', building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 960,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP,    wall: '#faf4e8', stripe: '#f0e6d2', floorColor: '#d9c6a8', artStyle: 'church' },
+        { id: 'ch_vault', name: 'Cathedral Rose Vault',building:'villa', floor: 1, x1: 960,        x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP,    wall: '#faf4e8', stripe: '#f0e6d2', floorColor: '#d9c6a8', artStyle: 'church' },
+        { id: 'ch_nave',  name: 'Grand Nave & Altar',  building:'villa', floor: 0, x1: VILLA_LEFT, x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#faf4e8', stripe: '#efe4cf', floorColor: '#d8c5a8', artStyle: 'church' },
+        { id: 'ch_yard',  name: 'Churchyard Garden',   building:'outdoor',floor:0, x1: LR,         x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#86d27a' },
       ],
       stations: [
-        { id: 'stageMic',  name: 'Choir Stand',    emoji: '🎵', room: 'ch_choir', floor: 1, x: 250,  y: FLOOR_1_Y, w: 120, h: 118, capacity: 2, tappable: true, action: 'dance', verb: 'singing joyful choir harmonies', effects: { fun: 30, social: 20 }, duration: 6.5, stars: 5 },
-        { id: 'bookshelf', name: 'Hymn Library',   emoji: '📚', room: 'ch_choir', floor: 1, x: 432,  y: FLOOR_1_Y, w: 78,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'reading illuminated manuscripts', effects: { fun: 20, energy: 8 }, duration: 6, stars: 3 },
-        { id: 'organ',     name: 'Cathedral Organ',emoji: '🎹', room: 'ch_bell',  floor: 1, x: 804,  y: FLOOR_1_Y, w: 124, h: 158, capacity: 1, tappable: true, action: 'music', verb: 'playing soaring Bach organ fugues', effects: { fun: 36, social: 14 }, duration: 6.5, stars: 6 },
-        { id: 'schoolBell',name: 'Steeple Bell',   emoji: '🔔', room: 'ch_bell',  floor: 1, x: 1020, y: FLOOR_1_Y, w: 72,  h: 112, capacity: 0, tappable: true },
-        { id: 'wardrobe',  name: 'Choir Robes',    emoji: '👗', room: 'ch_vest',  floor: 1, x: 1256, y: FLOOR_1_Y, w: 80,  h: 146, capacity: 1, tappable: true, action: 'dressup', verb: 'trying on ceremonial flower crowns', effects: { fun: 20 }, duration: 5.5, stars: 3 },
-        { id: 'easel',     name: 'Glass Sketch',   emoji: '🎨', room: 'ch_vest',  floor: 1, x: 1480, y: FLOOR_1_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'designing rainbow stained-glass patterns', effects: { fun: 28 }, duration: 6.5, stars: 5 },
-        // Downstairs Sunlit Stained-Glass Nave + Parish Tea Hall!
-        { id: 'altarPews', name: 'Altar & Pews',   emoji: '⛪', room: 'ch_nave',  floor: 0, x: 300,  y: FLOOR_0_Y, w: 186, h: 134, capacity: 2, tappable: true, action: 'lounge', verb: 'listening to peaceful music under the rose window', effects: { energy: 26, social: 18, fun: 16 }, duration: 7, stars: 5 },
-        { id: 'harpsichord',name:'Choir Clavier',  emoji: '🎼', room: 'ch_nave',  floor: 0, x: 820,  y: FLOOR_0_Y, w: 128, h: 138, capacity: 1, tappable: true, action: 'music', verb: 'playing gentle sunlit melodies', effects: { fun: 32, social: 14 }, duration: 6.5, stars: 5 },
-        { id: 'bakery',    name: 'Bake Sale',      emoji: '🧁', room: 'ch_hall',  floor: 0, x: 1296, y: FLOOR_0_Y, w: 114, h: 118, capacity: 1, tappable: true, action: 'pastry', verb: 'picking village bake-sale scones & cakes', effects: { hunger: 32, fun: 18 }, duration: 5.5, stars: 4 },
-        { id: 'table',     name: 'Parish Tea',     emoji: '🫖', room: 'ch_hall',  floor: 0, x: 1502, y: FLOOR_0_Y, w: 124, h: 100, capacity: 2, action: 'eat', verb: 'sharing village tea & homemade jam', effects: { hunger: 30, social: 22 }, duration: 6 },
-        { id: 'flowers',   name: 'Rose Garden',    emoji: '🌷', room: 'ch_yard',  floor: 0, x: 1790, y: FLOOR_0_Y, w: 118, h: 76,  capacity: 1, tappable: true, action: 'garden', verb: 'arranging fresh churchyard flowers', effects: { fun: 22 }, duration: 5.5, stars: 4 },
+        // Choir Loft & Organ Balcony (Upstairs)
+        { id: 'stageMic',  name: 'Choir Stalls',    emoji: '🎵', room: 'ch_choir', floor: 1, x: 256,  y: FLOOR_1_Y, w: 150, h: 120, capacity: 3, tappable: true, action: 'choir', verb: 'singing joyful church choir harmonies ♪♫', effects: { fun: 32, social: 24 }, duration: 7.5, stars: 5 },
+        { id: 'organ',     name: 'Cathedral Organ', emoji: '🎹', room: 'ch_choir', floor: 1, x: 750,  y: FLOOR_1_Y, w: 128, h: 162, capacity: 1, tappable: true, action: 'music', verb: 'playing soaring Bach cathedral organ music', effects: { fun: 36, social: 14 }, duration: 7.5, stars: 6 },
+        { id: 'schoolBell',name: 'Steeple Bell',    emoji: '🔔', room: 'ch_vault', floor: 1, x: 1120, y: FLOOR_1_Y, w: 72,  h: 112, capacity: 0, tappable: true },
+        { id: 'bookshelf', name: 'Hymnals & Choir', emoji: '📚', room: 'ch_vault', floor: 1, x: 1420, y: FLOOR_1_Y, w: 80,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'selecting Sunday choir hymn books', effects: { fun: 22, energy: 8 }, duration: 6, stars: 3 },
+        // Grand Open Nave: Congregation Pews + Chancel + Pulpit & High Altar!
+        { id: 'altarPews', name: 'Front Pews',      emoji: '⛪', room: 'ch_nave',  floor: 0, x: 320,  y: FLOOR_0_Y, w: 190, h: 134, capacity: 3, tappable: true, action: 'attend', verb: 'attending Sunday service in the oak pews', effects: { energy: 26, social: 22, fun: 18 }, duration: 8, stars: 5 },
+        { id: 'sofa',      name: 'Nave Pews',       emoji: '🪵', room: 'ch_nave',  floor: 0, x: 780,  y: FLOOR_0_Y, w: 180, h: 110, capacity: 3, action: 'attend', verb: 'listening peacefully to the choir & sermon', effects: { energy: 24, social: 20, fun: 18 }, duration: 8 },
+        { id: 'lectern',   name: 'Pulpit & Altar',  emoji: '🕯️', room: 'ch_nave',  floor: 0, x: 1240, y: FLOOR_0_Y, w: 160, h: 148, capacity: 1, tappable: true, action: 'preach', verb: 'delivering a warm joyful village sermon!', effects: { social: 28, fun: 24 }, duration: 8, stars: 6 },
+        { id: 'harpsichord',name:'Chancel Clavier', emoji: '🎼', room: 'ch_nave',  floor: 0, x: 1490, y: FLOOR_0_Y, w: 124, h: 136, capacity: 1, tappable: true, action: 'music', verb: 'accompanying the village choir', effects: { fun: 32, social: 14 }, duration: 6.5, stars: 5 },
+        { id: 'flowers',   name: 'Churchyard Roses',emoji: '🌷', room: 'ch_yard',  floor: 0, x: 1790, y: FLOOR_0_Y, w: 118, h: 76,  capacity: 1, tappable: true, action: 'garden', verb: 'arranging fresh churchyard lilies & roses', effects: { fun: 22 }, duration: 5.5, stars: 4 },
       ],
       defaultProps: [
-        ['flower', 260, FLOOR_0_Y - 12, 0], ['cupcake', 1490, FLOOR_0_Y - 52, 0],
-        ['latte', 1530, FLOOR_0_Y - 52, 0], ['book', 432, FLOOR_1_Y - 96, 1],
+        ['handBell', 1180, FLOOR_0_Y - 68, 0], ['candle', 1270, FLOOR_0_Y - 68, 0],
+        ['book', 320, FLOOR_0_Y - 68, 0], ['flower', 1420, FLOOR_0_Y - 12, 0],
+        ['peaceDove', 780, FLOOR_1_Y - 134, 1],
       ],
     };
   }
@@ -644,9 +644,10 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'harpsichord',    name: 'Harpsichord',      emoji: '🎼', room: 'p_lib',   floor: 1, x: 760,  y: FLOOR_1_Y, w: 128, h: 138, capacity: 1, tappable: true, action: 'music', verb: 'playing Vivaldi on the painted harpsichord', effects: { fun: 34, social: 14 }, duration: 6.5, stars: 6 },
         { id: 'bookshelf',      name: 'Palladio Library', emoji: '📚', room: 'p_lib',   floor: 1, x: 936,  y: FLOOR_1_Y, w: 80,  h: 138, capacity: 1, tappable: true, action: 'read', verb: 'sketching classical villa plans', effects: { fun: 22 }, duration: 6, stars: 4 },
         { id: 'easel',          name: 'Fresco Easel',     emoji: '🎨', room: 'p_lib',   floor: 1, x: 1068, y: FLOOR_1_Y, w: 78,  h: 138, capacity: 1, tappable: true, action: 'paint', verb: 'painting Italian landscape frescoes', effects: { fun: 28 }, duration: 6.5, stars: 5 },
-        { id: 'sink',           name: 'Marble Vanity',    emoji: '🪥', room: 'p_spa',   floor: 1, x: 1236, y: FLOOR_1_Y, w: 78,  h: 132, capacity: 1, tappable: true, action: 'wash', verb: 'freshening up at the marble basin', effects: { hygiene: 24 }, duration: 4.5 },
-        { id: 'toilet',         name: 'Villa Loo',        emoji: '🚽', room: 'p_spa',   floor: 1, x: 1344, y: FLOOR_1_Y, w: 62,  h: 86,  capacity: 1, tappable: true, action: 'loo', verb: 'using the villa restroom', effects: { hygiene: 12 }, duration: 3.5 },
-        { id: 'bath',           name: 'Roman Bath',       emoji: '🫧', room: 'p_spa',   floor: 1, x: 1502, y: FLOOR_1_Y, w: 146, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'relaxing in the warm marble bath', effects: { hygiene: 40, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        { id: 'sink',           name: 'Marble Vanity',    emoji: '🪥', room: 'p_spa',   floor: 1, x: 1200, y: FLOOR_1_Y, w: 74,  h: 132, capacity: 1, tappable: true, stateKey: 'sinkOn', action: 'wash', verb: 'freshening up at the marble basin', effects: { hygiene: 24 }, duration: 4.5 },
+        { id: 'toilet',         name: 'Villa Loo',        emoji: '🚽', room: 'p_spa',   floor: 1, x: 1278, y: FLOOR_1_Y, w: 58,  h: 86,  capacity: 1, tappable: true, action: 'loo', verb: 'using the villa restroom', effects: { hygiene: 12 }, duration: 3.5 },
+        { id: 'bath',           name: 'Roman Bath',       emoji: '🫧', room: 'p_spa',   floor: 1, x: 1396, y: FLOOR_1_Y, w: 144, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'relaxing in the warm marble bath', effects: { hygiene: 40, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        { id: 'shower',         name: 'Marble Shower',    emoji: '🚿', room: 'p_spa',   floor: 1, x: 1522, y: FLOOR_1_Y, w: 76,  h: 162, capacity: 1, tappable: true, stateKey: 'showerOn', action: 'shower', verb: 'singing in the Palladian rain shower', effects: { hygiene: 44, energy: 14 }, duration: 6.0 },
         // Downstairs Grand Salon + Tuscan Kitchen + Cypress Swimming Pool!
         { id: 'fireplace',      name: 'Villa Hearth',     emoji: '🔥', room: 'p_salon', floor: 0, x: 178,  y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'warming by the grand stone hearth', effects: { energy: 22, fun: 18 }, duration: 6.5, stars: 4 },
         { id: 'palladianTable', name: 'Marble Banquet',   emoji: '🍇', room: 'p_salon', floor: 0, x: 404,  y: FLOOR_0_Y, w: 164, h: 116, capacity: 2, action: 'eat', verb: 'feasting on Venetian grapes & gelato', effects: { hunger: 36, social: 22 }, duration: 6.5, stars: 4 },
@@ -692,8 +693,10 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'easel',      name: 'Spiral Canvas',   emoji: '🎨', room: 'hw_art',  floor: 1, x: 744,  y: FLOOR_1_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'painting joyful Hundertwasser spirals', effects: { fun: 34 }, duration: 6.5, stars: 6 },
         { id: 'computer',   name: 'Design Desk',     emoji: '🖥️', room: 'hw_art',  floor: 1, x: 924,  y: FLOOR_1_Y, w: 112, h: 118, capacity: 1, tappable: true, stateKey: 'pcOn', action: 'gaming', verb: 'designing crazy eco-towers on the PC', effects: { fun: 34 }, duration: 6.5, stars: 5 },
         { id: 'bookshelf',  name: 'Art Bookshelf',   emoji: '📚', room: 'hw_art',  floor: 1, x: 1074, y: FLOOR_1_Y, w: 76,  h: 136, capacity: 1, tappable: true, action: 'read', verb: 'flipping through architecture books', effects: { fun: 22 }, duration: 6, stars: 3 },
-        { id: 'sink',       name: 'Tiled Basin',     emoji: '🪥', room: 'hw_bath', floor: 1, x: 1236, y: FLOOR_1_Y, w: 78,  h: 132, capacity: 1, tappable: true, action: 'wash', verb: 'splashing at the mosaic basin', effects: { hygiene: 24 }, duration: 4.5 },
-        { id: 'mosaicTub',  name: 'Mosaic Swan Tub', emoji: '🫧', room: 'hw_bath', floor: 1, x: 1468, y: FLOOR_1_Y, w: 162, h: 134, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in the rainbow mosaic tub!', effects: { hygiene: 44, fun: 24 }, duration: 7.5, seatOffset: { x: 0, y: -18 }, stars: 5 },
+        { id: 'sink',       name: 'Tiled Basin',     emoji: '🪥', room: 'hw_bath', floor: 1, x: 1196, y: FLOOR_1_Y, w: 74,  h: 132, capacity: 1, tappable: true, stateKey: 'sinkOn', action: 'wash', verb: 'splashing at the mosaic basin', effects: { hygiene: 24 }, duration: 4.5 },
+        { id: 'toilet',     name: 'Mosaic Loo',      emoji: '🚽', room: 'hw_bath', floor: 1, x: 1272, y: FLOOR_1_Y, w: 56,  h: 86,  capacity: 1, tappable: true, action: 'loo', verb: 'using the colourful tiled loo', effects: { hygiene: 12 }, duration: 3.5 },
+        { id: 'mosaicTub',  name: 'Mosaic Swan Tub', emoji: '🫧', room: 'hw_bath', floor: 1, x: 1396, y: FLOOR_1_Y, w: 154, h: 134, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in the rainbow mosaic tub!', effects: { hygiene: 44, fun: 24 }, duration: 7.5, seatOffset: { x: 0, y: -18 }, stars: 5 },
+        { id: 'shower',     name: 'Mosaic Shower',   emoji: '🚿', room: 'hw_bath', floor: 1, x: 1524, y: FLOOR_1_Y, w: 76,  h: 162, capacity: 1, tappable: true, stateKey: 'showerOn', action: 'shower', verb: 'splashing in the rainbow mosaic shower', effects: { hygiene: 44, fun: 14 }, duration: 6.0 },
         // Downstairs Rainbow Salon + Vienna Café + Garden Pool!
         { id: 'piano',      name: 'Vienna Piano',    emoji: '🎹', room: 'hw_hall', floor: 0, x: 196,  y: FLOOR_0_Y, w: 128, h: 126, capacity: 1, tappable: true, action: 'music', verb: 'playing lively Mozart & Strauss tunes', effects: { fun: 34, social: 16 }, duration: 6.5, stars: 5 },
         { id: 'sofa',       name: 'Cosy Sofa',       emoji: '🛋️', room: 'hw_hall', floor: 0, x: 406,  y: FLOOR_0_Y, w: 166, h: 108, capacity: 2, action: 'lounge', verb: 'chilling among indoor forest plants', effects: { energy: 18, social: 18 }, duration: 7, petFriendly: true },
@@ -739,9 +742,10 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'computer',    name: 'Design PC',       emoji: '🖥️', room: 'bh_des',  floor: 1, x: 752,  y: FLOOR_1_Y, w: 112, h: 118, capacity: 1, tappable: true, stateKey: 'pcOn', action: 'gaming', verb: 'building geometric worlds on the PC', effects: { fun: 36 }, duration: 6.5, stars: 5 },
         { id: 'easel',       name: 'Mondrian Easel',  emoji: '🎨', room: 'bh_des',  floor: 1, x: 920,  y: FLOOR_1_Y, w: 80,  h: 140, capacity: 1, tappable: true, action: 'paint', verb: 'painting red, yellow & blue Bauhaus art', effects: { fun: 32 }, duration: 6.5, stars: 5 },
         { id: 'bookshelf',   name: 'Design Archive',  emoji: '📚', room: 'bh_des',  floor: 1, x: 1068, y: FLOOR_1_Y, w: 76,  h: 136, capacity: 1, tappable: true, action: 'read', verb: 'studying Le Corbusier blueprints', effects: { fun: 22 }, duration: 6, stars: 4 },
-        { id: 'sink',        name: 'Terrazzo Sink',   emoji: '🪥', room: 'bh_spa',  floor: 1, x: 1236, y: FLOOR_1_Y, w: 78,  h: 132, capacity: 1, tappable: true, action: 'wash', verb: 'freshening up at the clean sink', effects: { hygiene: 24 }, duration: 4.5 },
-        { id: 'toilet',      name: 'Studio Loo',      emoji: '🚽', room: 'bh_spa',  floor: 1, x: 1344, y: FLOOR_1_Y, w: 62,  h: 86,  capacity: 1, tappable: true, action: 'loo', verb: 'using the minimalist loo', effects: { hygiene: 12 }, duration: 3.5 },
-        { id: 'bath',        name: 'Sunlit Bath',     emoji: '🫧', room: 'bh_spa',  floor: 1, x: 1502, y: FLOOR_1_Y, w: 146, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking under the sky terrace', effects: { hygiene: 40, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        { id: 'sink',        name: 'Terrazzo Sink',   emoji: '🪥', room: 'bh_spa',  floor: 1, x: 1200, y: FLOOR_1_Y, w: 74,  h: 132, capacity: 1, tappable: true, stateKey: 'sinkOn', action: 'wash', verb: 'freshening up at the clean sink', effects: { hygiene: 24 }, duration: 4.5 },
+        { id: 'toilet',      name: 'Studio Loo',      emoji: '🚽', room: 'bh_spa',  floor: 1, x: 1278, y: FLOOR_1_Y, w: 58,  h: 86,  capacity: 1, tappable: true, action: 'loo', verb: 'using the minimalist loo', effects: { hygiene: 12 }, duration: 3.5 },
+        { id: 'bath',        name: 'Sunlit Bath',     emoji: '🫧', room: 'bh_spa',  floor: 1, x: 1396, y: FLOOR_1_Y, w: 144, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking under the sky terrace', effects: { hygiene: 40, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        { id: 'shower',      name: 'Glass Shower',    emoji: '🚿', room: 'bh_spa',  floor: 1, x: 1522, y: FLOOR_1_Y, w: 76,  h: 162, capacity: 1, tappable: true, stateKey: 'showerOn', action: 'shower', verb: 'refreshing in the glass walk-in shower', effects: { hygiene: 44, energy: 14 }, duration: 6.0 },
         // Downstairs Modernist Gallery + Clean Kitchen + Turquoise Pool Deck!
         { id: 'bauhausSofa', name: 'Bauhaus Lounge',  emoji: '🛋️', room: 'bh_gal',  floor: 0, x: 240,  y: FLOOR_0_Y, w: 174, h: 108, capacity: 2, action: 'lounge', verb: 'relaxing on the chrome Bauhaus sofa', effects: { energy: 22, social: 18 }, duration: 7, petFriendly: true },
         { id: 'tv',          name: 'Retro TV',        emoji: '📺', room: 'bh_gal',  floor: 0, x: 454,  y: FLOOR_0_Y, w: 108, h: 114, capacity: 2, tappable: true, stateKey: 'tvOn', action: 'watch', verb: 'watching cartoons in the gallery', effects: { fun: 28 }, duration: 6.5 },
@@ -790,9 +794,10 @@ export function getVenueConfig(venueType = 'villa') {
         { id: 'piano',     name: 'Upright Piano',  emoji: '🎹', room: 'l_studio', floor: 1, x: 938, y: FLOOR_1_Y, w: 126, h: 124, capacity: 1, tappable: true, action: 'music', verb: 'playing festive piano tunes', effects: { fun: 34, social: 14 }, duration: 6.5, stars: 5 },
         { id: 'easel',     name: 'Art Easel',      emoji: '🎨', room: 'l_studio', floor: 1, x: 1106, y: FLOOR_1_Y, w: 78, h: 138, capacity: 1, tappable: true, action: 'paint', verb: 'painting snowy landscapes', effects: { fun: 28 }, duration: 6.5, stars: 5 },
         // Upstairs Glass Spa
-        { id: 'sink',      name: 'Spa Vanity',     emoji: '🪥', room: 'l_spa', floor: 1, x: 1260, y: FLOOR_1_Y, w: 78, h: 132, capacity: 1, tappable: true, action: 'wash', verb: 'freshening up at the vanity', effects: { hygiene: 24 }, duration: 4.5 },
-        { id: 'toilet',    name: 'Mini Loo',       emoji: '🚽', room: 'l_spa', floor: 1, x: 1362, y: FLOOR_1_Y, w: 62, h: 86, capacity: 1, tappable: true, action: 'loo', verb: 'using the spa loo', effects: { hygiene: 12 }, duration: 3.5 },
-        { id: 'bath',      name: 'Clawfoot Tub',   emoji: '🫧', room: 'l_spa', floor: 1, x: 1546, y: FLOOR_1_Y, w: 146, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in warm spa bubbles', effects: { hygiene: 40, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        { id: 'sink',      name: 'Spa Vanity',     emoji: '🪥', room: 'l_spa', floor: 1, x: 1244, y: FLOOR_1_Y, w: 74, h: 132, capacity: 1, tappable: true, stateKey: 'sinkOn', action: 'wash', verb: 'freshening up at the vanity', effects: { hygiene: 24 }, duration: 4.5 },
+        { id: 'toilet',    name: 'Mini Loo',       emoji: '🚽', room: 'l_spa', floor: 1, x: 1328, y: FLOOR_1_Y, w: 58, h: 86, capacity: 1, tappable: true, action: 'loo', verb: 'using the spa loo', effects: { hygiene: 12 }, duration: 3.5 },
+        { id: 'bath',      name: 'Clawfoot Tub',   emoji: '🫧', room: 'l_spa', floor: 1, x: 1456, y: FLOOR_1_Y, w: 144, h: 112, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'soaking in warm spa bubbles', effects: { hygiene: 40, fun: 16 }, duration: 7, seatOffset: { x: 0, y: -14 } },
+        { id: 'shower',    name: 'Rain Shower',    emoji: '🚿', room: 'l_spa', floor: 1, x: 1584, y: FLOOR_1_Y, w: 76, h: 162, capacity: 1, tappable: true, stateKey: 'showerOn', action: 'shower', verb: 'singing in the warm rain shower', effects: { hygiene: 44, energy: 14 }, duration: 6.0 },
         // Downstairs HUGE Open-Plan Holiday Great Room!
         { id: 'fireplace', name: 'Cosy Fireplace', emoji: '🔥', room: 'l_great', floor: 0, x: 174, y: FLOOR_0_Y, w: 136, h: 152, capacity: 1, tappable: true, action: 'lounge', verb: 'warming toes by the roaring hearth', effects: { energy: 22, fun: 18 }, duration: 6.5, stars: 4 },
         { id: 'xmasTree',  name: 'Holiday Tree',   emoji: '🎄', room: 'l_great', floor: 0, x: 356, y: FLOOR_0_Y, w: 116, h: 168, capacity: 1, tappable: true, action: 'dance', verb: 'admiring the twinkling tree lights', effects: { fun: 32, social: 14 }, duration: 6, stars: 5 },
@@ -926,12 +931,12 @@ export function getVenueConfig(venueType = 'villa') {
 export function getVenueCameraViews(venueCfg) {
   const rooms = venueCfg.rooms;
   const byId = id => rooms.find(r => r.id === id);
-  const pick = (r, emoji) => ({
+  const pick = (r, emoji) => r ? ({
     id: r.id,
     label: r.name.split(' ')[0],
     emoji,
     rect: { x1: r.x1, x2: r.x2, y1: r.y1, y2: r.y2 },
-  });
+  }) : null;
 
   if (venueCfg.id === 'villa') {
     return [
@@ -948,12 +953,11 @@ export function getVenueCameraViews(venueCfg) {
     return [
       { id: 'town', label: 'Lighthouse', emoji: '🗼', fullWorld: true },
       pick(byId('lh_lant'),  '🗼'),
-      pick(byId('lh_watch'), '⚓'),
       pick(byId('lh_bunk'),  '🛏️'),
       pick(byId('lh_gal'),   '🔥'),
       pick(byId('lh_chart'), '🗺️'),
       pick(byId('lh_jetty'), '⛵'),
-    ];
+    ].filter(Boolean);
   }
   if (venueCfg.id === 'littleshop') {
     return [
@@ -1047,12 +1051,10 @@ export function getVenueCameraViews(venueCfg) {
     return [
       { id: 'town', label: 'Church', emoji: '⛪', fullWorld: true },
       pick(byId('ch_choir'), '🎵'),
-      pick(byId('ch_bell'),  '🔔'),
-      pick(byId('ch_vest'),  '🎨'),
+      pick(byId('ch_vault'), '🔔'),
       pick(byId('ch_nave'),  '⛪'),
-      pick(byId('ch_hall'),  '🧁'),
       pick(byId('ch_yard'),  '🌷'),
-    ];
+    ].filter(Boolean);
   }
   if (venueCfg.id === 'panopticon') {
     return [
@@ -1144,52 +1146,58 @@ export function getVenueCameraViews(venueCfg) {
 // Curated humorous, attractive, room-connected interactive curiosities so EVERY room
 // in EVERY building has AT LEAST 10 unique stations + tappable/draggable things to do!
 const ROOM_CURIOSITY_POOLS = {
-  bedroom:            ['alarmClock', 'snowGlobe', 'diary', 'plushOcto', 'musicBox', 'slippers', 'pillow', 'crown', 'teddy', 'book', 'camera', 'fairyJar'],
-  bath:               ['bathBomb', 'duck', 'hairdryer', 'perfume', 'sponge', 'toothbrush', 'handMirror', 'shampoo', 'candle', 'flower', 'potion', 'musicBox'],
+  bedroom:            ['scissors', 'alarmClock', 'snowGlobe', 'diary', 'plushOcto', 'musicBox', 'slippers', 'pillow', 'crown', 'teddy', 'book', 'camera', 'fairyJar'],
+  bath:               ['scissors', 'bathBomb', 'duck', 'hairdryer', 'perfume', 'sponge', 'toothbrush', 'handMirror', 'shampoo', 'candle', 'flower', 'potion', 'musicBox'],
   kitchen:            ['kettle', 'mixingBowl', 'pepperMill', 'eggTimer', 'jamJar', 'teacup', 'croissant', 'pancake', 'apple', 'strawberry', 'waffle', 'cheeseWheel'],
-  living:             ['chessSet', 'cuckooClock', 'dice', 'newspaper', 'vinylDisc', 'catnip', 'globeMini', 'ukulele', 'gamepad', 'yarn', 'lavaLamp', 'flower'],
+  living:             ['whoopeeCushion', 'chessSet', 'cuckooClock', 'dice', 'newspaper', 'vinylDisc', 'catnip', 'globeMini', 'ukulele', 'gamepad', 'yarn', 'lavaLamp', 'flower'],
   cafe:               ['kettle', 'waffle', 'croissant', 'cupcake', 'latte', 'boba', 'jamJar', 'teacup', 'macaron', 'pretzel', 'newspaper', 'eggTimer'],
   trinity:            ['prism', 'enigmaRotor', 'quill', 'mortarboard', 'scroll', 'abacus', 'owl', 'magnifier', 'apple', 'chessSet', 'globeMini', 'book'],
-  louvre:             ['beret', 'marbleBust', 'jewelBox', 'crown', 'handFan', 'camera', 'magnifier', 'musicBox', 'roseBloom', 'poodleToy', 'croissant', 'macaron'],
-  trianon:            ['handFan', 'poodleToy', 'roseBloom', 'macaron', 'crown', 'musicBox', 'perfume', 'handMirror', 'teacup', 'cupcake', 'jewelBox', 'butterfly'],
-  palace:             ['corgiPlush', 'trumpet', 'waxSeal', 'jewelBox', 'crown', 'teacup', 'cupcake', 'musicBox', 'chessSet', 'handFan', 'roseBloom', 'newspaper'],
-  botanique:          ['wateringCan', 'butterfly', 'seedPacket', 'gardenGnome', 'honeyBee', 'shears', 'magnifier', 'roseBloom', 'apple', 'waffle', 'teacup', 'flower'],
+  louvre:             ['camera', 'beret', 'marbleBust', 'jewelBox', 'crown', 'handFan', 'magnifier', 'musicBox', 'roseBloom', 'poodleToy', 'croissant', 'macaron'],
+  trianon:            ['scissors', 'handFan', 'poodleToy', 'roseBloom', 'macaron', 'crown', 'musicBox', 'perfume', 'handMirror', 'teacup', 'cupcake', 'jewelBox', 'butterfly'],
+  palace:             ['whoopeeCushion', 'corgiPlush', 'trumpet', 'waxSeal', 'jewelBox', 'crown', 'teacup', 'cupcake', 'musicBox', 'chessSet', 'handFan', 'roseBloom', 'newspaper'],
+  botanique:          ['scissors', 'wateringCan', 'shears', 'butterfly', 'seedPacket', 'gardenGnome', 'honeyBee', 'magnifier', 'roseBloom', 'apple', 'waffle', 'teacup', 'flower'],
   church:             ['handBell', 'peaceDove', 'candle', 'flower', 'musicBox', 'book', 'teacup', 'cupcake', 'jamJar', 'scroll', 'trumpet', 'roseBloom'],
-  panopticon:         ['marmalade', 'digSpoon', 'whistle', 'escapeMap', 'goldKey', 'toast', 'dice', 'newspaper', 'chessSet', 'teacup', 'magnifier', 'alarmClock'],
-  dracula:            ['garlic', 'batToy', 'broomstick', 'book', 'crystalGem', 'spider', 'bone', 'mushroom', 'potion', 'candle', 'lantern', 'goldKey'],
-  attic:              ['garlic', 'batToy', 'broomstick', 'book', 'spider', 'crystalGem', 'lantern', 'candle', 'snowGlobe', 'owl', 'potion', 'mushroom'],
-  potion:             ['potion', 'elixir', 'mushroom', 'garlic', 'batToy', 'crystalGem', 'spider', 'candle', 'magnifier', 'scroll', 'book', 'lantern'],
-  ballroom:           ['garlic', 'batToy', 'broomstick', 'crystalGem', 'musicBox', 'candle', 'crown', 'lantern', 'spider', 'book', 'elixir', 'dice'],
-  spookylib:          ['book', 'scroll', 'quill', 'owl', 'garlic', 'batToy', 'magnifier', 'candle', 'goldKey', 'crystalGem', 'spider', 'lantern'],
-  crystal:            ['crystalGem', 'snowGlobe', 'potion', 'elixir', 'candle', 'batToy', 'owl', 'book', 'goldKey', 'mushroom', 'wand', 'lantern'],
+  panopticon:         ['whoopeeCushion', 'marmalade', 'digSpoon', 'whistle', 'escapeMap', 'goldKey', 'toast', 'dice', 'newspaper', 'chessSet', 'teacup', 'magnifier', 'alarmClock'],
+  dracula:            ['potion', 'elixir', 'wand', 'broomstick', 'garlic', 'batToy', 'book', 'crystalGem', 'spider', 'bone', 'mushroom', 'candle', 'lantern'],
+  attic:              ['wand', 'broomstick', 'garlic', 'batToy', 'book', 'spider', 'crystalGem', 'lantern', 'candle', 'snowGlobe', 'owl', 'potion', 'mushroom'],
+  potion:             ['potion', 'elixir', 'wand', 'mushroom', 'garlic', 'batToy', 'crystalGem', 'spider', 'broomstick', 'scissors', 'candle', 'magnifier', 'scroll'],
+  ballroom:           ['whoopeeCushion', 'garlic', 'batToy', 'broomstick', 'crystalGem', 'musicBox', 'candle', 'crown', 'lantern', 'spider', 'book', 'elixir', 'dice'],
+  spookylib:          ['wand', 'book', 'scroll', 'quill', 'owl', 'garlic', 'batToy', 'magnifier', 'candle', 'goldKey', 'crystalGem', 'spider', 'lantern'],
+  crystal:            ['wand', 'crystalGem', 'snowGlobe', 'potion', 'elixir', 'candle', 'batToy', 'owl', 'book', 'goldKey', 'mushroom', 'lantern'],
   basement:           ['bone', 'goldKey', 'crystalGem', 'spider', 'mushroom', 'batToy', 'garlic', 'candle', 'lantern', 'digSpoon', 'escapeMap', 'broomstick'],
   sweetshop:          ['gummyBears', 'lollipop', 'bonbon', 'truffle', 'marshmallow', 'macaron', 'liquorice', 'sourWorms', 'cotton', 'icecream', 'teacup', 'apple'],
-  littleshop:         ['wateringCan', 'seedPacket', 'shears', 'microphone', 'sunglasses', 'pizza', 'cupcake', 'honeyBee', 'butterfly', 'gardenGnome', 'potion', 'mushroom'],
+  littleshop:         ['scissors', 'shears', 'wateringCan', 'seedPacket', 'microphone', 'sunglasses', 'pizza', 'cupcake', 'honeyBee', 'butterfly', 'gardenGnome', 'potion', 'mushroom'],
   skichalet:          ['cowbell', 'skiGoggles', 'snowball', 'sled', 'fonduePot', 'cheeseWheel', 'pretzel', 'cuckooClock', 'teacup', 'marshmallow', 'snowGlobe', 'latte'],
-  lighthouse:         ['foghorn', 'compass', 'lifebuoy', 'conch', 'crab', 'msgBottle', 'lantern', 'teacup', 'book', 'camera', 'magnifier', 'cuckooClock'],
-  lighthouse_lantern: ['foghorn', 'compass', 'magnifier', 'lantern', 'conch', 'msgBottle', 'owl', 'snowGlobe', 'camera', 'lifebuoy', 'crab', 'teacup'],
-  classroom:          ['backpack', 'ruler', 'abacus', 'globeMini', 'prism', 'magnifier', 'quill', 'owl', 'apple', 'bentoBox', 'book', 'trophy'],
-  science:            ['prism', 'magnifier', 'enigmaRotor', 'potion', 'thermometer', 'abacus', 'globeMini', 'scroll', 'owl', 'apple', 'camera', 'book'],
+  lighthouse:         ['compass', 'lantern', 'magnifier', 'kettle', 'teacup', 'book', 'scroll', 'alarmClock', 'diary', 'camera', 'cuckooClock', 'newspaper'],
+  lighthouse_lantern: ['foghorn', 'compass', 'magnifier', 'lantern', 'camera', 'book', 'scroll', 'owl', 'snowGlobe', 'alarmClock', 'teacup', 'cuckooClock'],
+  lh_sea:             ['crab', 'conch', 'lifebuoy', 'msgBottle', 'duck', 'foghorn', 'compass', 'lantern', 'camera', 'butterfly', 'flower', 'pretzel'],
+  classroom:          ['scissors', 'whoopeeCushion', 'backpack', 'ruler', 'abacus', 'globeMini', 'prism', 'magnifier', 'quill', 'owl', 'apple', 'bentoBox', 'book'],
+  science:            ['potion', 'prism', 'magnifier', 'enigmaRotor', 'thermometer', 'abacus', 'globeMini', 'scroll', 'owl', 'apple', 'camera', 'book'],
   cafeteria:          ['bentoBox', 'pizza', 'sushi', 'apple', 'strawberry', 'cupcake', 'boba', 'pretzel', 'waffle', 'latte', 'jamJar', 'teacup'],
   clinic:             ['medicine', 'bandage', 'thermometer', 'icePack', 'apple', 'teacup', 'teddy', 'flower', 'magnifier', 'alarmClock', 'diary', 'snowGlobe'],
   ward:               ['teddy', 'bandage', 'thermometer', 'icePack', 'plushOcto', 'musicBox', 'flower', 'apple', 'teacup', 'book', 'snowGlobe', 'pillow'],
   park:               ['ticket', 'popcorn', 'confettiPop', 'unicornPlush', 'balloonToy', 'cotton', 'icecream', 'sunglasses', 'camera', 'lollipop', 'pretzel', 'gummyBears'],
-  palladian:          ['marbleBust', 'handFan', 'roseBloom', 'musicBox', 'chessSet', 'crown', 'corgiPlush', 'waffle', 'latte', 'book', 'jewelBox', 'quill'],
-  hundertwasser:      ['prism', 'snowGlobe', 'butterfly', 'wateringCan', 'cuckooClock', 'ukulele', 'musicBox', 'flower', 'teacup', 'waffle', 'camera', 'vinylDisc'],
-  bauhaus:            ['chessSet', 'enigmaRotor', 'prism', 'globeMini', 'vinylDisc', 'camera', 'latte', 'sushi', 'teacup', 'sunglasses', 'dice', 'newspaper'],
-  outdoor:            ['butterfly', 'honeyBee', 'wateringCan', 'gardenGnome', 'flower', 'ball', 'skateboard', 'balloonToy', 'pretzel', 'duck', 'conch', 'crab'],
+  palladian:          ['scissors', 'marbleBust', 'handFan', 'roseBloom', 'musicBox', 'chessSet', 'crown', 'corgiPlush', 'waffle', 'latte', 'book', 'jewelBox', 'quill'],
+  hundertwasser:      ['scissors', 'wateringCan', 'prism', 'snowGlobe', 'butterfly', 'cuckooClock', 'ukulele', 'musicBox', 'flower', 'teacup', 'waffle', 'camera'],
+  bauhaus:            ['scissors', 'chessSet', 'enigmaRotor', 'prism', 'globeMini', 'vinylDisc', 'camera', 'latte', 'sushi', 'teacup', 'sunglasses', 'dice'],
+  outdoor:            ['scissors', 'wateringCan', 'butterfly', 'honeyBee', 'gardenGnome', 'flower', 'ball', 'skateboard', 'balloonToy', 'pretzel', 'duck', 'conch'],
 };
 
 function getRoomCuriosityPool(venueId, room) {
   const key = room.artStyle || room.id;
   if (room.building === 'outdoor') {
-    if (venueId === 'skichalet') return ROOM_CURIOSITY_POOLS.skichalet;
-    if (venueId === 'lighthouse') return ROOM_CURIOSITY_POOLS.lighthouse;
+    if (venueId === 'skichalet') return ['sled', 'skiGoggles', 'snowball', 'cowbell', 'camera', 'balloonToy', 'confettiPop', 'sunglasses', 'snowGlobe', 'duck'];
+    if (venueId === 'lighthouse') return ROOM_CURIOSITY_POOLS.lh_sea;
     if (venueId === 'park') return ROOM_CURIOSITY_POOLS.park;
     if (venueId === 'trinity') return ['duck', 'prism', 'owl', 'apple', 'butterfly', 'book', 'teacup', 'ball', 'camera', 'flower', 'ukulele', 'crown'];
     if (venueId === 'littleshop') return ROOM_CURIOSITY_POOLS.littleshop;
-    return ['butterfly', 'honeyBee', 'wateringCan', 'gardenGnome', 'flower', 'ball', 'skateboard', 'balloonToy', 'duck', 'confettiPop', 'sunglasses', 'camera'];
+    return ['scissors', 'wateringCan', 'butterfly', 'honeyBee', 'gardenGnome', 'flower', 'ball', 'skateboard', 'balloonToy', 'duck', 'confettiPop', 'camera'];
   }
+  // Room-specific overrides so EVERY room's starting objects truly belong to that room!
+  if (room.id === 'lh_bunk') return ['alarmClock', 'pillow', 'slippers', 'diary', 'book', 'lantern', 'compass', 'snowGlobe', 'teacup', 'camera'];
+  if (room.id === 'lh_gal') return ['kettle', 'teacup', 'croissant', 'cheeseWheel', 'jamJar', 'mixingBowl', 'eggTimer', 'pepperMill', 'apple', 'pretzel'];
+  if (room.id === 'ch_choir') return ['handBell', 'musicBox', 'book', 'scroll', 'candle', 'peaceDove', 'trumpet', 'flower', 'teacup', 'crown'];
+  if (room.id === 'ch_nave') return ['candle', 'handBell', 'book', 'flower', 'roseBloom', 'peaceDove', 'scroll', 'musicBox', 'trumpet', 'crown'];
   return ROOM_CURIOSITY_POOLS[key]
     || ROOM_CURIOSITY_POOLS[venueId]
     || ROOM_CURIOSITY_POOLS.living;
@@ -1210,15 +1218,19 @@ export function buildEnrichedPropsForVenue(venueType, baseProps) {
 
     const pool = getRoomCuriosityPool(venue.id, room).filter(k => !usedKinds.has(k));
     const floorY = room.floor === 1 ? FLOOR_1_Y : (room.floor === -1 ? FLOOR_B_Y : FLOOR_0_Y);
-    const padX = 34;
-    const span = Math.max(40, (room.x2 - room.x1) - padX * 2);
-    const depthOffsets = [-8, -36, -18, -46, -10, -32, -22, -48, -14, -40];
+    const padX = 36;
+    const span = Math.max(44, (room.x2 - room.x1) - padX * 2);
+    const isInterior = room.building !== 'outdoor' && room.wall;
+    // Place props naturally across UPPER WALL SHELVES, LOWER WALL SHELVES, TABLETOPS, and FLOOR — so every shelf & table holds real pickable objects!
+    const tierOffsets = isInterior
+      ? [-186, -134, -68, -14, -186, -134, -68, -28, -134, -68]
+      : [-10, -28, -18, -42, -12, -32, -20, -38, -14, -26];
 
     for (let i = 0; i < needed && i < pool.length; i++) {
       const kind = pool[i];
       const frac = (i + 0.5) / needed;
       const px = Math.round(room.x1 + padX + span * frac);
-      const py = floorY + depthOffsets[i % depthOffsets.length];
+      const py = floorY + tierOffsets[i % tierOffsets.length];
       result.push([kind, px, py, room.floor]);
       usedKinds.add(kind);
     }

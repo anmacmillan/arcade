@@ -3,7 +3,7 @@
 // chugging Island Steam Train circuit + breaching Whales, leaping Dolphins,
 // drifting Hot-Air Balloon + persistent user-placed Island Sandbox Decorations!
 
-import { getRoomImage, getSpriteImage } from './assets.js?v=18';
+import { getRoomImage, getSpriteImage } from './assets.js?v=19';
 
 const INK = '#6b4e42';
 
@@ -46,11 +46,18 @@ function sampleClosedLoop(pts, t) {
   return { x, y };
 }
 
-export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, currentWorldSlug, hoverSlotId = null, islandDecor = [], activeIslandId = 'town') {
+export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, currentWorldSlug, hoverSlotId = null, islandDecor = [], activeIslandId = 'town', weather = 'sunny') {
   ctx.clearRect(0, 0, w, h);
 
+  if (activeIslandId === 'overview') {
+    const zones = renderArchipelagoOverview(ctx, w, h, nowSec, plots, onlinePlayers, currentWorldSlug, hoverSlotId);
+    drawIslandWeather(ctx, w, h, nowSec, weather, 'overview');
+    return zones;
+  }
+
+  const isCustomSandbox = activeIslandId === 'manon' || activeIslandId === 'margot';
   const mapKey = activeIslandId === 'capitals' ? 'island_capitals_map' : (activeIslandId === 'alpine' ? 'island_alpine_map' : 'island_map');
-  const mapImg = getRoomImage(mapKey) || getRoomImage('island_map');
+  const mapImg = isCustomSandbox ? null : (getRoomImage(mapKey) || getRoomImage('island_map'));
 
   let mapX = 0, mapY = 0, mapW = w, mapH = h;
   if (mapImg) {
@@ -62,6 +69,8 @@ export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, current
       mapH = h; mapW = h * imgRatio; mapX = (w - mapW) * 0.5; mapY = 0;
     }
     ctx.drawImage(mapImg, mapX, mapY, mapW, mapH);
+  } else if (isCustomSandbox) {
+    drawCustomSisterIslandBackdrop(ctx, w, h, nowSec, activeIslandId);
   } else {
     const sky = ctx.createLinearGradient(0, 0, 0, h);
     sky.addColorStop(0, '#8ad5f8'); sky.addColorStop(1, '#9be08e');
@@ -178,8 +187,65 @@ export function renderIslandMap(ctx, w, h, nowSec, plots, onlinePlayers, current
     drawBuiltPlotLabels(ctx, px, py, scale, plot, isCurrent, isHover, visitors, nowSec);
   }
 
+  // 7. Live Archipelago Weather Pass across the entire island & sea!
+  drawIslandWeather(ctx, w, h, nowSec, weather, activeIslandId);
+
   hitZones.mapBounds = { mapX, mapY, mapW, mapH };
   return hitZones;
+}
+
+function drawIslandWeather(ctx, w, h, nowSec, weather = 'sunny', activeIslandId = 'town') {
+  const effWeather = weather || 'sunny';
+  if (effWeather === 'sunny' && activeIslandId !== 'alpine') return;
+  ctx.save();
+  if (effWeather === 'rainbow') {
+    const cols = ['rgba(255,107,107,0.36)', 'rgba(255,169,77,0.36)', 'rgba(255,224,102,0.36)', 'rgba(105,219,124,0.36)', 'rgba(77,171,247,0.36)', 'rgba(151,117,250,0.36)'];
+    const rBase = Math.min(w, h) * 0.62;
+    cols.forEach((col, i) => {
+      ctx.strokeStyle = col; ctx.lineWidth = Math.max(8, rBase * 0.025);
+      ctx.beginPath(); ctx.arc(w * 0.5, h * 0.72, rBase - i * Math.max(8, rBase * 0.025), Math.PI * 1.1, Math.PI * 1.9); ctx.stroke();
+    });
+  } else if (effWeather === 'rain' || effWeather === 'storm') {
+    ctx.fillStyle = effWeather === 'storm' ? 'rgba(24, 36, 68, 0.28)' : 'rgba(56, 86, 128, 0.14)';
+    ctx.fillRect(0, 0, w, h);
+    if (effWeather === 'storm') {
+      const fl = (nowSec * 0.31) % 1;
+      if (fl > 0.94 && fl < 0.97) {
+        ctx.fillStyle = 'rgba(255, 250, 210, 0.28)';
+        ctx.fillRect(0, 0, w, h);
+      }
+    }
+    const cnt = effWeather === 'storm' ? 140 : 90;
+    ctx.strokeStyle = effWeather === 'storm' ? 'rgba(198, 228, 255, 0.68)' : 'rgba(180, 224, 255, 0.56)';
+    ctx.lineWidth = effWeather === 'storm' ? 2.1 : 1.5;
+    ctx.beginPath();
+    for (let i = 0; i < cnt; i++) {
+      const rx = ((i * 173 + nowSec * (effWeather === 'storm' ? -220 : -95)) % (w + 160) + (w + 160)) % (w + 160) - 80;
+      const ry = ((i * 109 + nowSec * (effWeather === 'storm' ? 740 : 520)) % (h + 120)) - 60;
+      ctx.moveTo(rx, ry); ctx.lineTo(rx - (effWeather === 'storm' ? 9 : 4.5), ry + 18);
+    }
+    ctx.stroke();
+    // Ripples on the sea around the island
+    ctx.strokeStyle = 'rgba(216, 244, 255, 0.55)'; ctx.lineWidth = 1.3;
+    for (let i = 0; i < 10; i++) {
+      const p = ((nowSec * 1.2 + i * 0.31) % 1);
+      const sx = ((i * 211 + 70) % Math.max(100, w - 140)) + 70;
+      const sy = (i % 2 === 0 ? 0.16 : 0.86) * h + (i % 3) * 14;
+      ctx.globalAlpha = (1 - p) * 0.68;
+      ctx.beginPath(); ctx.ellipse(sx, sy, 5 + p * 16, 2 + p * 5, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  } else if (effWeather === 'snow' || activeIslandId === 'alpine') {
+    const cnt = effWeather === 'snow' ? 115 : 42;
+    ctx.fillStyle = effWeather === 'snow' ? 'rgba(255, 255, 255, 0.88)' : 'rgba(255, 255, 255, 0.52)';
+    for (let i = 0; i < cnt; i++) {
+      const spd = 42 + (i % 5) * 14;
+      const sx = ((i * 157 + Math.sin(nowSec * 1.2 + i) * 28 + nowSec * 18) % (w + 120) + (w + 120)) % (w + 120) - 60;
+      const sy = ((i * 89 + nowSec * spd) % (h + 80)) - 40;
+      ctx.beginPath(); ctx.arc(sx, sy, 2 + (i % 3) * 1.1, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  ctx.restore();
 }
 
 function getBuildingSpriteKey(b) {
@@ -570,6 +636,193 @@ function drawScenicIslandRailway(ctx, mapX, mapY, mapW, mapH, scale, nowSec) {
 
   ctx.restore();
   ctx.restore();
+}
+
+// =========================================================================
+// AERIAL 5-ISLAND ARCHIPELAGO WORLD OVERVIEW + MANON'S & MARGOT'S ISLANDS!
+// =========================================================================
+function drawCustomSisterIslandBackdrop(ctx, w, h, nowSec, islandId) {
+  const isManon = islandId === 'manon';
+  // Sparkling turquoise sea surround
+  const sea = ctx.createLinearGradient(0, 0, 0, h);
+  sea.addColorStop(0, isManon ? '#5ec6e8' : '#64d2e8');
+  sea.addColorStop(1, isManon ? '#3c9bc4' : '#40a8c8');
+  ctx.fillStyle = sea; ctx.fillRect(0, 0, w, h);
+  // Gentle ocean sparkles
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  for (let i = 0; i < 18; i++) {
+    const wx = ((i * 193 + nowSec * 14) % (w + 100)) - 50;
+    const wy = 40 + (i * 97) % (h - 80);
+    ctx.beginPath(); ctx.moveTo(wx - 16, wy); ctx.quadraticCurveTo(wx, wy - 5, wx + 16, wy); ctx.stroke();
+  }
+  // Golden sandy beach ring + lush pastel meadow island!
+  const cx = w * 0.5, cy = h * 0.52, rx = w * 0.43, ry = h * 0.39;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.48)';
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx + 14 + Math.sin(nowSec * 2) * 3, ry + 12 + Math.sin(nowSec * 2) * 2.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fae5b4'; ctx.strokeStyle = '#d4b47c'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  const meadow = ctx.createRadialGradient(cx, cy - ry * 0.2, 40, cx, cy, rx);
+  meadow.addColorStop(0, isManon ? '#b9eb9e' : '#c0f0a4');
+  meadow.addColorStop(1, isManon ? '#84cf78' : '#8ed67c');
+  ctx.fillStyle = meadow;
+  ctx.beginPath(); ctx.ellipse(cx, cy, rx * 0.92, ry * 0.9, 0, 0, Math.PI * 2); ctx.fill();
+  // Winding cobblestone country lanes connecting all 6 empty build plots!
+  ctx.strokeStyle = '#f2e6cf'; ctx.lineWidth = Math.max(16, w * 0.018); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(w * 0.25, h * 0.34); ctx.quadraticCurveTo(w * 0.5, h * 0.25, w * 0.75, h * 0.34);
+  ctx.quadraticCurveTo(w * 0.80, h * 0.52, w * 0.75, h * 0.67);
+  ctx.quadraticCurveTo(w * 0.50, h * 0.70, w * 0.25, h * 0.65);
+  ctx.closePath(); ctx.stroke();
+  // Wildflower clusters (lavender & butterflies for Manon, cherry blossoms & daisies for Margot!)
+  const fCols = isManon ? ['#c78cff', '#9b82e3', '#ffd166', '#ffffff'] : ['#ff85b3', '#ffb6d9', '#ffd166', '#ffffff'];
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    const rad = 0.72 + (i % 3) * 0.08;
+    const fx = cx + Math.cos(a) * rx * rad;
+    const fy = cy + Math.sin(a) * ry * rad;
+    ctx.fillStyle = fCols[i % fCols.length];
+    ctx.beginPath(); ctx.arc(fx, fy, 4.5 + (i % 2) * 2, 0, Math.PI * 2); ctx.fill();
+  }
+}
+
+function renderArchipelagoOverview(ctx, w, h, nowSec, plots, onlinePlayers, currentWorldSlug, hoverSlotId) {
+  const scale = Math.min(w / 1344, h / 756);
+  // 1. Rich turquoise Mokka Sea gradient + gentle wave arcs + nautical compass rose!
+  const sea = ctx.createRadialGradient(w * 0.5, h * 0.48, 40, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+  sea.addColorStop(0, '#6ed8ef');
+  sea.addColorStop(0.55, '#3eb5d8');
+  sea.addColorStop(1, '#2484b0');
+  ctx.fillStyle = sea; ctx.fillRect(0, 0, w, h);
+
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.28)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  for (let i = 0; i < 24; i++) {
+    const wx = ((i * 181 + nowSec * 12) % (w + 120)) - 60;
+    const wy = 70 + (i * 89) % (h - 140);
+    ctx.beginPath(); ctx.moveTo(wx - 18, wy); ctx.quadraticCurveTo(wx, wy - 5, wx + 18, wy); ctx.stroke();
+  }
+
+  // Compass rose in bottom-left corner
+  const crx = 84 * scale, cry = h - 98 * scale, crr = 36 * scale;
+  ctx.save(); ctx.translate(crx, cry); ctx.globalAlpha = 0.55;
+  ctx.strokeStyle = '#fff9e6'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.arc(0, 0, crr, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#fff9e6';
+  for (let i = 0; i < 4; i++) {
+    ctx.save(); ctx.rotate(i * Math.PI / 2);
+    ctx.beginPath(); ctx.moveTo(0, -crr * 1.12); ctx.lineTo(6 * scale, 0); ctx.lineTo(-6 * scale, 0); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  ctx.font = `700 ${Math.round(11 * scale)}px Fredoka, sans-serif`; ctx.textAlign = 'center';
+  ctx.fillText('N', 0, -crr * 1.24);
+  ctx.restore();
+
+  // 2. Five Islands laid out across the Mokka Archipelago!
+  const nodes = [
+    { id: 'town',     name: 'Mokka Town & Cove',   emoji: '🏝️', x: 0.24, y: 0.36, r: 108, mapKey: 'island_map',          accent: '#ff85b3', desc: 'Homes, Theme Park & Steam Train' },
+    { id: 'capitals', name: 'Grand Capitals Isle', emoji: '🏛️', x: 0.52, y: 0.28, r: 112, mapKey: 'island_capitals_map', accent: '#ffd166', desc: 'Palace, Louvre, Trinity & Botanique' },
+    { id: 'alpine',   name: 'Alps & Gothic Coast', emoji: '🏔️', x: 0.78, y: 0.37, r: 108, mapKey: 'island_alpine_map',   accent: '#7ce5ff', desc: 'Ski Chalet, Dracula, Church & Lighthouse' },
+    { id: 'manon',    name: "Manon's Island",      emoji: '🦋', x: 0.35, y: 0.72, r: 100, mapKey: null, bg: '#9b82e3',     accent: '#c78cff', desc: '6 Empty Build Plots!' },
+    { id: 'margot',   name: "Margot's Island",     emoji: '🌸', x: 0.67, y: 0.72, r: 100, mapKey: null, bg: '#ff7eb6',     accent: '#ff9ec4', desc: '6 Empty Build Plots!' },
+  ];
+
+  // Dotted ferry shipping lanes connecting all 5 islands + animated tiny ferry boats!
+  const routes = [[0, 1], [1, 2], [0, 3], [3, 4], [4, 2], [1, 3], [1, 4]];
+  ctx.save();
+  ctx.setLineDash([7 * scale, 8 * scale]);
+  ctx.strokeStyle = 'rgba(255, 252, 235, 0.52)'; ctx.lineWidth = 2.4 * scale;
+  for (const [a, b] of routes) {
+    const na = nodes[a], nb = nodes[b];
+    ctx.beginPath(); ctx.moveTo(na.x * w, na.y * h); ctx.lineTo(nb.x * w, nb.y * h); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  // Two cute little sailboats gliding along the shipping lanes!
+  [[0, 1, 0.08], [3, 4, 0.11], [1, 2, 0.07]].forEach(([a, b, spd], idx) => {
+    const t = (Math.sin(nowSec * spd * Math.PI + idx * 2) + 1) * 0.5;
+    const fx = (nodes[a].x + (nodes[b].x - nodes[a].x) * t) * w;
+    const fy = (nodes[a].y + (nodes[b].y - nodes[a].y) * t) * h;
+    ctx.font = `${Math.round(20 * scale)}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('⛵', fx, fy);
+  });
+  ctx.restore();
+
+  // 3. Render each of the 5 Islands as an interactive storybook island medallion!
+  const hitZones = [];
+  for (const nd of nodes) {
+    const ix = nd.x * w, iy = nd.y * h;
+    const ir = nd.r * scale;
+    const slotKey = `island_${nd.id}`;
+    const isHover = hoverSlotId === slotKey;
+    const islPlots = plots.filter(p => (p.island || 'town') === nd.id);
+    const builtCount = islPlots.filter(p => p.built).length;
+    const totalCount = islPlots.length;
+    const hasCurrent = islPlots.some(p => p.built?.slug === currentWorldSlug);
+    const slugs = new Set(islPlots.map(p => p.built?.slug).filter(Boolean));
+    const visitors = onlinePlayers.filter(p => slugs.has(p.worldSlug));
+    const lift = isHover ? -8 * scale : Math.sin(nowSec * 2 + nd.x * 8) * 2.5 * scale;
+
+    ctx.save();
+    ctx.translate(ix, iy + lift);
+
+    // Foaming ocean surf halo
+    ctx.fillStyle = isHover ? 'rgba(255, 255, 255, 0.62)' : 'rgba(255, 255, 255, 0.34)';
+    ctx.beginPath(); ctx.ellipse(0, 6 * scale, ir * 1.18, ir * 0.88, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Sandy beach coastline border
+    ctx.fillStyle = '#fae5b4'; ctx.strokeStyle = isHover || hasCurrent ? '#ffd166' : 'rgba(122, 89, 72, 0.55)';
+    ctx.lineWidth = (isHover || hasCurrent ? 4.5 : 2.5) * scale;
+    ctx.beginPath(); ctx.ellipse(0, 0, ir * 1.07, ir * 0.78, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // Clipped aerial island interior preview!
+    ctx.save();
+    ctx.beginPath(); ctx.ellipse(0, 0, ir, ir * 0.72, 0, 0, Math.PI * 2); ctx.clip();
+    const img = nd.mapKey ? getRoomImage(nd.mapKey) : null;
+    if (img) {
+      ctx.drawImage(img, -ir * 1.15, -ir * 0.82, ir * 2.3, ir * 1.64);
+    } else {
+      const g = ctx.createRadialGradient(0, -ir * 0.2, 10, 0, 0, ir);
+      g.addColorStop(0, nd.id === 'manon' ? '#c8f2aa' : '#cbf5ae');
+      g.addColorStop(1, nd.id === 'manon' ? '#82cc78' : '#8ed67c');
+      ctx.fillStyle = g; ctx.fillRect(-ir, -ir, ir * 2, ir * 2);
+      // Show 6 tiny sparkling build-plot pins on Manon's & Margot's islands!
+      for (const pl of islPlots) {
+        const px = (pl.x - 0.5) * ir * 1.65;
+        const py = (pl.y - 0.5) * ir * 1.25;
+        ctx.fillStyle = pl.built ? '#ffd166' : '#ffffff';
+        ctx.strokeStyle = nd.accent; ctx.lineWidth = 2 * scale;
+        ctx.beginPath(); ctx.arc(px, py, 8 * scale, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+    ctx.restore();
+
+    // Island Name & Building Count Ribbon Pill!
+    const pw = Math.max(166 * scale, (nd.name.length * 7.8 + 44) * scale);
+    const ph = 42 * scale;
+    ctx.fillStyle = hasCurrent ? 'rgba(255, 248, 224, 0.98)' : 'rgba(255, 255, 255, 0.96)';
+    ctx.strokeStyle = isHover ? '#ff7eb6' : (hasCurrent ? '#f4b400' : 'rgba(122, 89, 72, 0.45)');
+    ctx.lineWidth = 2.2 * scale;
+    roundRect(ctx, -pw / 2, ir * 0.62, pw, ph, 14 * scale); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#3b2c35';
+    ctx.font = `700 ${Math.max(11, Math.round(13 * scale))}px Fredoka, sans-serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(`${nd.emoji} ${nd.name}`, 0, ir * 0.62 + 14 * scale);
+
+    ctx.fillStyle = builtCount === 0 ? '#7c4dff' : '#5e7388';
+    ctx.font = `600 ${Math.max(9.5, Math.round(10.5 * scale))}px Fredoka, sans-serif`;
+    const sub = builtCount === 0 ? `✨ ${totalCount} Empty Plots — Tap to Build!` : `${builtCount}/${totalCount} Built · ${nd.desc}`;
+    ctx.fillText(sub, 0, ir * 0.62 + 30 * scale);
+
+    if (visitors.length > 0) {
+      ctx.fillStyle = '#25b864';
+      roundRect(ctx, -46 * scale, -ir * 0.92, 92 * scale, 22 * scale, 11 * scale); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.font = `700 ${Math.round(10.5 * scale)}px Fredoka, sans-serif`;
+      ctx.fillText(`● ${visitors.map(v => v.player).slice(0, 2).join(', ')}`, 0, -ir * 0.92 + 11 * scale);
+    }
+
+    ctx.restore();
+    hitZones.push({ slotId: slotKey, islandId: nd.id, x: ix, y: iy, r: ir * 1.15 });
+  }
+  return hitZones;
 }
 
 function roundRect(ctx, x, y, w, h, r) {

@@ -2,31 +2,32 @@
 // Asset Library, Expanded Character Creator & Live 2-3 Player Co-Op!)
 
 import {
-  WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, WALL_THEMES, ROOF_THEMES,
+  WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, PROP_BY_KIND, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=18';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=18';
+} from './world.js?v=19';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=19';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
   getActiveStations, getActiveRooms, serializeWorld, hydrateWorld, mergeRemoteWorld,
   stepSimulation, commandToStation, commandChat, clearCurrentAction, freezeAllCharacters,
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
+  snapPropToSurface, useToolOnTarget, useHeldTool, triggerCauldronStir,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=18';
+} from './sim.js?v=19';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=18';
-import { loadRoomAssets } from './assets.js?v=18';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=18';
+} from './renderer.js?v=19';
+import { loadRoomAssets } from './assets.js?v=19';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=19';
 import {
   CLIENT_ID, PLAYER_PRESETS, ARCHIPELAGO_ISLANDS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=18';
-import { sound } from './audio.js?v=18';
+} from './cloud.js?v=19';
+import { sound } from './audio.js?v=19';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -35,6 +36,10 @@ const ctx = canvas.getContext('2d');
 const btnSky = document.getElementById('btnSky');
 const skyIcon = document.getElementById('skyIcon');
 const clockLabel = document.getElementById('clockLabel');
+const btnWeather = document.getElementById('btnWeather');
+const weatherIcon = document.getElementById('weatherIcon');
+const weatherLabel = document.getElementById('weatherLabel');
+const btnIslandWeather = document.getElementById('btnIslandWeather');
 const btnWill = document.getElementById('btnWill');
 const willLabel = document.getElementById('willLabel');
 const btnSound = document.getElementById('btnSound');
@@ -446,23 +451,35 @@ canvas.addEventListener('pointerdown', (e) => {
   const pt = screenToWorld(sx, sy, viewport);
   lastPointerWorld = pt;
 
-  // 1. Props & Placed Home Designer Decor (skip items hidden inside a closed cupboard/fridge!)
-  for (let i = state.props.length - 1; i >= 0; i--) {
-    const p = state.props[i];
-    if (p.storedIn === 'fridge' && !state.worldFlags.fridgeOpen) continue;
-    if (p.storedIn === 'wardrobe' && !state.worldFlags.wardrobeOpen) continue;
-    if (Math.hypot(pt.x - p.x, pt.y - (p.y - 12)) < 32) {
-      drag = { pointerId: e.pointerId, type: 'prop', id: p.id, startX: pt.x, startY: pt.y, startSx: sx, startSy: sy, moved: false, offsetX: p.x - pt.x, offsetY: p.y - pt.y };
-      return;
+  // Zoom-aware hit radii: always crisp & generous at EVERY zoom level (1x full house OR 3.8x room zoom!)
+  const sc = Math.max(0.35, viewport.scale || 1);
+  const propHitR = Math.max(26, Math.min(44, 30 / sc));
+  const charHitR = (c) => Math.max(c.isPet ? 34 : 46, Math.min(c.isPet ? 56 : 74, (c.isPet ? 36 : 48) / sc));
+
+  // 1. Free Props & Placed Home Designer Decor (skip items hidden in closed cupboards OR held in a character's hand, and let oven/cauldron taps through!)
+  const stationPriorityHit = getActiveStations(state).find(st =>
+    (st.id === 'stove' && Math.abs(pt.x - st.x) < 38 && pt.y <= st.y - 6 && pt.y >= st.y - 58) ||
+    (st.id === 'cauldron' && Math.abs(pt.x - st.x) < 64 && pt.y <= st.y + 4 && pt.y >= st.y - 115)
+  );
+  if (!stationPriorityHit) {
+    for (let i = state.props.length - 1; i >= 0; i--) {
+      const p = state.props[i];
+      if (p.heldBy) continue;
+      if (p.storedIn === 'fridge' && !state.worldFlags.fridgeOpen) continue;
+      if (p.storedIn === 'wardrobe' && !state.worldFlags.wardrobeOpen) continue;
+      if (Math.hypot(pt.x - p.x, pt.y - (p.y - 12)) < propHitR) {
+        drag = { pointerId: e.pointerId, type: 'prop', id: p.id, startX: pt.x, startY: pt.y, startSx: sx, startSy: sy, screenX: sx, screenY: sy, moved: false, offsetX: p.x - pt.x, offsetY: p.y - pt.y };
+        return;
+      }
     }
   }
 
-  // 2. Characters & Pets
+  // 2. Characters & Pets (works smoothly at every zoom level!)
   for (let i = state.characters.length - 1; i >= 0; i--) {
     const c = state.characters[i];
-    const hitY = c.isPet ? c.y - 20 : c.y - 44;
-    if (Math.hypot(pt.x - c.x, pt.y - hitY) < (c.isPet ? 34 : 44)) {
-      drag = { pointerId: e.pointerId, type: 'char', id: c.id, startX: pt.x, startY: pt.y, startSx: sx, startSy: sy, moved: false, offsetX: c.x - pt.x, offsetY: c.y - pt.y };
+    const hitY = c.isPet ? c.y - 22 : c.y - 46;
+    if (Math.hypot(pt.x - c.x, pt.y - hitY) < charHitR(c)) {
+      drag = { pointerId: e.pointerId, type: 'char', id: c.id, startX: pt.x, startY: pt.y, startSx: sx, startSy: sy, screenX: sx, screenY: sy, moved: false, offsetX: c.x - pt.x, offsetY: c.y - pt.y };
       return;
     }
   }
@@ -497,6 +514,7 @@ canvas.addEventListener('pointermove', (e) => {
   }
 
   if (!drag || drag.pointerId !== e.pointerId) return;
+  drag.screenX = sx; drag.screenY = sy;
   if (!drag.moved && Math.hypot(sx - drag.startSx, sy - drag.startSy) > 9) {
     drag.moved = true; canvas.classList.add('dragging');
     if (drag.type === 'char') {
@@ -507,6 +525,7 @@ canvas.addEventListener('pointermove', (e) => {
       if (p) {
         if (p.heldBy) { const h = state.characters.find(c => c.id === p.heldBy); if (h && h.heldPropId === p.id) h.heldPropId = null; p.heldBy = null; }
         p.storedIn = null;
+        p.pinnedY = null;
         p.isDragged = true; p.vy = 0; sound.pickup();
       }
     }
@@ -514,6 +533,13 @@ canvas.addEventListener('pointermove', (e) => {
   if (!drag.moved) return;
 
   if (drag.type === 'pan') {
+    // Allow stirring a cauldron directly by dragging across its wooden spoon!
+    const caul = getActiveStations(state).find(st => st.id === 'cauldron' && Math.abs(pt.x - st.x) < 76 && pt.y <= st.y + 8 && pt.y >= st.y - 128);
+    if (caul && (state.worldFlags.cauldronStir || 0) < 2.2) {
+      triggerCauldronStir(state, caul);
+      markDirtyAndScheduleSave();
+      return;
+    }
     const dxPx = sx - drag.startSx;
     // Swipe/drag horizontally past the street edge when zoomed out -> smoothly glide to neighbouring property!
     if (camTarget.zoom <= 1.12 && Math.abs(dxPx) > 130 && performance.now() - lastEdgeGlideMs > 750) {
@@ -555,11 +581,11 @@ function endPointer(e) {
       // 2. Check tappable interactive stations
       for (const st of getActiveStations(state)) {
         if (!st.tappable) continue;
-        if (Math.abs(d.startX - st.x) < st.w * 0.56 && d.startY <= st.y + 12 && d.startY >= st.y - st.h - 14) {
+        if (Math.abs(d.startX - st.x) < st.w * 0.64 && d.startY <= st.y + 14 && d.startY >= st.y - st.h - 18) {
           if (st.id === 'chalkboard') { openChalkboardModal(); return; }
           if (st.id === 'tv') { openTvModal(); return; }
           if (st.id === 'candyCounter') { openCandyModal(st); return; }
-          toggleStationByTap(state, st); markDirtyAndScheduleSave(); return;
+          toggleStationByTap(state, st, d.startX, d.startY); markDirtyAndScheduleSave(); return;
         }
       }
       state.selectedId = null; updateInspectorUI();
@@ -593,6 +619,17 @@ function endPointer(e) {
     c.floor = dropFloor; c.x = clampXForFloor(c.x, dropFloor, getBuildingAt(c.x)); c.y = getFloorY(dropFloor);
     sound.drop();
 
+    // If this character is holding a TOOL (Scissors, Shears, Watering Can, Wand, Camera), use it right where dropped!
+    if (c.heldPropId) {
+      const held = state.props.find(p => p.id === c.heldPropId);
+      if (held && PROP_BY_KIND[held.kind]?.isTool) {
+        if (useToolOnTarget(state, held.kind, c.x, c.y, dropFloor, c)) {
+          markDirtyAndScheduleSave();
+          return;
+        }
+      }
+    }
+
     let bestSt = null, bestDist = 82;
     for (const st of getActiveStations(state)) {
       if (!st.action || st.capacity === 0 || st.floor !== dropFloor) continue;
@@ -621,16 +658,36 @@ function endPointer(e) {
     const hasBasement = !!vCfg.hasBasement;
     p.floor = vCfg.layout === 'openPark' ? 0 : getFloorForY(p.y, hasBasement);
     p.x = clampXForFloor(p.x, p.floor, getBuildingAt(p.x), vCfg.layout || 'standard');
-    // Save exact 2.5D floor depth when dropped anywhere along the perspective floor!
+    // Save exact 2.5D floor depth OR snap cleanly onto ANY wall shelf / tabletop in ANY room!
     const fy = getFloorY(p.floor);
     p.depthY = (p.y >= fy - 54 && p.y <= fy + 10) ? Math.round(p.y) : null;
     if (dropPropOnStation(state, p)) {
       markDirtyAndScheduleSave();
       return;
     }
+    // Check if dropped onto a character (give item/tool or feed!)
     const target = state.characters.find(c => Math.hypot(p.x - c.x, p.y - (c.isPet ? c.y - 20 : c.y - 44)) < 54);
-    if (target) givePropToCharacter(state, p, target);
-    else sound.drop();
+    if (target) {
+      givePropToCharacter(state, p, target);
+      if (state.selectedId === target.id) updateInspectorUI();
+      markDirtyAndScheduleSave();
+      return;
+    }
+    // Direct tool drop onto trees/plants (Scissors/Shears trim topiary, Watering Can blooms, Camera snaps!)
+    if (PROP_BY_KIND[p.kind]?.isTool && useToolOnTarget(state, p.kind, p.x, p.y, p.floor, null)) {
+      markDirtyAndScheduleSave();
+      return;
+    }
+    // Snap cleanly onto ANY wall shelf or tabletop in ANY room and STAY THERE!
+    const snapped = snapPropToSurface(state, p);
+    if (snapped) {
+      sound.pop();
+      spawnParticle(state, p.x, p.y - 8, 'sparkle', '#ffd166');
+      const def = PROP_BY_KIND[p.kind];
+      postTicker(state, def?.emoji || '✨', `Placed ${def?.name || 'item'} neatly on the ${snapped.label}!`);
+    } else {
+      sound.drop();
+    }
     markDirtyAndScheduleSave();
   }
 }
@@ -690,11 +747,14 @@ function renderArchipelagoTabs() {
   if (islandSubtitle && curIsl) islandSubtitle.textContent = curIsl.subtitle;
 }
 
-async function openIslandMap() {
+async function openIslandMap(startInOverview = true) {
   sound.ensure(); sound.pop();
-  // Auto-focus whichever island in the Mokka Archipelago holds the player's current building!
-  const curSlot = islandPlots.find(p => p.built?.slug === state.worldSlug) || ISLAND_PLOT_SLOTS.find(p => p.defaultBuilt?.slug === state.worldSlug);
-  if (curSlot?.island) activeArchipelagoIsland = curSlot.island;
+  if (startInOverview) {
+    activeArchipelagoIsland = 'overview';
+  } else {
+    const curSlot = islandPlots.find(p => p.built?.slug === state.worldSlug) || ISLAND_PLOT_SLOTS.find(p => p.defaultBuilt?.slug === state.worldSlug);
+    if (curSlot?.island) activeArchipelagoIsland = curSlot.island;
+  }
   islandOverlay.classList.remove('hidden');
   renderArchipelagoTabs();
   renderIslandOnlineBar();
@@ -755,6 +815,14 @@ islandCanvas.addEventListener('pointerdown', (e) => {
   }
   const hit = islandHitZones.find(z => Math.hypot(lx - z.x, ly - z.y) < z.r);
   if (!hit) return;
+  if (hit.islandId) {
+    // Clicked one of the 5 islands in the Aerial Archipelago World Overview -> sail straight into it!
+    activeArchipelagoIsland = hit.islandId;
+    islandHoverSlot = null;
+    sound.sparkle();
+    renderArchipelagoTabs();
+    return;
+  }
   if (hit.plot.built) {
     visitIslandHouse(hit.plot.built.slug, hit.plot.built.title, hit.plot.built.roofTheme, hit.plot.built.venueType || hit.plot.built.style || 'villa');
   } else {
@@ -907,6 +975,36 @@ btnSky.addEventListener('click', () => {
   markDirtyAndScheduleSave();
 });
 
+const WEATHER_MODES = [
+  { id: 'sunny',   icon: '☀️', label: 'Sunny',   quip: 'Bright golden sunshine across Mokka Archipelago!' },
+  { id: 'rain',    icon: '🌧️', label: 'Rain',    quip: 'Gentle rain showers & street puddle ripples!' },
+  { id: 'snow',    icon: '❄️', label: 'Snow',    quip: 'Soft snowy flurries drifting across the islands!' },
+  { id: 'rainbow', icon: '🌈', label: 'Rainbow', quip: 'A magical seven-colour rainbow arched over the bay!' },
+  { id: 'storm',   icon: '⛈️', label: 'Storm',   quip: 'Cosy thunderstorm clouds rolling across Mokka Sea!' },
+];
+function updateWeatherUI() {
+  const curId = state.worldFlags?.weather || 'sunny';
+  const cur = WEATHER_MODES.find(w => w.id === curId) || WEATHER_MODES[0];
+  if (weatherIcon) weatherIcon.textContent = cur.icon;
+  if (weatherLabel) weatherLabel.textContent = cur.label;
+  if (btnIslandWeather) btnIslandWeather.textContent = `${cur.icon} ${cur.label}`;
+}
+function cycleWeather() {
+  sound.ensure();
+  const curId = state.worldFlags?.weather || 'sunny';
+  const idx = WEATHER_MODES.findIndex(w => w.id === curId);
+  const next = WEATHER_MODES[(idx + 1) % WEATHER_MODES.length];
+  state.worldFlags.weather = next.id;
+  if (next.id === 'storm') sound.thunder();
+  else if (next.id === 'rain') sound.splash();
+  else sound.sparkle();
+  updateWeatherUI();
+  postTicker(state, next.icon, next.quip);
+  markDirtyAndScheduleSave();
+}
+btnWeather?.addEventListener('click', cycleWeather);
+btnIslandWeather?.addEventListener('click', cycleWeather);
+
 document.querySelectorAll('.speed-group .seg').forEach(btn => {
   btn.addEventListener('click', () => {
     sound.ensure(); sound.switchClick(true);
@@ -1057,10 +1155,23 @@ function updateInspectorUI() {
   }
 
   inspActions.innerHTML = '';
-  const cmds = [{
+  const cmds = [];
+  // Highlighted Held-Tool Action button when this character is carrying Scissors, Watering Can, Wand, Camera, or Broom!
+  if (c.heldPropId) {
+    const hp = state.props.find(p => p.id === c.heldPropId);
+    const hdef = hp ? PROP_BY_KIND[hp.kind] : null;
+    if (hdef && hdef.isTool) {
+      const toolLabel = (hp.kind === 'scissors' || hp.kind === 'shears') ? 'Snip Tree / Hair!'
+        : (hp.kind === 'wateringCan' ? 'Water Plant!'
+        : (hp.kind === 'wand' ? 'Cast Funny Spell!'
+        : (hp.kind === 'camera' ? 'Snap Polaroid!' : 'Use Tool!')));
+      cmds.push({ emoji: hdef.emoji, label: toolLabel, highlight: true, fn: () => useHeldTool(state, c) });
+    }
+  }
+  cmds.push({
     emoji: '🔍', label: 'Follow',
     fn: () => { camTarget.cx = c.x; camTarget.cy = c.y - 50; camTarget.zoom = 2.8; clampCamera(camTarget); activeRoomView = ''; updateCamButtons(); },
-  }];
+  });
   const other = state.characters.find(o => o.id !== c.id);
   if (other) cmds.push({ emoji: other.isPet ? '🐾' : '💬', label: other.isPet ? `Pet ${other.name}` : `Chat ${other.name}`, fn: () => commandChat(state, c, other) });
 
@@ -1071,9 +1182,10 @@ function updateInspectorUI() {
     cmds.push({ emoji: st.emoji, label: st.name.split(' ')[0], fn: () => commandToStation(state, c, st.id, false, true) });
   }
 
-  for (const cmd of cmds.slice(0, 11)) {
+  for (const cmd of cmds.slice(0, 12)) {
     const b = document.createElement('button');
-    b.className = 'act-chip'; b.textContent = `${cmd.emoji} ${cmd.label}`;
+    b.className = 'act-chip' + (cmd.highlight ? ' accent-pink' : '');
+    b.textContent = `${cmd.emoji} ${cmd.label}`;
     b.onclick = () => { sound.ensure(); sound.pop(); cmd.fn(); updateInspectorUI(); markDirtyAndScheduleSave(); };
     inspActions.appendChild(b);
   }
@@ -1249,6 +1361,29 @@ function tick(now) {
   lastTime = now;
   const nowSec = now / 1000;
 
+  // Smooth Edge Auto-Panning when dragging a character or prop while zoomed into a room!
+  if (drag && drag.moved && (drag.type === 'char' || drag.type === 'prop') && camTarget.zoom > 1.05 && typeof drag.screenX === 'number') {
+    const margin = 74;
+    const panSpd = (540 / Math.max(0.4, viewport.scale || 1)) * dt;
+    let movedCam = false;
+    if (drag.screenX < margin) { camTarget.cx -= panSpd * ((margin - drag.screenX) / margin); movedCam = true; }
+    else if (drag.screenX > viewW - margin) { camTarget.cx += panSpd * ((drag.screenX - (viewW - margin)) / margin); movedCam = true; }
+    if (drag.screenY < margin + 40) { camTarget.cy -= panSpd * (((margin + 40) - drag.screenY) / (margin + 40)); movedCam = true; }
+    else if (drag.screenY > viewH - margin) { camTarget.cy += panSpd * ((drag.screenY - (viewH - margin)) / margin); movedCam = true; }
+    if (movedCam) {
+      clampCamera(camTarget);
+      activeRoomView = '';
+      const wpt = screenToWorld(drag.screenX, drag.screenY, viewport);
+      if (drag.type === 'char') {
+        const c = state.characters.find(x => x.id === drag.id);
+        if (c) { c.x = wpt.x + drag.offsetX; c.y = wpt.y + drag.offsetY; }
+      } else if (drag.type === 'prop') {
+        const p = state.props.find(x => x.id === drag.id);
+        if (p) { p.x = wpt.x + drag.offsetX; p.y = wpt.y + drag.offsetY; }
+      }
+    }
+  }
+
   const k = 1 - Math.exp(-10 * dt);
   camera.cx += (camTarget.cx - camera.cx) * k;
   camera.cy += (camTarget.cy - camera.cy) * k;
@@ -1260,7 +1395,7 @@ function tick(now) {
   viewport = renderWorld(ctx, state, viewW, viewH, nowSec, camera, drag && drag.moved ? drag : null, remotePeersInHouse, activeRoomView);
 
   if (!islandOverlay.classList.contains('hidden')) {
-    islandHitZones = renderIslandMap(islandCtx, viewW, viewH, nowSec, islandPlots, onlinePlayers, state.worldSlug, islandHoverSlot, islandDecor, activeArchipelagoIsland);
+    islandHitZones = renderIslandMap(islandCtx, viewW, viewH, nowSec, islandPlots, onlinePlayers, state.worldSlug, islandHoverSlot, islandDecor, activeArchipelagoIsland, state.worldFlags?.weather || 'sunny');
   }
 
   uiRefreshAccum += dt;
@@ -1270,6 +1405,7 @@ function tick(now) {
     skyIcon.textContent = sky.icon;
     const hrs = Math.floor(state.timeHours), mins = Math.floor((state.timeHours - hrs) * 60);
     clockLabel.textContent = `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}`;
+    updateWeatherUI();
     starsCount.textContent = Math.round(state.stars || 0);
     happyPct.textContent = `${getTownHappiness(state)}%`;
 
@@ -1484,6 +1620,13 @@ btnCloseCandy?.addEventListener('click', () => candyModal.classList.add('hidden'
 candyModal?.addEventListener('click', (e) => { if (e.target === candyModal) candyModal.classList.add('hidden'); });
 
 // Boot!
+window.__mokkaDebug = () => ({
+  state, camera, camTarget, viewport, activeRoomView, activeArchipelagoIsland,
+  stations: getActiveStations(state),
+  visit: (slug, title, roof, vt) => visitIslandHouse(slug, title, roof, vt),
+  focus: (viewId) => focusCameraView(viewId),
+  openIsland: () => openIslandMap(),
+});
 loadRoomAssets();
 buildCamRooms();
 focusCameraView('town');

@@ -16,11 +16,14 @@ export const PLAYER_PRESETS = [
   { name: 'Daddy',  emoji: '☕', color: '#54bd9f' },
 ];
 
-// 3-Island To-Scale Mokka Archipelago!
+// 5-Island To-Scale Mokka Archipelago + World Map Overview!
 export const ARCHIPELAGO_ISLANDS = [
-  { id: 'town',     name: 'Mokka Town & Cove',   emoji: '🏝️', mapKey: 'island_map',          hasTrain: true,  subtitle: 'Cosy homes, shops, theme park & scenic steam railway!' },
-  { id: 'capitals', name: 'Grand Capitals Isle', emoji: '🏛️', mapKey: 'island_capitals_map', hasTrain: false, subtitle: 'Buckingham Palace, Le Louvre, Petit Trianon, Botanique & Trinity College!' },
-  { id: 'alpine',   name: 'Alps & Gothic Coast', emoji: '🏔️', mapKey: 'island_alpine_map',   hasTrain: false, subtitle: 'St. Anton Ski Chalet, Castle Dracula, Church, Panopticon & Lighthouse!' },
+  { id: 'overview', name: 'World Map',       emoji: '🌍', isOverview: true, subtitle: 'Aerial view of the entire 5-island Mokka Archipelago — tap any island to sail there!' },
+  { id: 'town',     name: 'Mokka Town',      emoji: '🏝️', mapKey: 'island_map',          hasTrain: true,  subtitle: 'Cosy homes, shops, theme park & scenic steam railway!' },
+  { id: 'capitals', name: 'Grand Capitals',  emoji: '🏛️', mapKey: 'island_capitals_map', hasTrain: false, subtitle: 'Buckingham Palace, Le Louvre, Petit Trianon, Botanique & Trinity College!' },
+  { id: 'alpine',   name: 'Alps & Coast',    emoji: '🏔️', mapKey: 'island_alpine_map',   hasTrain: false, subtitle: 'St. Anton Ski Chalet, Castle Dracula, Church, Panopticon & Lighthouse!' },
+  { id: 'manon',    name: "Manon's Island",  emoji: '🦋', mapKey: 'island_map',          hasTrain: false, isCustomIsland: true, subtitle: "Manon's own private island — 6 empty plots ready to build anything!" },
+  { id: 'margot',   name: "Margot's Island", emoji: '🌸', mapKey: 'island_map',          hasTrain: false, isCustomIsland: true, subtitle: "Margot's own private island — 6 empty plots ready to build anything!" },
 ];
 
 // 21 Spacious, To-Scale Landmarks & Build Plots across the 3-Island Mokka Archipelago!
@@ -165,6 +168,22 @@ export const ISLAND_PLOT_SLOTS = [
     },
   },
   { slotId: 'plot_alpine_meadow', island: 'alpine', x: 0.505, y: 0.745, scale: 1.0, zone: 'Alpine Meadow', defaultBuilt: null },
+
+  // === ISLAND 4: MANON'S ISLAND (6 spacious empty plots ready to build!) ===
+  { slotId: 'plot_manon_1', island: 'manon', x: 0.25, y: 0.34, scale: 1.04, zone: 'Lavender Cove',    defaultBuilt: null },
+  { slotId: 'plot_manon_2', island: 'manon', x: 0.50, y: 0.28, scale: 1.08, zone: 'Butterfly Hill',   defaultBuilt: null },
+  { slotId: 'plot_manon_3', island: 'manon', x: 0.75, y: 0.35, scale: 1.04, zone: 'Starlight Terrace',defaultBuilt: null },
+  { slotId: 'plot_manon_4', island: 'manon', x: 0.26, y: 0.65, scale: 1.06, zone: 'Orchard Meadow',   defaultBuilt: null },
+  { slotId: 'plot_manon_5', island: 'manon', x: 0.52, y: 0.62, scale: 1.10, zone: 'Crystal Square',   defaultBuilt: null },
+  { slotId: 'plot_manon_6', island: 'manon', x: 0.76, y: 0.68, scale: 1.04, zone: 'Sunset Pier',      defaultBuilt: null },
+
+  // === ISLAND 5: MARGOT'S ISLAND (6 spacious empty plots ready to build!) ===
+  { slotId: 'plot_margot_1', island: 'margot', x: 0.24, y: 0.35, scale: 1.04, zone: 'Blossom Bay',     defaultBuilt: null },
+  { slotId: 'plot_margot_2', island: 'margot', x: 0.50, y: 0.29, scale: 1.08, zone: 'Rainbow Ridge',   defaultBuilt: null },
+  { slotId: 'plot_margot_3', island: 'margot', x: 0.76, y: 0.34, scale: 1.04, zone: 'Bunny Meadow',    defaultBuilt: null },
+  { slotId: 'plot_margot_4', island: 'margot', x: 0.25, y: 0.66, scale: 1.06, zone: 'Coral Beach',     defaultBuilt: null },
+  { slotId: 'plot_margot_5', island: 'margot', x: 0.51, y: 0.63, scale: 1.10, zone: 'Cupcake Knoll',   defaultBuilt: null },
+  { slotId: 'plot_margot_6', island: 'margot', x: 0.75, y: 0.67, scale: 1.04, zone: 'Dolphin Point',   defaultBuilt: null },
 ];
 
 export function slugifyWorld(name) {

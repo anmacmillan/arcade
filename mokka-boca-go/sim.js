@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=18';
-import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=18';
-import { sound } from './audio.js?v=18';
+} from './world.js?v=19';
+import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=19';
+import { sound } from './audio.js?v=19';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -195,6 +195,30 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
     );
   }
 
+  // St. Mokka Village Church — Purpose-Staged Priest, Choir & Congregation!
+  if (venueType === 'church') {
+    chars.length = 0;
+    chars.push(
+      makeCharacter({ id: 'priest',  name: 'Father Thomas', trait: 'social',   role: 'priest', floor: 0, x: 1240, pitch: 0.84, skin: '#f5cfa8', hairColor: '#c9c4be', hairStyle: 'short',   outfitStyle: 'suit',   outfitColor: '#2c303e', hat: 'none',   eyewear: 'round' }),
+      makeCharacter({ id: 'choir1',  name: 'Clara',         trait: 'creative', role: 'choir',  floor: 1, x: 224,  pitch: 1.24, skin: '#ffe0c4', hairColor: '#e6b85c', hairStyle: 'waves',   outfitStyle: 'dress',  outfitColor: '#8e2d4a', hat: 'bow',    eyewear: 'none' }),
+      makeCharacter({ id: 'choir2',  name: 'Oliver',        trait: 'creative', role: 'choir',  floor: 1, x: 294,  pitch: 1.06, skin: '#d89b72', hairColor: '#3a251c', hairStyle: 'curly',   outfitStyle: 'dress',  outfitColor: '#8e2d4a', hat: 'none',   eyewear: 'none' }),
+      makeCharacter({ id: 'organist',name: 'Sophie',        trait: 'creative', role: 'organ',  floor: 1, x: 750,  pitch: 1.15, skin: '#ffe4ce', hairColor: '#b5563c', hairStyle: 'bob',     outfitStyle: 'dress',  outfitColor: '#3c5a78', hat: 'beret',  eyewear: 'round' }),
+      makeCharacter({ id: 'cong1',   name: 'Mrs. Bell',     trait: 'cosy',     role: 'attend', floor: 0, x: 320,  pitch: 1.08, skin: '#f2c6a0', hairColor: '#d9d5d0', hairStyle: 'bun',     outfitStyle: 'jumper', outfitColor: '#6b9ac4', hat: 'flower', eyewear: 'round' }),
+      makeCharacter({ id: 'cong2',   name: 'Pippa',         trait: 'social',   role: 'attend', floor: 0, x: 780,  pitch: 1.16, skin: '#e5ab80', hairColor: '#4c2e22', hairStyle: 'pigtails',outfitStyle: 'dress',  outfitColor: '#f28eb2', hat: 'bow',    eyewear: 'none' }),
+    );
+  }
+
+  // Historic Eddystone Lighthouse — Lighthouse Keeper & Maritime Crew!
+  if (venueType === 'lighthouse') {
+    chars.length = 0;
+    chars.push(
+      makeCharacter({ id: 'keeper', name: 'Capt. Barnaby', trait: 'creative', role: 'keeper', floor: 1, x: 820,  pitch: 0.86, skin: '#f2c49e', hairColor: '#d4cec6', hairStyle: 'short',   outfitStyle: 'hoodie',  outfitColor: '#e8b62c', hat: 'beanie', eyewear: 'none' }),
+      makeCharacter({ id: 'mokka',  name: 'Mokka',         trait: 'foodie',   role: 'crew',   floor: 0, x: 860,  pitch: 1.08, skin: '#e5ab80', hairColor: '#3b2720', hairStyle: 'pigtails',outfitStyle: 'stripes', outfitColor: '#3a7ca5', hat: 'bow',    eyewear: 'none' }),
+      makeCharacter({ id: 'boba',   name: 'Boba',          trait: 'playful',  role: 'crew',   floor: 0, x: 1180, pitch: 0.94, skin: '#f7cca8', hairColor: '#69b3ff', hairStyle: 'spiky',   outfitStyle: 'hoodie',  outfitColor: '#ffd166', hat: 'catEars',eyewear: 'none' }),
+      makePet({ id: 'mochi', name: 'Salty Cat', species: 'cat', floor: 0, x: 1520 }),
+    );
+  }
+
   return {
     worldSlug,
     worldTitle,
@@ -210,8 +234,16 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
       curtainsClosed: false,
       wardrobeOpen: false,
       bathFull: true,
+      bathPlugged: true,
+      bathTapOn: false,
+      bathWaterLevel: 1.0,
+      sinkOn: false,
       sinkRunning: 0,
+      showerOn: false,
+      toiletLidOpen: false,
       toiletFlush: 0,
+      ovenOn: true,
+      weather: venueType === 'skichalet' ? 'snow' : ((venueType === 'haunted' || venueType === 'dracula') ? 'storm' : 'sunny'),
       fridgeOpen: false,
       microwaveOpen: false,
       microwaveCooking: 0,
@@ -239,8 +271,12 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
       chandelierOn: true,
       pumpkinsLit: true,
       cauldronGlow: 0,
+      cauldronStir: 0,
       cauldronColor: '#c78cff',
       cauldronBrews: 0,
+      cameraFlash: 0,
+      topiaryStyle: {},
+      plantBloom: {},
       poltergeistTimer: 0,
       poltergeistCooldown: 22,
       skeletonDance: 0,
@@ -284,6 +320,9 @@ export function makeCharacter(opts = {}) {
     id, isPet: false,
     name: opts.name || 'Mimi',
     trait: opts.trait || TRAITS[Math.floor(Math.random() * TRAITS.length)].id,
+    role: opts.role || null,
+    bedtimeHour: opts.bedtimeHour ?? (20.0 + Math.random() * 5.0),
+    wakeHour: opts.wakeHour ?? (6.8 + Math.random() * 1.7),
     floor, x, y: getFloorY(floor),
     facing: 1,
     pitch: opts.pitch ?? (0.9 + Math.random() * 0.36),
@@ -319,6 +358,8 @@ export function makeCharacter(opts = {}) {
     sugarCount: 0,
     sugarDecay: 0,
     sickTimer: 0,
+    gag: null,
+    gagTimer: 0,
     animPhase: Math.random() * Math.PI * 2,
     blinkTimer: 2 + Math.random() * 3,
     isBlinking: false,
@@ -355,11 +396,15 @@ export const makeCat = makePet;
 export function makeProp(kind, x, y, floor = null, isOn = true) {
   const def = PROP_BY_KIND[kind] || PROP_BY_KIND.cupcake;
   const f = floor ?? getFloorForY(y);
+  const fy = getFloorY(f);
+  // Props created up on shelves or tables automatically stay perched there until dragged!
+  const pinnedY = (y <= fy - 58) ? Math.round(y) : null;
   return {
     id: `prop_${Date.now()}_${nextUid++}`,
     kind: def.kind,
     x, y, floor: f,
     isOn: isOn !== false,
+    pinnedY,
     vx: 0, vy: 0,
     bob: Math.random() * Math.PI * 2,
     heldBy: null,
@@ -381,6 +426,12 @@ export function serializeWorld(state) {
       curtainsClosed: !!state.worldFlags.curtainsClosed,
       wardrobeOpen: !!state.worldFlags.wardrobeOpen,
       bathFull: !!state.worldFlags.bathFull,
+      bathPlugged: state.worldFlags.bathPlugged !== false,
+      bathWaterLevel: Number((state.worldFlags.bathWaterLevel ?? 1).toFixed(2)),
+      ovenOn: state.worldFlags.ovenOn !== false,
+      weather: state.worldFlags.weather || 'sunny',
+      topiaryStyle: { ...(state.worldFlags.topiaryStyle || {}) },
+      plantBloom: { ...(state.worldFlags.plantBloom || {}) },
       fridgeOpen: !!state.worldFlags.fridgeOpen,
       tvOn: !!state.worldFlags.tvOn,
       tvChannel: state.worldFlags.tvChannel || 0,
@@ -408,7 +459,7 @@ export function serializeWorld(state) {
       friendships: { ...(c.friendships || {}) },
     })),
     props: state.props.slice(0, 110).map(p => ({
-      kind: p.kind, x: Math.round(p.x), y: Math.round(p.y), floor: p.floor, isOn: p.isOn !== false,
+      kind: p.kind, x: Math.round(p.x), y: Math.round(p.y), floor: p.floor, isOn: p.isOn !== false, pinnedY: p.pinnedY ?? null,
     })),
   };
 }
@@ -466,6 +517,13 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
         base.characters.push(wisp);
       }
     }
+    // Upgrade existing Church & Lighthouse cloud saves with their dedicated Priest/Choir & Keeper casts!
+    if (venueType === 'church' && !base.characters.some(c => c.role === 'priest')) {
+      base.characters = createDefaultState(slug, fallbackTitle, 'church').characters;
+    }
+    if (venueType === 'lighthouse' && !base.characters.some(c => c.role === 'keeper')) {
+      base.characters = createDefaultState(slug, fallbackTitle, 'lighthouse').characters;
+    }
   }
   if (Array.isArray(snapshot.props)) {
     const layout = getVenueConfig(venueType).layout || 'standard';
@@ -477,8 +535,10 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
     const toppedUp = buildEnrichedPropsForVenue(venueType, rawHydrated.map(r => r.slice(0, 4)));
     base.props = toppedUp.map((t, idx) => {
       const isOn = idx < rawHydrated.length ? rawHydrated[idx][4] : true;
+      const savedPinned = idx < snapshot.props.length ? snapshot.props[idx].pinnedY : undefined;
       const p = makeProp(t[0], t[1], t[2], t[3], isOn);
-      if (t[2] >= getFloorY(t[3]) - 54) p.depthY = t[2];
+      if (typeof savedPinned === 'number') p.pinnedY = savedPinned;
+      else if (t[2] >= getFloorY(t[3]) - 54) p.depthY = t[2];
       return p;
     });
   }
@@ -584,18 +644,18 @@ export function planRoute(char, destX, destFloor, layout = 'standard') {
   } else if (char.floor === -1 && destFloor === -1) {
     wps.push({ x: clampedX, y: FLOOR_B_Y, floor: -1, mode: 'walk' });
   } else {
+    const stairTopX = layout === 'tower' ? 1030 : (startBld === 'cafe' ? CAFE_STAIR_TOP_X : VILLA_STAIR_TOP_X);
+    const stairBotX = layout === 'tower' ? 1030 : (startBld === 'cafe' ? CAFE_STAIR_BOT_X : VILLA_STAIR_BOT_X);
     if (char.floor === 1) {
-      const topX = startBld === 'cafe' ? CAFE_STAIR_TOP_X : VILLA_STAIR_TOP_X;
-      const botX = startBld === 'cafe' ? CAFE_STAIR_BOT_X : VILLA_STAIR_BOT_X;
-      wps.push({ x: topX, y: FLOOR_1_Y, floor: 1, mode: 'walk' });
-      wps.push({ x: botX, y: FLOOR_0_Y, floor: 0, mode: 'stairs' });
+      wps.push({ x: stairTopX, y: FLOOR_1_Y, floor: 1, mode: 'walk' });
+      wps.push({ x: stairBotX, y: FLOOR_0_Y, floor: 0, mode: 'stairs' });
     } else if (char.floor === -1) {
       wps.push({ x: VILLA_STAIR_BOT_X, y: FLOOR_B_Y, floor: -1, mode: 'walk' });
       wps.push({ x: VILLA_STAIR_TOP_X, y: FLOOR_0_Y, floor: 0, mode: 'stairs' });
     }
     if (destFloor === 1) {
-      const botX = destBld === 'cafe' ? CAFE_STAIR_BOT_X : VILLA_STAIR_BOT_X;
-      const topX = destBld === 'cafe' ? CAFE_STAIR_TOP_X : VILLA_STAIR_TOP_X;
+      const botX = layout === 'tower' ? 1030 : (destBld === 'cafe' ? CAFE_STAIR_BOT_X : VILLA_STAIR_BOT_X);
+      const topX = layout === 'tower' ? 1030 : (destBld === 'cafe' ? CAFE_STAIR_TOP_X : VILLA_STAIR_TOP_X);
       wps.push({ x: botX, y: FLOOR_0_Y, floor: 0, mode: 'walk' });
       wps.push({ x: topX, y: FLOOR_1_Y, floor: 1, mode: 'stairs' });
       wps.push({ x: clampedX, y: FLOOR_1_Y, floor: 1, mode: 'walk' });
@@ -716,14 +776,36 @@ function beginStationAction(state, char, st) {
       return;
     }
   }
+  // Whoopee Cushion prank check whenever a character sits down on ANY seat!
+  const isSeat = ['sofa', 'bauhausSofa', 'throne', 'altarPews', 'table', 'palladianTable', 'bistro', 'lounger', 'toilet', 'desk'].includes(st.id);
+  if (isSeat) {
+    const cushion = state.props.find(p => p.kind === 'whoopeeCushion' && !p.heldBy && !p.isDragged && p.floor === st.floor && Math.abs(p.x - st.x) < 92);
+    if (cushion) {
+      char.gag = 'pranked';
+      char.gagTimer = 5.5;
+      char.needs.fun = clampNeed(char.needs.fun + 24);
+      sound.drain();
+      showBubble(char, '😳', 'speech', 3.6);
+      for (let i = 0; i < 12; i++) spawnParticle(state, char.x + (Math.random() - 0.5) * 44, char.y - 24, 'bubble', '#95e06c');
+      state.stars += 6;
+      postTicker(state, '💨', `PRRRRRRT!! ${char.name} sat right on the Whoopee Cushion and jumped sky-high! (+6 ⭐)`);
+    }
+  }
   char.state = 'acting';
   char.actionTimer = st.duration || 6;
   char.activityText = st.verb ? capitalize(st.verb) : `Using ${st.name}`;
 
   if (st.id === 'fridge') { state.worldFlags.fridgeOpen = true; sound.door(true); }
-  else if (st.id === 'bath') { state.worldFlags.bathFull = true; sound.bubble(); }
-  else if (st.id === 'sink') { state.worldFlags.sinkRunning = 3.5; sound.splash(); }
-  else if (st.id === 'toilet') { state.worldFlags.toiletFlush = 1.6; sound.splash(); }
+  else if (st.id === 'bath' || st.id === 'mosaicTub') {
+    state.worldFlags.bathPlugged = true;
+    if ((state.worldFlags.bathWaterLevel ?? 1) < 0.7) state.worldFlags.bathTapOn = true;
+    state.worldFlags.bathFull = true;
+    sound.bubble();
+  }
+  else if (st.id === 'shower') { state.worldFlags.showerOn = true; sound.showerSpray(true); }
+  else if (st.id === 'sink') { state.worldFlags.sinkOn = true; state.worldFlags.sinkRunning = 4.2; sound.splash(); }
+  else if (st.id === 'toilet') { state.worldFlags.toiletLidOpen = true; sound.pop(); }
+  else if (st.id === 'stove') { state.worldFlags.ovenOn = true; sound.steam(); }
   else if (st.id === 'tv') { state.worldFlags.tvOn = true; }
   else if (st.id === 'radio' || st.id === 'piano' || st.id === 'organ') { state.worldFlags.radioOn = true; sound.cozyChord(); }
   else if (st.id === 'espresso') { state.worldFlags.espressoSteam = 3.5; sound.steam(); }
@@ -848,17 +930,25 @@ export function dropPropOnStation(state, prop) {
     return true;
   }
 
-  // 2. Drop food onto the Kitchen Stove -> SIZZLE into a fresh hot dish!
+  // 2. Drop food onto the Kitchen Stove / Oven -> requires Oven ON to sizzle into a steaming hot dish!
   const stove = stations.find(s => s.id === 'stove' && s.floor === prop.floor && Math.abs(s.x - prop.x) < 82);
   if (stove && def.edible) {
+    if (wf.ovenOn === false) {
+      prop.x = stove.x; prop.y = stove.y - 72; prop.vy = 0;
+      sound.pop();
+      postTicker(state, '🔥', `The oven is OFF! Tap the oven to switch it ON first, then cook your ${def.name.toLowerCase()}!`);
+      return true;
+    }
     const cookedPool = ['pancake', 'pizza', 'cupcake', 'croissant'];
     const cooked = cookedPool[Math.floor(Math.random() * cookedPool.length)];
     prop.kind = cooked;
     prop.x = stove.x; prop.y = stove.y - 74; prop.vy = -120;
+    prop.steaming = 28;
+    sound.steam();
     sound.sparkle();
-    for (let i = 0; i < 10; i++) spawnParticle(state, stove.x + (Math.random() - 0.5) * 40, stove.y - 78, 'sparkle', '#ffd166');
+    for (let i = 0; i < 12; i++) spawnParticle(state, stove.x + (Math.random() - 0.5) * 44, stove.y - 78, i % 2 === 0 ? 'sparkle' : 'bubble', '#ffd166');
     state.stars += 4;
-    postTicker(state, PROP_BY_KIND[cooked].emoji, `Sizzled ${def.name} on the stove into hot ${PROP_BY_KIND[cooked].name}! (+4 ⭐)`);
+    postTicker(state, PROP_BY_KIND[cooked].emoji, `Roasted ${def.name} in the hot oven into steaming ${PROP_BY_KIND[cooked].name}! (+4 ⭐)`);
     return true;
   }
 
@@ -902,6 +992,11 @@ export function givePropToCharacter(state, prop, char) {
     sound.eat();
     const isHot = (prop.steaming || 0) > 0;
     char.eatingTimer = isHot ? 4.4 : 3.2;
+    if (def.isMagical) {
+      castFunnySpell(state, char, def.name);
+      state.props = state.props.filter(p => p.id !== prop.id);
+      return;
+    }
     if (isHot) {
       char.needs.hunger = clampNeed(char.needs.hunger + 16);
       char.needs.fun = clampNeed(char.needs.fun + 12);
@@ -947,11 +1042,306 @@ export function givePropToCharacter(state, prop, char) {
     }
     char.heldPropId = prop.id;
     prop.heldBy = char.id;
-    showBubble(char, def.emoji, 'heart', 2.6);
-    for (let i = 0; i < 5; i++) spawnParticle(state, char.x, char.y - 52, 'heart', '#ff7eb6');
-    if (char.isPet) sound.meow(); else sound.babble(char.pitch);
-    postTicker(state, def.emoji, `${char.name} is carrying the ${def.name.toLowerCase()}!`);
+    prop.pinnedY = null;
+    // Giving a Magic Broomstick immediately launches playful hovering flight!
+    if (prop.kind === 'broomstick') {
+      char.gag = 'broomFly';
+      char.gagTimer = 11;
+      showBubble(char, '🧙', 'speech', 3.2);
+      for (let i = 0; i < 10; i++) spawnParticle(state, char.x, char.y - 36, 'sparkle', '#ffd166');
+      state.stars += 4;
+      postTicker(state, '🧹', `WHOOSH! ${char.name} hopped on the Hover Broom and lifted off the floor! (+4 ⭐)`);
+    } else if (prop.kind === 'scissors' || prop.kind === 'shears') {
+      showBubble(char, '✂️', 'speech', 3.0);
+      postTicker(state, '✂️', `${char.name} is holding ${def.name} — drag ${char.name} to a tree to sculpt topiary or to a friend for a silly haircut!`);
+    } else if (prop.kind === 'wateringCan') {
+      showBubble(char, '🚿', 'speech', 3.0);
+      postTicker(state, '🚿', `${char.name} has the Watering Can — bring them to any tree or plant to burst giant flowers!`);
+    } else if (prop.kind === 'wand') {
+      showBubble(char, '🪄', 'speech', 3.0);
+      postTicker(state, '🪄', `${char.name} has the Magic Wand — bring them near a friend or tap "Cast Spell" for a funny surprise!`);
+    } else if (prop.kind === 'camera') {
+      showBubble(char, '📷', 'speech', 3.0);
+      postTicker(state, '📷', `${char.name} is holding the Camera — tap "Snap Photo" to take a Polaroid!`);
+    } else {
+      showBubble(char, def.emoji, 'heart', 2.6);
+      for (let i = 0; i < 5; i++) spawnParticle(state, char.x, char.y - 52, 'heart', '#ff7eb6');
+      if (char.isPet) sound.meow(); else sound.babble(char.pitch);
+      postTicker(state, def.emoji, `${char.name} is carrying the ${def.name.toLowerCase()}!`);
+    }
   }
+}
+
+// --- Dynamic Multi-Tier Shelves & Tabletops for EVERY Room in EVERY Venue ---
+export function getRoomSurfaces(state) {
+  const venue = getVenueConfig(state.venueType || 'villa');
+  const list = [];
+  if (venue.id === 'villa') {
+    for (const s of SURFACES) list.push({ ...s, kind: s.y < getFloorY(s.floor) - 90 ? 'shelf' : 'table' });
+  }
+  const tableStationIds = new Set([
+    'table', 'palladianTable', 'bistro', 'desk', 'chemLab', 'stove', 'toaster', 'microwave',
+    'espresso', 'display', 'candyCounter', 'bookshelf', 'bookNook', 'sink', 'piano', 'harpsichord', 'organ', 'computer',
+  ]);
+  for (const rm of venue.rooms) {
+    if (rm.building === 'outdoor' || !rm.wall || rm.id === 'stairs0' || rm.id === 'stairs1' || rm.id === 'stairs_b') continue;
+    const fy = getFloorY(rm.floor);
+    const pad = 26;
+    if (rm.x2 - rm.x1 > 120) {
+      // Upper & lower interactive wall shelves spanning the room!
+      list.push({ floor: rm.floor, x1: rm.x1 + pad, x2: rm.x2 - pad, y: fy - 186, kind: 'shelf', label: 'Top Shelf' });
+      list.push({ floor: rm.floor, x1: rm.x1 + pad, x2: rm.x2 - pad, y: fy - 134, kind: 'shelf', label: 'Wall Shelf' });
+    }
+    // Every table / desk / counter / shelf station in this room also acts as a magnetic tabletop!
+    for (const st of venue.stations) {
+      if (st.floor === rm.floor && st.x >= rm.x1 && st.x <= rm.x2 && tableStationIds.has(st.id)) {
+        const hw = Math.max(36, (st.w || 90) * 0.52);
+        list.push({ floor: rm.floor, x1: st.x - hw, x2: st.x + hw, y: fy - 68, kind: 'table', label: st.name });
+      }
+    }
+    // Generic tabletop ledge in Potion Lab / Studio / Library where painted tables sit in backdrop art
+    if (rm.artStyle === 'potion' || rm.artStyle === 'science' || rm.artStyle === 'clinic' || rm.artStyle === 'classroom') {
+      list.push({ floor: rm.floor, x1: rm.x1 + 24, x2: rm.x2 - 24, y: fy - 68, kind: 'table', label: 'Lab Table' });
+    }
+  }
+  return list;
+}
+
+export function snapPropToSurface(state, prop) {
+  const surfaces = getRoomSurfaces(state);
+  let best = null, bestDist = 36;
+  for (const s of surfaces) {
+    if (s.floor !== prop.floor) continue;
+    if (prop.x < s.x1 - 14 || prop.x > s.x2 + 14) continue;
+    const d = Math.abs(prop.y - s.y);
+    if (d < bestDist) { bestDist = d; best = s; }
+  }
+  if (best) {
+    prop.y = best.y;
+    prop.pinnedY = best.y;
+    prop.depthY = null;
+    prop.vy = 0;
+    return best;
+  }
+  const fy = getFloorY(prop.floor);
+  if (prop.y < fy - 92) {
+    // Allow free placement anywhere on a wall shelf ledge!
+    prop.pinnedY = Math.round(prop.y);
+    prop.depthY = null;
+    prop.vy = 0;
+    return { kind: 'shelf', label: 'Shelf', y: prop.pinnedY };
+  }
+  prop.pinnedY = null;
+  return null;
+}
+
+// --- Hilarious Visual Comedic Spells & Cauldron Stirring ---
+const FUNNY_SPELLS = [
+  { id: 'bigHead',     dur: 12, emoji: '🤯', msg: (n, src) => `POOF! ${src} gave ${n} a GIANT wobbly bobble-head!!` },
+  { id: 'upsideDown',  dur: 11, emoji: '🙃', msg: (n, src) => `WHOA! ${src} flipped ${n} upside-down in zero gravity!!` },
+  { id: 'frog',        dur: 11, emoji: '🐸', msg: (n, src) => `RIBBIT!! ${src} turned ${n} into a tiny crowned royal frog!!` },
+  { id: 'tiny',        dur: 11, emoji: '🐭', msg: (n, src) => `SQUEAK! ${src} shrunk ${n} down to pocket-sized mini-me!!` },
+  { id: 'rainbowHair', dur: 13, emoji: '🌈', msg: (n, src) => `SPARKLE-BOOM! ${src} gave ${n} wild disco-rainbow sparkle hair!!` },
+];
+
+export function castFunnySpell(state, char, sourceLabel = 'The magic brew') {
+  if (!char) return false;
+  const pick = FUNNY_SPELLS[Math.floor(Math.random() * FUNNY_SPELLS.length)];
+  char.gag = pick.id;
+  char.gagTimer = pick.dur;
+  char.needs.fun = clampNeed(char.needs.fun + 26);
+  showBubble(char, pick.emoji, 'speech', 3.8);
+  sound.sparkle();
+  sound.bubble();
+  const cols = ['#c78cff', '#ff7eb6', '#ffd166', '#6ee7b7', '#7ce5ff'];
+  for (let i = 0; i < 16; i++) spawnParticle(state, char.x + (Math.random() - 0.5) * 44, char.y - 46, i % 2 === 0 ? 'sparkle' : 'bubble', cols[i % cols.length]);
+  state.stars += 6;
+  postTicker(state, pick.emoji, `${pick.msg(char.name, sourceLabel)} (+6 ⭐)`);
+  return true;
+}
+
+export function triggerCauldronStir(state, st) {
+  const wf = state.worldFlags;
+  const brewColors = ['#c78cff', '#4ef2a1', '#ff6ec7', '#ffd166', '#6ce8ff', '#ff8c42'];
+  const nextCol = brewColors[((wf.cauldronBrews || 0) + 1) % brewColors.length];
+  wf.cauldronColor = nextCol;
+  wf.cauldronGlow = 6.5;
+  wf.cauldronStir = 3.8;
+  wf.cauldronBrews = (wf.cauldronBrews || 0) + 1;
+  sound.bubble();
+  sound.sparkle();
+  for (let i = 0; i < 20; i++) {
+    spawnParticle(state, st.x + (Math.random() - 0.5) * 62, st.y - 82, i % 2 === 0 ? 'bubble' : 'sparkle', nextCol);
+  }
+  state.stars += 5;
+
+  // Hilarious comedic outcome every time you stir the cauldron!
+  const victim = state.characters.find(c => !c.isPet && c.floor === st.floor && Math.abs(c.x - st.x) < 360)
+    || state.characters.find(c => !c.isPet);
+  if (victim && (wf.cauldronBrews % 3 !== 0)) {
+    castFunnySpell(state, victim, 'Stirring the witchy cauldron');
+  } else {
+    // Erupt a silly surprise prop right out of the bubbling cauldron!
+    const sillyLoot = ['duck', 'elixir', 'whoopeeCushion', 'crown', 'plushOcto', 'potion'];
+    const kind = sillyLoot[wf.cauldronBrews % sillyLoot.length];
+    if (state.props.length < 110) {
+      const np = makeProp(kind, st.x + 76, st.y - 86, st.floor);
+      np.pinnedY = null; np.vy = -175;
+      state.props.push(np);
+    }
+    postTicker(state, PROP_BY_KIND[kind].emoji, `SWIRL-SPLASH! Stirred the cauldron — out popped a glowing ${PROP_BY_KIND[kind].name}! (+5 ⭐)`);
+  }
+  return true;
+}
+
+// --- Toca Boca Tool-Use Engine (Scissors trim trees & cut hair, Watering Can blooms, Wand zaps, Camera snaps!) ---
+const TOPIARY_SHAPES = [
+  { id: 'heart', icon: '❤️', name: 'Giant Heart Topiary' },
+  { id: 'swan',  icon: '🦢', name: 'Royal Swan Topiary' },
+  { id: 'star',  icon: '⭐', name: 'Shooting-Star Topiary' },
+  { id: 'dino',  icon: '🦕', name: 'Dinosaur Topiary' },
+  { id: 'crown', icon: '👑', name: 'Royal Crown Topiary' },
+];
+
+export function findNearestTreeOrPlant(state, x, floor) {
+  const venue = getVenueConfig(state.venueType || 'villa');
+  const treeStationIds = new Set(['citrusTree', 'monsteraPalm', 'xmasTree', 'venusTrio', 'audreyII', 'orchidCase']);
+  let best = null, bestDist = 175;
+  for (const st of venue.stations) {
+    if (st.floor !== floor || !treeStationIds.has(st.id)) continue;
+    const d = Math.abs(st.x - x);
+    if (d < bestDist) { bestDist = d; best = { key: `${venue.id}_${st.id}_${Math.round(st.x)}`, x: st.x, y: st.y - 88, name: st.name }; }
+  }
+  // Villa & School Courtyard Garden Tree!
+  if ((venue.id === 'villa' || venue.id === 'school') && floor === 0 && Math.abs(1356 - x) < 180) {
+    best = { key: 'garden_tree', x: 1356, y: 420, name: 'Garden Tree' };
+  }
+  // Potted flower props
+  if (!best) {
+    const fl = state.props.find(p => (p.kind === 'flower' || p.kind === 'roseBloom' || p.kind === 'pottedPlant') && !p.heldBy && p.floor === floor && Math.abs(p.x - x) < 110);
+    if (fl) best = { key: `prop_${fl.id}`, x: fl.x, y: fl.y - 16, name: PROP_BY_KIND[fl.kind]?.name || 'Plant' };
+  }
+  return best;
+}
+
+export function useToolOnTarget(state, toolKind, x, y, floor, actorChar = null) {
+  const wf = state.worldFlags;
+  const actorName = actorChar ? actorChar.name : 'You';
+
+  // 1. SCISSORS / SHEARS -> Trim trees into sculpted Topiaries OR give hilarious Salon Haircuts!
+  if (toolKind === 'scissors' || toolKind === 'shears') {
+    const tree = findNearestTreeOrPlant(state, x, floor);
+    if (tree) {
+      if (!wf.topiaryStyle) wf.topiaryStyle = {};
+      const curIdx = TOPIARY_SHAPES.findIndex(t => t.id === wf.topiaryStyle[tree.key]);
+      const next = TOPIARY_SHAPES[(curIdx + 1) % TOPIARY_SHAPES.length];
+      wf.topiaryStyle[tree.key] = next.id;
+      sound.switchClick(true);
+      setTimeout(() => sound.switchClick(false), 90);
+      setTimeout(() => sound.sparkle(), 160);
+      for (let i = 0; i < 16; i++) spawnParticle(state, tree.x + (Math.random() - 0.5) * 84, tree.y + (Math.random() - 0.5) * 44, 'sparkle', i % 2 === 0 ? '#58c97a' : '#96e6a1');
+      if (actorChar) { showBubble(actorChar, next.icon, 'speech', 3.4); actorChar.needs.fun = clampNeed(actorChar.needs.fun + 22); }
+      state.stars += 6;
+      postTicker(state, '✂️', `SNIP-SNIP!! ${actorName} trimmed the ${tree.name} into a ${next.icon} ${next.name}! (+6 ⭐)`);
+      return true;
+    }
+    const targetChar = state.characters.find(c => !c.isPet && (!actorChar || c.id !== actorChar.id) && c.floor === floor && Math.abs(c.x - x) < 88);
+    if (targetChar) {
+      targetChar.look.customized = true;
+      const styles = HAIR_STYLES.map(h => h.id);
+      const colors = HAIR_COLORS.map(h => h.hex);
+      const nextStyle = styles[(styles.indexOf(targetChar.look.hairStyle) + 1) % styles.length];
+      const nextCol = colors[Math.floor(Math.random() * colors.length)];
+      targetChar.look.hairStyle = nextStyle;
+      targetChar.look.hairColor = nextCol;
+      sound.switchClick(true);
+      setTimeout(() => sound.switchClick(false), 85);
+      sound.sparkle();
+      showBubble(targetChar, '💇', 'speech', 3.4);
+      for (let i = 0; i < 14; i++) spawnParticle(state, targetChar.x + (Math.random() - 0.5) * 42, targetChar.y - 76, 'sparkle', nextCol);
+      state.stars += 5;
+      postTicker(state, '✂️', `SNIP-SNIP! ${actorName} gave ${targetChar.name} a fabulous wild salon haircut! (+5 ⭐)`);
+      return true;
+    }
+    return false;
+  }
+
+  // 2. WATERING CAN -> Burst giant colourful blossoms on ANY tree or plant!
+  if (toolKind === 'wateringCan') {
+    const tree = findNearestTreeOrPlant(state, x, floor);
+    if (tree) {
+      if (!wf.plantBloom) wf.plantBloom = {};
+      const nextLvl = ((wf.plantBloom[tree.key] || 0) % 3) + 1;
+      wf.plantBloom[tree.key] = nextLvl;
+      sound.splash();
+      sound.sparkle();
+      for (let i = 0; i < 16; i++) spawnParticle(state, tree.x + (Math.random() - 0.5) * 76, tree.y + (Math.random() - 0.5) * 44, i % 2 === 0 ? 'bubble' : 'sparkle', i % 2 === 0 ? '#7ce5ff' : '#ff85b3');
+      if (actorChar) showBubble(actorChar, '🌸', 'heart', 3.2);
+      state.stars += 5;
+      postTicker(state, '🌸', `SPLISH-BLOOM! ${actorName} watered the ${tree.name} — giant flowers burst open! (Level ${nextLvl}/3) (+5 ⭐)`);
+      return true;
+    }
+    return false;
+  }
+
+  // 3. MAGIC WAND -> Cast hilarious spell on character OR transmute nearby prop!
+  if (toolKind === 'wand') {
+    const targetChar = state.characters.find(c => !c.isPet && (!actorChar || c.id !== actorChar.id) && c.floor === floor && Math.abs(c.x - x) < 120)
+      || actorChar;
+    if (targetChar) {
+      return castFunnySpell(state, targetChar, `${actorName}'s Magic Wand`);
+    }
+    return false;
+  }
+
+  // 4. CAMERA -> White Camera Flash + drop a cute Polaroid Snapshot!
+  if (toolKind === 'camera') {
+    wf.cameraFlash = 0.45;
+    sound.switchClick(true);
+    sound.sparkle();
+    if (state.props.length < 110) {
+      const snap = makeProp('polaroid', x + 28, y - 24, floor);
+      snap.pinnedY = null; snap.vy = -120;
+      state.props.push(snap);
+    }
+    for (let i = 0; i < 10; i++) spawnParticle(state, x, y - 50, 'sparkle', '#fff4a6');
+    if (actorChar) showBubble(actorChar, '📸', 'speech', 2.8);
+    state.stars += 4;
+    postTicker(state, '📸', `CLICK-FLASH! ${actorName} snapped a glossy Polaroid photo! (+4 ⭐)`);
+    return true;
+  }
+
+  // 5. HOVER BROOMSTICK -> Lift off into playful flight!
+  if (toolKind === 'broomstick' && actorChar) {
+    actorChar.gag = 'broomFly';
+    actorChar.gagTimer = 11;
+    sound.sparkle();
+    showBubble(actorChar, '🧹', 'speech', 3.2);
+    state.stars += 4;
+    postTicker(state, '🧹', `WHOOSH! ${actorChar.name} zoomed into the air on the Hover Broom! (+4 ⭐)`);
+    return true;
+  }
+
+  return false;
+}
+
+export function useHeldTool(state, char) {
+  if (!char || !char.heldPropId) return false;
+  const prop = state.props.find(p => p.id === char.heldPropId);
+  if (!prop) return false;
+  const ok = useToolOnTarget(state, prop.kind, char.x, char.y, char.floor, char);
+  if (!ok && (prop.kind === 'scissors' || prop.kind === 'shears')) {
+    // If no tree/friend nearby, give themselves a cheeky fringe trim!
+    char.look.customized = true;
+    const styles = HAIR_STYLES.map(h => h.id);
+    char.look.hairStyle = styles[(styles.indexOf(char.look.hairStyle) + 1) % styles.length];
+    sound.switchClick(true); sound.sparkle();
+    showBubble(char, '💇', 'speech', 3.0);
+    for (let i = 0; i < 12; i++) spawnParticle(state, char.x, char.y - 76, 'sparkle', char.look.hairColor || '#ff85b3');
+    postTicker(state, '✂️', `SNIP-SNIP! ${char.name} gave themselves a cheeky new hairstyle! (Try bringing them near a tree too!)`);
+    return true;
+  }
+  return ok;
 }
 
 // Tap ANY prop or placed decor item (lights toggle ON/OFF; curiosities bounce with humorous quips & sparkles!)
@@ -1000,7 +1390,7 @@ export function togglePropByTap(state, prop) {
 }
 
 // Rich Toca Boca direct-tap interactions for ALL venues!
-export function toggleStationByTap(state, st) {
+export function toggleStationByTap(state, st, tapX = null, tapY = null) {
   const wf = state.worldFlags;
   switch (st.id) {
     case 'lamp':
@@ -1029,20 +1419,88 @@ export function toggleStationByTap(state, st) {
       return true;
     }
     case 'sink':
-      wf.sinkRunning = wf.sinkRunning > 0 ? 0 : 4.5; sound.splash();
-      postTicker(state, '🪥', wf.sinkRunning > 0 ? 'Splish splash! Tap running.' : 'Tap turned off.');
+      wf.sinkOn = !wf.sinkOn;
+      wf.sinkRunning = wf.sinkOn ? 999 : 0;
+      if (wf.sinkOn) {
+        sound.splash();
+        for (let i = 0; i < 6; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 20, st.y - 54, 'bubble', '#99f0ff');
+      } else {
+        sound.switchClick(false);
+      }
+      postTicker(state, '🚰', wf.sinkOn ? 'Tap turned ON — sparkling water running!' : 'Tap turned OFF.');
+      return true;
+    case 'shower':
+      wf.showerOn = !wf.showerOn;
+      sound.showerSpray(wf.showerOn);
+      if (wf.showerOn) {
+        for (let i = 0; i < 10; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 34, st.y - 108 - Math.random() * 26, 'bubble', '#c7f4ff');
+      }
+      postTicker(state, '🚿', wf.showerOn ? 'Rain shower ON — warm misty steam & spray!' : 'Rain shower switched OFF.');
       return true;
     case 'toilet':
-      wf.toiletFlush = 1.8; sound.splash();
-      for (let i = 0; i < 6; i++) spawnParticle(state, st.x, st.y - 38, 'bubble', '#99f0ff');
-      postTicker(state, '🚽', 'Whoosh! Flush!');
+      if (!wf.toiletLidOpen && (wf.toiletFlush || 0) <= 0) {
+        wf.toiletLidOpen = true;
+        wf.toiletFlush = 2.4;
+        sound.flush();
+        for (let i = 0; i < 9; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 18, st.y - 38, 'bubble', '#7ee8ff');
+        postTicker(state, '🚽', 'WHOOSH!! Swirling flush & sparkling clean loo!');
+      } else {
+        wf.toiletLidOpen = !wf.toiletLidOpen;
+        wf.toiletFlush = 2.2;
+        sound.flush();
+        for (let i = 0; i < 8; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 16, st.y - 38, 'bubble', '#7ee8ff');
+        postTicker(state, '🚽', wf.toiletLidOpen ? 'Lid lifted & flushed WHOOSH!' : 'Lid closed & flushed fresh!');
+      }
       return true;
     case 'bath':
-    case 'mosaicTub':
-      wf.bathFull = !wf.bathFull; sound.bubble();
-      if (wf.bathFull) for (let i = 0; i < 12; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 90, st.y - 36, 'bubble', '#a5f3fc');
-      postTicker(state, '🫧', wf.bathFull ? 'Warm rainbow bubble bath filled!' : 'Bath drained.');
+    case 'mosaicTub': {
+      const level = typeof wf.bathWaterLevel === 'number' ? wf.bathWaterLevel : (wf.bathFull ? 1 : 0);
+      const plugged = wf.bathPlugged !== false;
+      const dx = tapX !== null ? (tapX - st.x) : 0;
+      if (dx < -18) {
+        // Tapped the brass faucet on the left rim -> toggle bath tap ON/OFF!
+        wf.bathTapOn = !wf.bathTapOn;
+        if (wf.bathTapOn) {
+          sound.splash();
+          if (!plugged) {
+            postTicker(state, '🚰', 'Bath tap ON — water is running straight down the open plug! Tap the right side to put the plug in!');
+          } else {
+            postTicker(state, '🚰', 'Bath tap ON — filling up with warm rainbow bubbles!');
+          }
+        } else {
+          sound.switchClick(false);
+          postTicker(state, '🚰', 'Bath tap turned OFF.');
+        }
+      } else if (dx > 18) {
+        // Tapped the brass plug & chain on the right -> pull or push plug!
+        wf.bathPlugged = !plugged;
+        if (!wf.bathPlugged) {
+          wf.bathTapOn = false;
+          sound.drain();
+          for (let i = 0; i < 10; i++) spawnParticle(state, st.x + 28 + (Math.random() - 0.5) * 24, st.y - 42, 'bubble', '#a5f3fc');
+          postTicker(state, '🌀', level > 0.05 ? 'GLUG-GLUG! Pulled the bath plug — water is swirling down the drain!' : 'Bath plug pulled out.');
+        } else {
+          sound.pop();
+          postTicker(state, '🔌', 'Bath plug pushed in — tap the left faucet to run warm water!');
+        }
+      } else {
+        // Centre tap: smart cycle — if empty, plug + fill; if draining, stop; if full, pull plug to drain!
+        if (level < 0.25) {
+          wf.bathPlugged = true;
+          wf.bathTapOn = true;
+          sound.splash();
+          for (let i = 0; i < 10; i++) spawnParticle(state, st.x - 36, st.y - 46, 'bubble', '#a5f3fc');
+          postTicker(state, '🫧', 'Plug in & tap ON — filling a cosy warm bubble bath!');
+        } else {
+          wf.bathPlugged = false;
+          wf.bathTapOn = false;
+          sound.drain();
+          for (let i = 0; i < 10; i++) spawnParticle(state, st.x + 26, st.y - 42, 'bubble', '#a5f3fc');
+          postTicker(state, '🌀', 'GLUG-GLUG! Pulled the plug — watch the bath water swirl down the drain!');
+        }
+      }
       return true;
+    }
     case 'pool':
       sound.splash();
       for (let i = 0; i < 16; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 140, st.y - 34, 'bubble', '#7ce5ff');
@@ -1055,9 +1513,10 @@ export function toggleStationByTap(state, st) {
       postTicker(state, '👑', 'Royal fanfare at the Buckingham Golden Throne! (+4 ⭐)');
       return true;
     case 'altarPews':
+    case 'lectern':
       sound.cozyChord(); state.stars += 4;
       for (let i = 0; i < 12; i++) spawnParticle(state, st.x, st.y - 92, 'sparkle', '#ffe599');
-      postTicker(state, '⛪', 'Warm sunlight poured through the Village Church rose window! (+4 ⭐)');
+      postTicker(state, '⛪', st.id === 'lectern' ? 'Warm church bells & joyful sermon ringing through St. Mokka Nave! (+4 ⭐)' : 'Warm sunlight poured through the Village Church rose window! (+4 ⭐)');
       return true;
     case 'watchtower':
       wf.watchBeam = (wf.watchBeam || 0) > 0 ? 0 : 8.0;
@@ -1162,11 +1621,14 @@ export function toggleStationByTap(state, st) {
       postTicker(state, '♨️', wf.microwaveOpen ? 'Microwave door opened — drop any food inside to heat it steaming hot!' : 'Microwave door clicked shut.');
       return true;
     case 'stove':
-      sound.sparkle();
-      if (state.props.length < 34) {
-        state.props.push(makeProp('pancake', st.x, FLOOR_0_Y - 68, 0));
-        state.stars += 2;
-        postTicker(state, '🥞', 'Fluffy pancakes sizzling on the stove! (+2 ⭐)');
+      wf.ovenOn = wf.ovenOn === false ? true : false;
+      sound.switchClick(wf.ovenOn);
+      if (wf.ovenOn) {
+        sound.steam();
+        for (let i = 0; i < 8; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 44, st.y - 84, 'sparkle', '#ffb35c');
+        postTicker(state, '🔥', 'Oven switched ON! Drag any food onto the stove to roast it steaming hot!');
+      } else {
+        postTicker(state, '🍳', 'Oven switched OFF — burners cooling down safely.');
       }
       return true;
     case 'toaster':
@@ -1363,14 +1825,9 @@ export function toggleStationByTap(state, st) {
       postTicker(state, '🎆', 'BOOM! Sparkly fireworks over Mokka Island! (+5 ⭐)');
       return true;
 
-    // --- Haunted Mansion Interactions ---
+    // --- Haunted Mansion & Dracula Potion Lab Interactions ---
     case 'cauldron':
-      wf.cauldronGlow = 5.0; sound.bubble();
-      for (let i = 0; i < 12; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 44, st.y - 64, 'bubble', wf.cauldronColor || '#c78cff');
-      if (state.props.length < 36) state.props.push(makeProp('potion', st.x + 48, FLOOR_1_Y - 14, 1));
-      state.stars += 4;
-      postTicker(state, '🧪', 'Bubble bubble! Drag ANY item into the cauldron to brew magic spells! (+4 ⭐)');
-      return true;
+      return triggerCauldronStir(state, st);
     case 'secretDoor':
       wf.secretOpen = !wf.secretOpen; sound.door(wf.secretOpen);
       if (wf.secretOpen) {
@@ -1432,12 +1889,50 @@ export function stepSimulation(state, realDt) {
   const dt = Math.min(realDt, 0.05) * state.speed;
   const wf = state.worldFlags;
 
-  if (wf.sinkRunning > 0) wf.sinkRunning = Math.max(0, wf.sinkRunning - realDt);
+  if (wf.sinkRunning > 0 && !wf.sinkOn) wf.sinkRunning = Math.max(0, wf.sinkRunning - realDt);
   if (wf.toiletFlush > 0) wf.toiletFlush = Math.max(0, wf.toiletFlush - realDt);
   if (wf.toasterPop > 0) wf.toasterPop = Math.max(0, wf.toasterPop - realDt);
+
+  // Smooth Bathtub Water Fill & Plug Drain Physics!
+  if (typeof wf.bathWaterLevel !== 'number') wf.bathWaterLevel = wf.bathFull ? 1.0 : 0.0;
+  const bathPlugged = wf.bathPlugged !== false;
+  if (wf.bathTapOn && bathPlugged) {
+    wf.bathWaterLevel = Math.min(1.0, wf.bathWaterLevel + realDt * 0.28);
+    if (Math.random() < realDt * 4.5) {
+      const bSt = getActiveStations(state).find(s => s.id === 'bath' || s.id === 'mosaicTub');
+      if (bSt) spawnParticle(state, bSt.x + (Math.random() - 0.5) * 86, bSt.y - 44, 'bubble', '#a5f3fc');
+    }
+    if (wf.bathWaterLevel >= 1.0) {
+      wf.bathTapOn = false;
+      sound.sparkle();
+      postTicker(state, '🫧', 'Bubble bath is brim-full and cosy — tap switched off automatically!');
+    }
+  } else if (!bathPlugged && wf.bathWaterLevel > 0) {
+    wf.bathWaterLevel = Math.max(0, wf.bathWaterLevel - realDt * 0.34);
+    if (Math.random() < realDt * 4.2) {
+      const bSt = getActiveStations(state).find(s => s.id === 'bath' || s.id === 'mosaicTub');
+      if (bSt) spawnParticle(state, bSt.x + 24 + (Math.random() - 0.5) * 18, bSt.y - 36, 'bubble', '#99f0ff');
+    }
+    if (wf.bathWaterLevel === 0) {
+      postTicker(state, '🫧', 'Bathtub completely drained! Push the plug in & turn on the tap to refill!');
+    }
+  }
+  wf.bathFull = wf.bathWaterLevel > 0.22;
+
+  // Ambient steam puffs when Rain Shower or Oven is ON
+  if (wf.showerOn && Math.random() < realDt * 4.2) {
+    const sh = getActiveStations(state).find(s => s.id === 'shower');
+    if (sh) spawnParticle(state, sh.x + (Math.random() - 0.5) * 38, sh.y - 110 - Math.random() * 24, 'bubble', 'rgba(235, 250, 255, 0.86)');
+  }
+  if (wf.ovenOn && Math.random() < realDt * 1.8) {
+    const ov = getActiveStations(state).find(s => s.id === 'stove');
+    if (ov) spawnParticle(state, ov.x + (Math.random() - 0.5) * 34, ov.y - 90, 'bubble', 'rgba(255, 244, 224, 0.72)');
+  }
   if (wf.espressoSteam > 0) wf.espressoSteam = Math.max(0, wf.espressoSteam - realDt);
   if (wf.chemFizz > 0) wf.chemFizz = Math.max(0, wf.chemFizz - realDt);
   if (wf.cauldronGlow > 0) wf.cauldronGlow = Math.max(0, wf.cauldronGlow - realDt);
+  if (wf.cauldronStir > 0) wf.cauldronStir = Math.max(0, wf.cauldronStir - realDt);
+  if (wf.cameraFlash > 0) wf.cameraFlash = Math.max(0, wf.cameraFlash - realDt);
   if (wf.heliSpin > 0) wf.heliSpin = Math.max(0, wf.heliSpin - realDt);
   if (wf.poltergeistTimer > 0) wf.poltergeistTimer = Math.max(0, wf.poltergeistTimer - realDt);
   if (wf.skeletonDance > 0) wf.skeletonDance = Math.max(0, wf.skeletonDance - realDt);
@@ -1506,12 +2001,13 @@ export function stepSimulation(state, realDt) {
     for (const b of amb.birds) { b.x += b.vx * dt; b.phase += dt * 7; if (b.x > WORLD_W + 80) b.x = -80; }
     if (!Array.isArray(amb.vehicles)) {
       amb.vehicles = [
-        { kind: 'bus',  x: -180,          dir: 1,  speed: 102, lane: 0, cooldown: 1.5 },
-        { kind: 'bike', x: WORLD_W + 120, dir: -1, speed: 78,  lane: 1, cooldown: 3.5 },
-        { kind: 'car',  x: -260,          dir: 1,  speed: 158, lane: 1, cooldown: 7.5 },
+        { kind: 'bus',        x: -240,          dir: 1,  speed: 98,  lane: 0, cooldown: 0.8 },
+        { kind: 'bike',       x: WORLD_W + 140, dir: -1, speed: 78,  lane: 1, cooldown: 2.2 },
+        { kind: 'car_mint',   x: -360,          dir: 1,  speed: 152, lane: 0, cooldown: 4.5 },
+        { kind: 'ambulance',  x: WORLD_W + 280, dir: -1, speed: 176, lane: 1, cooldown: 7.0 },
       ];
     }
-    const pool = ['bus', 'car', 'bike', 'scooter'];
+    const pool = ['bus', 'ambulance', 'firetruck', 'car_mint', 'car_yellow', 'car_blue', 'bike', 'scooter'];
     for (const v of amb.vehicles) {
       if (v.cooldown > 0) {
         v.cooldown -= dt;
@@ -1519,13 +2015,16 @@ export function stepSimulation(state, realDt) {
           v.dir = Math.random() < 0.5 ? 1 : -1;
           v.kind = pool[Math.floor(Math.random() * pool.length)];
           v.lane = v.dir === 1 ? 0 : 1;
-          v.speed = v.kind === 'bus' ? 96 : (v.kind === 'bike' ? 74 : (v.kind === 'car' ? 164 : 132));
-          v.x = v.dir === 1 ? -220 : WORLD_W + 220;
+          v.speed = v.kind === 'bus' ? 96
+            : (v.kind === 'bike' ? 76
+            : (v.kind === 'ambulance' || v.kind === 'firetruck' ? 178
+            : (v.kind === 'scooter' ? 124 : 154)));
+          v.x = v.dir === 1 ? -260 : WORLD_W + 260;
         }
       } else {
         v.x += v.dir * v.speed * dt;
-        if ((v.dir === 1 && v.x > WORLD_W + 240) || (v.dir === -1 && v.x < -240)) {
-          v.cooldown = 4 + Math.random() * 9;
+        if ((v.dir === 1 && v.x > WORLD_W + 280) || (v.dir === -1 && v.x < -280)) {
+          v.cooldown = 3 + Math.random() * 6.5;
           if (Math.random() < 0.35) wf.mailboxFlag = true;
         }
       }
@@ -1560,18 +2059,23 @@ export function stepSimulation(state, realDt) {
         if (Math.random() < dt * 1.6) spawnParticle(state, p.x, p.y, 'sparkle', '#c78cff');
       } else {
         const fy = getFloorY(p.floor);
-        const floorBackY = fy - 52;
-        const floorFrontY = fy + 8;
-        let restY = (typeof p.depthY === 'number')
-          ? Math.max(floorBackY, Math.min(floorFrontY, p.depthY))
-          : (fy - 10);
-        for (const s of SURFACES) {
-          if (s.floor === p.floor && p.x >= s.x1 && p.x <= s.x2 && p.y <= s.y + 18) restY = Math.min(restY, s.y);
+        if (typeof p.pinnedY === 'number') {
+          p.y = p.pinnedY;
+          p.vy = 0;
+        } else {
+          const floorBackY = fy - 52;
+          const floorFrontY = fy + 8;
+          let restY = (typeof p.depthY === 'number')
+            ? Math.max(floorBackY, Math.min(floorFrontY, p.depthY))
+            : (fy - 10);
+          for (const s of getRoomSurfaces(state)) {
+            if (s.floor === p.floor && p.x >= s.x1 && p.x <= s.x2 && p.y <= s.y + 18) restY = Math.min(restY, s.y);
+          }
+          if (p.y < restY || p.vy < 0) {
+            p.vy += 680 * dt; p.y += p.vy * dt;
+            if (p.y >= restY) { p.y = restY; p.vy = 0; }
+          } else if (p.y > floorFrontY) { p.y = floorFrontY; p.vy = 0; }
         }
-        if (p.y < restY || p.vy < 0) {
-          p.vy += 680 * dt; p.y += p.vy * dt;
-          if (p.y >= restY) { p.y = restY; p.vy = 0; }
-        } else if (p.y > floorFrontY) { p.y = floorFrontY; p.vy = 0; }
       }
     }
   }
@@ -1581,6 +2085,12 @@ export function stepSimulation(state, realDt) {
     if (c.eatingTimer > 0) {
       c.eatingTimer = Math.max(0, c.eatingTimer - realDt);
       if (Math.random() < realDt * 4) spawnParticle(state, c.x + (c.facing || 1) * 8, c.y - 52, 'sparkle', '#ffd166');
+    }
+    if ((c.gagTimer || 0) > 0) {
+      c.gagTimer = Math.max(0, c.gagTimer - realDt);
+      if (c.gag === 'broomFly' && Math.random() < realDt * 5) spawnParticle(state, c.x - (c.facing || 1) * 26, c.y - 36, 'sparkle', '#ffd166');
+      if (c.gag === 'rainbowHair' && Math.random() < realDt * 5) spawnParticle(state, c.x + (Math.random() - 0.5) * 32, c.y - 84, 'sparkle', ['#ff6b9d', '#ffd166', '#6ee7b7', '#7ce5ff', '#c78cff'][Math.floor(Math.random() * 5)]);
+      if (c.gagTimer <= 0) { c.gag = null; }
     }
     if ((c.sugarDecay || 0) > 0) {
       c.sugarDecay -= dt;
@@ -1686,7 +2196,8 @@ function stepActing(state, c, dt) {
     if (k in c.needs) c.needs[k] = clampNeed(c.needs[k] + (total / dur) * dt);
   }
   if (st.id === 'bed' && Math.random() < dt * 1.4) spawnParticle(state, c.x + 14, c.y - 54, 'zzz', '#9fa8ff');
-  else if (st.id === 'bath' && Math.random() < dt * 3.0) spawnParticle(state, c.x + (Math.random() - 0.5) * 60, c.y - 36, 'bubble', '#99f0ff');
+  else if ((st.id === 'bath' || st.id === 'mosaicTub') && Math.random() < dt * 3.0) spawnParticle(state, c.x + (Math.random() - 0.5) * 60, c.y - 36, 'bubble', '#99f0ff');
+  else if (st.id === 'shower' && Math.random() < dt * 4.0) spawnParticle(state, c.x + (Math.random() - 0.5) * 34, c.y - 78, 'bubble', '#b8f3ff');
   else if (st.id === 'easel' && Math.random() < dt * 2.0) {
     const palette = ['#ff7eb6', '#ffd166', '#7ce2c3', '#6ec6ff', '#b392ff', '#ff9a76'];
     const col = palette[Math.floor(Math.random() * palette.length)];
@@ -1700,6 +2211,9 @@ function stepActing(state, c, dt) {
     spawnParticle(state, st.x + (Math.random() - 0.5) * 140, st.y - 30 - Math.random() * 140, 'bubble', '#ffffff');
   }
   if (c.actionTimer <= 0) {
+    if (st.id === 'shower') state.worldFlags.showerOn = false;
+    else if (st.id === 'sink') { state.worldFlags.sinkOn = false; state.worldFlags.sinkRunning = 0; }
+    else if (st.id === 'toilet') { state.worldFlags.toiletFlush = 2.2; state.worldFlags.toiletLidOpen = false; sound.flush(); }
     if (st.stars) state.stars += st.stars;
     showBubble(c, st.stars ? '⭐' : '✨', 'heart', 1.8);
     c.targetStationId = null; c.state = 'idle'; c.activityText = 'Feeling happy!';
@@ -1744,6 +2258,12 @@ function chooseNextAutonomousAction(state, c) {
     if (snack && Math.abs(snack.x - c.x) < 140) { givePropToCharacter(state, snack, c); c.thinkCooldown = 3.2; return; }
   }
 
+  // Natural Day/Night Circadian Sleep Rhythm (individual bedtimes between 8pm & 1am, wake 6:45am-8:30am!)
+  const h = state.timeHours;
+  const bt = c.bedtimeHour ?? 21.5;
+  const wt = c.wakeHour ?? 7.5;
+  const pastBedtime = (bt < 24) ? (h >= bt || h < wt) : (h >= (bt - 24) && h < wt);
+
   for (const st of getActiveStations(state)) {
     if (!st.action || st.capacity === 0) continue;
     if (st.petOnly && !c.isPet) continue;
@@ -1759,7 +2279,25 @@ function chooseNextAutonomousAction(state, c) {
       }
     }
     if (trait && trait.loves.includes(st.action)) score += 24;
-    if (st.id === 'bed' && isNight(state.timeHours)) score += 28;
+    if (pastBedtime && (st.id === 'bed' || st.id === 'examBed')) score += 160;
+    else if (pastBedtime && (st.id === 'sofa' || st.id === 'hammock' || st.id === 'bauhausSofa')) score += 45;
+    else if (st.id === 'bed' && h >= 8 && h < 19.5 && c.needs.energy > 45) score -= 24;
+
+    if (state.venueType === 'church') {
+      if (c.role === 'priest' && st.id === 'lectern') score += 120;
+      else if (c.role === 'choir' && st.id === 'stageMic') score += 120;
+      else if (c.role === 'organ' && (st.id === 'organ' || st.id === 'harpsichord')) score += 110;
+      else if (st.id === 'altarPews' || st.id === 'sofa') score += 68;
+    } else if (state.venueType === 'lighthouse') {
+      if (c.role === 'keeper' && (st.id === 'fresnelLens' || st.id === 'telescope' || st.id === 'chalkboard')) score += 85;
+    } else if (state.venueType === 'skichalet' && st.id === 'skiSlope') {
+      score += 55;
+    } else if (state.venueType === 'school' && (st.id === 'chalkboard' || st.id === 'desk' || st.id === 'chemLab')) {
+      score += 48;
+    } else if (state.venueType === 'hospital' && (st.id === 'xray' || st.id === 'examBed')) {
+      score += 48;
+    }
+
     if (st.floor === c.floor) score += 7;
     candidates.push({ type: 'station', id: st.id, score });
   }

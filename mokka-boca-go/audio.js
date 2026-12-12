@@ -86,6 +86,32 @@ class SoundEngine {
     this.tone(240, 0.18, 'sine', 0.05, 140, 0.04);
   }
 
+  flush() {
+    // Realistic cheerful swirling toilet flush + cistern refill hiss
+    this.noise(0.45, 0.055, 760);
+    this.tone(320, 0.36, 'sine', 0.06, 130, 0.04);
+    this.tone(240, 0.24, 'triangle', 0.04, 480, 0.34);
+  }
+
+  drain() {
+    // Bubbly bathtub drain glug-glug-gurgle!
+    this.noise(0.32, 0.04, 620);
+    [420, 340, 270, 200].forEach((f, i) => {
+      this.tone(f, 0.10, 'sine', 0.055, f * 0.65, i * 0.09);
+    });
+  }
+
+  showerSpray(on = true) {
+    this.switchClick(on);
+    if (on) this.noise(0.38, 0.036, 2600);
+  }
+
+  thunder() {
+    // Soft distant storybook rumble for Storm weather
+    this.noise(0.55, 0.045, 220);
+    this.tone(92, 0.48, 'triangle', 0.06, 48, 0.04);
+  }
+
   steam() {
     this.noise(0.28, 0.032, 2200);
     this.tone(520, 0.10, 'sine', 0.04, 620, 0.18);

@@ -93,27 +93,33 @@ export const STATIONS = [
   // --- Villa Upstairs: Bath & Art ---
   {
     id: 'easel', name: 'Art Easel', emoji: '🎨', room: 'bath', floor: 1,
-    x: 702, y: FLOOR_1_Y, w: 78, h: 136, capacity: 1, tappable: true,
+    x: 694, y: FLOOR_1_Y, w: 72, h: 136, capacity: 1, tappable: true,
     action: 'paint', verb: 'painting a masterpiece',
     effects: { fun: 26, hygiene: -4 }, duration: 7.5, stars: 5,
   },
   {
     id: 'sink', name: 'Sparkle Sink', emoji: '🪥', room: 'bath', floor: 1,
-    x: 806, y: FLOOR_1_Y, w: 78, h: 122, capacity: 1, tappable: true,
+    x: 778, y: FLOOR_1_Y, w: 72, h: 122, capacity: 1, tappable: true, stateKey: 'sinkOn',
     action: 'wash', verb: 'splashing at the sink',
     effects: { hygiene: 22, energy: 5 }, duration: 4.5,
   },
   {
     id: 'toilet', name: 'Mini Loo', emoji: '🚽', room: 'bath', floor: 1,
-    x: 884, y: FLOOR_1_Y, w: 54, h: 78, capacity: 1, tappable: true,
+    x: 856, y: FLOOR_1_Y, w: 56, h: 82, capacity: 1, tappable: true,
     action: 'loo', verb: 'using the loo',
-    effects: { hygiene: 10, energy: 4 }, duration: 3.5,
+    effects: { hygiene: 12, energy: 5 }, duration: 3.5,
   },
   {
     id: 'bath', name: 'Bubble Bath', emoji: '🫧', room: 'bath', floor: 1,
-    x: 1002, y: FLOOR_1_Y, w: 152, h: 80, capacity: 1, tappable: true, stateKey: 'bathFull',
+    x: 974, y: FLOOR_1_Y, w: 148, h: 86, capacity: 1, tappable: true, stateKey: 'bathFull',
     action: 'bath', verb: 'splashing in the bubble bath',
     effects: { hygiene: 40, fun: 14 }, duration: 7.5, seatOffset: { x: 0, y: -14 },
+  },
+  {
+    id: 'shower', name: 'Rain Shower', emoji: '🚿', room: 'bath', floor: 1,
+    x: 1102, y: FLOOR_1_Y, w: 76, h: 162, capacity: 1, tappable: true, stateKey: 'showerOn',
+    action: 'shower', verb: 'singing in the warm rain shower',
+    effects: { hygiene: 44, energy: 14, fun: 10 }, duration: 6.0,
   },
 
   // --- Villa Downstairs: Kitchen ---
@@ -325,9 +331,9 @@ export const PROP_CATALOG = [
   { kind: 'teddy',      cat: 'toys',  name: 'Sleepy Bear',  emoji: '🧸', edible: false, effects: { energy: 14, fun: 14 }, color: '#c48352' },
   { kind: 'yarn',       cat: 'toys',  name: 'Yarn Ball',    emoji: '🧶', edible: false, effects: { fun: 24 }, petLoves: true, color: '#ff77a9' },
   { kind: 'flower',     cat: 'toys',  name: 'Bouquet',      emoji: '💐', edible: false, effects: { fun: 14, social: 18 }, color: '#ff90b3' },
-  { kind: 'wand',       cat: 'toys',  name: 'Magic Wand',   emoji: '🪄', edible: false, effects: { fun: 28, hygiene: 12 }, color: '#b78cff' },
-  { kind: 'potion',     cat: 'toys',  name: 'Fizz Potion',  emoji: '🧪', edible: false, effects: { fun: 26, energy: 10 }, color: '#7ce2c3' },
-  { kind: 'elixir',     cat: 'toys',  name: 'Star Elixir',  emoji: '✨', edible: true,  effects: { fun: 34, energy: 26, hunger: 14 }, color: '#ffd166' },
+  { kind: 'wand',       cat: 'toys',  name: 'Magic Wand',   emoji: '🪄', edible: false, isTool: true, effects: { fun: 28, hygiene: 12 }, color: '#b78cff', tapQuip: 'ZAP! Give to a friend or drag onto anyone to cast a hilarious spell!' },
+  { kind: 'potion',     cat: 'toys',  name: 'Fizz Potion',  emoji: '🧪', edible: true,  isMagical: true, effects: { fun: 26, energy: 10 }, color: '#7ce2c3', tapQuip: 'Glug-fizz! Drag to a friend for a hilarious magical transformation — or toss into the cauldron!' },
+  { kind: 'elixir',     cat: 'toys',  name: 'Star Elixir',  emoji: '✨', edible: true,  isMagical: true, effects: { fun: 34, energy: 26, hunger: 14 }, color: '#ffd166', tapQuip: 'Sparkling witchy brew! Feed to any character for a hilarious surprise spell!' },
   { kind: 'mushroom',   cat: 'toys',  name: 'Glow Shroom',  emoji: '🍄', edible: false, effects: { fun: 20 }, color: '#6ee7b7' },
   { kind: 'crystalGem', cat: 'toys',  name: 'Magic Crystal',emoji: '💎', edible: false, effects: { fun: 24 }, color: '#7ce5ff' },
   { kind: 'bone',       cat: 'toys',  name: 'Skele-Bone',   emoji: '🦴', edible: false, effects: { fun: 22 }, petLoves: true, color: '#fff4d9' },
@@ -336,7 +342,10 @@ export const PROP_CATALOG = [
   { kind: 'gamepad',    cat: 'toys',  name: 'Gamepad',      emoji: '🎮', edible: false, effects: { fun: 28, social: 10 }, color: '#89c8ff' },
   { kind: 'medicine',   cat: 'toys',  name: 'Doctor Kit',   emoji: '🩺', edible: false, effects: { energy: 16, hygiene: 16 }, color: '#6ec6ff' },
   { kind: 'ball',       cat: 'toys',  name: 'Basketball',   emoji: '🏀', edible: false, effects: { fun: 26, energy: -4 }, color: '#ff944d' },
-  { kind: 'camera',     cat: 'toys',  name: 'Camera',       emoji: '📷', edible: false, effects: { fun: 22, social: 12 }, color: '#7a728a' },
+  { kind: 'camera',     cat: 'toys',  name: 'Camera',       emoji: '📷', edible: false, isTool: true, effects: { fun: 22, social: 12 }, color: '#7a728a', tapQuip: 'CLICK-FLASH! Give Camera to a friend or drag onto someone to snap a Polaroid!' },
+  { kind: 'scissors',   cat: 'toys',  name: 'Salon Scissors', emoji: '✂️', edible: false, isTool: true, effects: { fun: 20 }, color: '#ff85b3', tapSound: 'switch', tapQuip: 'SNIP-SNIP! Give to a friend or drag onto a tree to trim topiary — or onto a friend for a silly haircut!' },
+  { kind: 'whoopeeCushion', cat: 'toys', name: 'Whoopee Cushion', emoji: '💨', edible: false, isTool: true, effects: { fun: 30 }, color: '#ff6b9d', tapSound: 'pop', tapQuip: 'PRRRRT!! Place on any sofa, chair or throne for a hilarious prank!' },
+  { kind: 'polaroid',   cat: 'decor', name: 'Polaroid Snap', emoji: '🖼️', edible: false, effects: { fun: 16, social: 14 }, color: '#ffd166', tapSound: 'sparkle', tapQuip: 'Aw! A glossy instant snapshot of your favourite Mokka moment!' },
   { kind: 'book',       cat: 'toys',  name: 'Spellbook',    emoji: '📖', edible: false, effects: { fun: 20, energy: 6 },  color: '#9b82e3', tapQuip: 'Flipped open a spellbook — a tiny glittery frog hopped out and vanished!' },
   { kind: 'skateboard', cat: 'toys',  name: 'Skateboard',   emoji: '🛹', edible: false, effects: { fun: 30 },             color: '#ff7eb6', tapQuip: 'WHOOSH! The skateboard did an invisible kickflip!' },
 
@@ -403,19 +412,19 @@ export const PROP_CATALOG = [
   { kind: 'roseBloom',   cat: 'decor', name: 'Versailles Rose',emoji: '🌹', color: '#ff5e84', effects: { fun: 16, social: 12 }, tapSound: 'sparkle',   tapQuip: 'A velvety pink garden rose in full Versailles bloom!' },
 
   // Botanical Garden & Little Shop of Horrors Curiosities
-  { kind: 'wateringCan', cat: 'toys',  name: 'Watering Can',   emoji: '🚿', color: '#6ec6ff', effects: { fun: 18 },             tapSound: 'splash',    tapQuip: 'Splish-sprinkle! Every leaf perked up and did a happy wiggle!' },
+  { kind: 'wateringCan', cat: 'toys',  name: 'Watering Can',   emoji: '🚿', isTool: true, color: '#6ec6ff', effects: { fun: 18 },             tapSound: 'splash',    tapQuip: 'Splish-sprinkle! Give to a friend or drag onto any tree or plant to burst giant blossoms!' },
   { kind: 'butterfly',   cat: 'toys',  name: 'Morpho Wing',    emoji: '🦋', color: '#6ec6ff', effects: { fun: 22 },             tapSound: 'sparkle',   tapQuip: 'Flutter-flutter! A shimmering blue Morpho butterfly landed on your nose!' },
   { kind: 'seedPacket',  cat: 'toys',  name: 'Mystery Seeds',  emoji: '🌱', color: '#58c97a', effects: { fun: 20 },             tapSound: 'pop',       tapQuip: 'Rattle-rattle! Label warns: "Do NOT feed after midnight!"' },
   { kind: 'gardenGnome', cat: 'decor', name: 'Cheeky Gnome',   emoji: '🧙', color: '#e55d5d', effects: { fun: 20 },             tapSound: 'pop',       tapQuip: 'The terracotta garden gnome insists he is the Head Botanist!' },
   { kind: 'honeyBee',    cat: 'toys',  name: 'Bumblebee',      emoji: '🐝', color: '#ffd166', effects: { fun: 18 },             tapSound: 'pop',       tapQuip: 'Bzzzz! A chubby bumblebee did a tiny figure-eight waggle dance!' },
-  { kind: 'shears',      cat: 'toys',  name: 'Brass Shears',   emoji: '✂️', color: '#d4a352', effects: { fun: 14 },             tapSound: 'switch',    tapQuip: 'Snip-snip! Trimmed a bush into the shape of a giant duck!' },
+  { kind: 'shears',      cat: 'toys',  name: 'Brass Shears',   emoji: '✂️', isTool: true, color: '#d4a352', effects: { fun: 18 },             tapSound: 'switch',    tapQuip: 'SNIP-SNIP! Give to a friend or drag onto any tree to sculpt topiary art — or give a silly haircut!' },
   { kind: 'microphone',  cat: 'toys',  name: 'Doo-Wop Mic',    emoji: '🎤', color: '#c9b6ff', effects: { fun: 26, social: 14 }, tapSound: 'cozyChord', tapQuip: 'Testing 1-2-3! "Sudden-ly Sey-mour...♪"' },
   { kind: 'sunglasses',  cat: 'toys',  name: 'Cool Shades',    emoji: '🕶️', color: '#3b3346', effects: { fun: 18, social: 10 }, tapSound: 'pop',       tapQuip: 'Instant VIP superstar shades — too cool for Skid Row!' },
 
   // Dracula, Panopticon, Church, Ski Chalet, Lighthouse, School, Hospital & Theme Park Curiosities
   { kind: 'garlic',      cat: 'toys',  name: 'Garlic Braid',   emoji: '🧄', color: '#fff5e4', effects: { fun: 22 },             tapSound: 'pop',       tapQuip: 'WHOA! Count Dracula dramatically sneezed from three floors away!' },
   { kind: 'batToy',      cat: 'toys',  name: 'Giggling Bat',   emoji: '🦇', color: '#6b4f94', effects: { fun: 22 },             tapSound: 'pop',       tapQuip: 'Flap-flap! A tiny velvet fruit-bat hung upside down and giggled!' },
-  { kind: 'broomstick',  cat: 'toys',  name: 'Hover Broom',    emoji: '🧹', color: '#c48f5a', effects: { fun: 26 },             tapSound: 'sparkle',   tapQuip: 'WHOOSH! The enchanted broom swept the rug and hovered two feet off the floor!' },
+  { kind: 'broomstick',  cat: 'toys',  name: 'Hover Broom',    emoji: '🧹', isTool: true, color: '#c48f5a', effects: { fun: 26 },             tapSound: 'sparkle',   tapQuip: 'WHOOSH! Give to any friend and watch them fly hovering around the room!' },
   { kind: 'handBell',    cat: 'toys',  name: 'Choir Bell',     emoji: '🔔', color: '#ffd166', effects: { fun: 18, social: 10 }, tapSound: 'cozyChord', tapQuip: 'DING-DONG! A crystal-clear village bell chime echoed through the rafters!' },
   { kind: 'peaceDove',   cat: 'toys',  name: 'Village Dove',   emoji: '🕊️', color: '#ffffff', effects: { fun: 20, energy: 10 }, tapSound: 'sparkle',   tapQuip: 'Coo-coo! A snow-white dove fluttered a gentle circle!' },
   { kind: 'marmalade',   cat: 'food',  name: 'Marmalade Jar',  emoji: '🍊', edible: true, color: '#ff9442', effects: { hunger: 26, fun: 20 }, tapSound: 'pop', tapQuip: 'Paddington’s emergency marmalade — always keep a jar under your hat!' },
@@ -469,6 +478,9 @@ export function clampXForFloor(x, floor, buildingHint = null, layout = 'standard
   }
   if (floor === 0 || layout === 'openPark') {
     return Math.max(VILLA_LEFT + 34, Math.min(CAFE_RIGHT - 34, x));
+  }
+  if (layout === 'tower') {
+    return Math.max(724, Math.min(1316, x));
   }
   if (layout === 'loft') {
     return Math.max(VILLA_LEFT + 34, Math.min(1646, x));

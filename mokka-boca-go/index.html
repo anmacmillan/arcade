@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=18">
+<link rel="stylesheet" href="style.css?v=19">
 </head>
 <body>
 <div id="app">
@@ -45,6 +45,11 @@
       <button class="pill btn-sky" id="btnSky" title="Tap to change time of day">
         <span id="skyIcon">☀️</span>
         <span id="clockLabel">09:15</span>
+      </button>
+
+      <button class="pill btn-weather" id="btnWeather" title="Tap to change live weather across Mokka Archipelago (Sunny, Rain, Snow, Rainbow, Storm)">
+        <span id="weatherIcon">☀️</span>
+        <span id="weatherLabel">Sunny</span>
       </button>
 
       <div class="pill speed-group" role="group" aria-label="Simulation speed">
@@ -145,6 +150,7 @@
       </div>
       <div class="archipelago-tabs" id="archipelagoTabs" role="tablist" aria-label="Select Island"></div>
       <div class="island-top-right">
+        <button class="pill" id="btnIslandWeather" title="Change live archipelago weather (Sunny, Rain, Snow, Rainbow, Storm)">☀️ Weather</button>
         <button class="pill accent-mint" id="btnIslandDecor" title="Place whales, dolphins, forests, balloons & more anywhere on this island!">🎨 Decorate</button>
         <button class="pill accent-pink" id="btnWave" title="Wave to everyone playing across the archipelago!">👋 Wave</button>
         <button class="pill" id="btnIslandSave" title="Save current house now">☁️ Save</button>
@@ -307,6 +313,6 @@
     </div>
   </div>
 
-<script type="module" src="main.js?v=18"></script>
+<script type="module" src="main.js?v=19"></script>
 </body>
 </html>
