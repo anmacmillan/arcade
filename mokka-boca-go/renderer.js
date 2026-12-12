@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette, getFloorY
-} from './world.js?v=24';
-import { getVenueConfig } from './venues.js?v=24';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=24';
+} from './world.js?v=25';
+import { getVenueConfig } from './venues.js?v=25';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=25';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -2996,7 +2996,7 @@ function drawStation3D(ctx, st, state, nowSec) {
     }
     case 'citrusTree': {
       const ctImg = getSpriteImage('furn_citrus_orangerie');
-      const tKey = `${venue.id}_citrusTree_${Math.round(x)}`;
+      const tKey = `${state.venueType || 'villa'}_citrusTree_${Math.round(x)}`;
       const topiary = wf.topiaryStyle?.[tKey];
       const bloom = wf.plantBloom?.[tKey] || 0;
       drawSoftShadow(ctx, x, y + 4, 52, 10);
@@ -3010,7 +3010,7 @@ function drawStation3D(ctx, st, state, nowSec) {
     }
     case 'monsteraPalm': {
       const mpImg = getSpriteImage('furn_monstera_palm');
-      const tKey = `${venue.id}_monsteraPalm_${Math.round(x)}`;
+      const tKey = `${state.venueType || 'villa'}_monsteraPalm_${Math.round(x)}`;
       const topiary = wf.topiaryStyle?.[tKey];
       const bloom = wf.plantBloom?.[tKey] || 0;
       drawSoftShadow(ctx, x, y + 4, 62, 11);

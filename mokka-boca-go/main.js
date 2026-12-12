@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, PROP_BY_KIND, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=24';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=24';
+} from './world.js?v=25';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=25';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -14,20 +14,20 @@ import {
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   snapPropToSurface, useToolOnTarget, useHeldTool, triggerCauldronStir,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=24';
+} from './sim.js?v=25';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=24';
-import { loadRoomAssets } from './assets.js?v=24';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=24';
+} from './renderer.js?v=25';
+import { loadRoomAssets } from './assets.js?v=25';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=25';
 import {
   CLIENT_ID, PLAYER_PRESETS, ARCHIPELAGO_ISLANDS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=24';
-import { sound } from './audio.js?v=24';
+} from './cloud.js?v=25';
+import { sound } from './audio.js?v=25';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -1468,10 +1468,18 @@ function tick(now) {
   stepSimulation(state, dt);
 
   const remotePeersInHouse = onlinePlayers.filter(p => p.clientId !== CLIENT_ID && p.worldSlug === state.worldSlug);
-  viewport = renderWorld(ctx, state, viewW, viewH, nowSec, camera, drag && drag.moved ? drag : null, remotePeersInHouse, activeRoomView);
+  try {
+    viewport = renderWorld(ctx, state, viewW, viewH, nowSec, camera, drag && drag.moved ? drag : null, remotePeersInHouse, activeRoomView);
+  } catch (err) {
+    console.error('renderWorld error:', err);
+  }
 
   if (!islandOverlay.classList.contains('hidden')) {
-    islandHitZones = renderIslandMap(islandCtx, viewW, viewH, nowSec, islandPlots, onlinePlayers, state.worldSlug, islandHoverSlot, islandDecor, activeArchipelagoIsland, state.worldFlags?.weather || 'sunny');
+    try {
+      islandHitZones = renderIslandMap(islandCtx, viewW, viewH, nowSec, islandPlots, onlinePlayers, state.worldSlug, islandHoverSlot, islandDecor, activeArchipelagoIsland, state.worldFlags?.weather || 'sunny');
+    } catch (err) {
+      console.error('renderIslandMap error:', err);
+    }
   }
 
   uiRefreshAccum += dt;
