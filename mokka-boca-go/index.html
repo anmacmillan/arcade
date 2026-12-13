@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=27">
+<link rel="stylesheet" href="style.css?v=30">
 </head>
 <body>
 <div id="app">
@@ -189,27 +189,35 @@
         <label>Roof Colour</label>
         <div class="swatches" id="plotRoofSwatches"></div>
       </div>
+      <div class="ctrl-row" style="margin-bottom:10px;">
+        <label>Room Setup</label>
+        <div class="chip-row" id="plotModeChips">
+          <button class="opt-chip active" data-pmode="empty">✨ Empty Rooms (Design It Yourself!)</button>
+          <button class="opt-chip" data-pmode="furnished">🏡 Pre-Furnished</button>
+        </div>
+      </div>
       <div class="ctrl-row" style="margin-bottom:14px;">
-        <label>Building Type</label>
+        <label>House Architecture</label>
         <div class="chip-row" id="plotStyleChips">
-          <button class="opt-chip active" data-pstyle="villa">🏡 Villa</button>
-          <button class="opt-chip" data-pstyle="palladian">🏛️ Palladian</button>
+          <button class="opt-chip active" data-pstyle="villa">🏡 Cosy Villa</button>
+          <button class="opt-chip" data-pstyle="palladian">🏛️ Palladian Villa</button>
           <button class="opt-chip" data-pstyle="hundertwasser">🌈 Hundertwasser</button>
           <button class="opt-chip" data-pstyle="bauhaus">🟦 Bauhaus</button>
-          <button class="opt-chip" data-pstyle="palace">👑 Palace</button>
-          <button class="opt-chip" data-pstyle="botanique">🌿 Botanique</button>
-          <button class="opt-chip" data-pstyle="trinity">🎓 Trinity Cam</button>
-          <button class="opt-chip" data-pstyle="louvre">🏛️ Le Louvre</button>
+          <button class="opt-chip" data-pstyle="palace">👑 Royal Palace</button>
+          <button class="opt-chip" data-pstyle="botanique">🌿 Botanique Glasshouse</button>
+          <button class="opt-chip" data-pstyle="trinity">🎓 Trinity College</button>
+          <button class="opt-chip" data-pstyle="louvre">🖼️ Le Louvre</button>
           <button class="opt-chip" data-pstyle="trianon">🌸 Petit Trianon</button>
           <button class="opt-chip" data-pstyle="sweetshop">🍭 Sweet Shop</button>
           <button class="opt-chip" data-pstyle="littleshop">🪴 Little Shop</button>
-          <button class="opt-chip" data-pstyle="skichalet">⛷️ Ski Chalet</button>
-          <button class="opt-chip" data-pstyle="lighthouse">🗼 Lighthouse</button>
-          <button class="opt-chip" data-pstyle="dracula">🧛 Dracula</button>
-          <button class="opt-chip" data-pstyle="church">⛪ Church</button>
+          <button class="opt-chip" data-pstyle="skichalet">⛷️ Alpine Ski Chalet</button>
+          <button class="opt-chip" data-pstyle="lighthouse">🗼 Eddystone Lighthouse</button>
+          <button class="opt-chip" data-pstyle="dracula">🧛 Dracula Castle</button>
+          <button class="opt-chip" data-pstyle="haunted">👻 Haunted Manor</button>
+          <button class="opt-chip" data-pstyle="church">⛪ Village Church</button>
           <button class="opt-chip" data-pstyle="panopticon">🔭 Panopticon</button>
           <button class="opt-chip" data-pstyle="loft">🎄 Holiday Loft</button>
-          <button class="opt-chip" data-pstyle="school">🏫 School</button>
+          <button class="opt-chip" data-pstyle="school">🏫 Schoolhouse</button>
           <button class="opt-chip" data-pstyle="hospital">🏥 Hospital</button>
           <button class="opt-chip" data-pstyle="park">🎡 Theme Park</button>
         </div>
@@ -353,6 +361,6 @@
     </div>
   </div>
 
-<script type="module" src="main.js?v=27"></script>
+<script type="module" src="main.js?v=30"></script>
 </body>
 </html>

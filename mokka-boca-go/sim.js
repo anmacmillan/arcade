@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=27';
-import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=27';
-import { sound } from './audio.js?v=27';
+} from './world.js?v=30';
+import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=30';
+import { sound } from './audio.js?v=30';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -98,6 +98,20 @@ const FURNITURE_STATION_SPECS = {
   furnCauldron: { baseId: 'cauldron', name: 'Mini Cauldron',  emoji: '🧪', w: 92,  h: 92,  capacity: 1, action: 'brew',    verb: 'brewing sparkly bubble potions!',          effects: { fun: 30 },               duration: 5.5, stars: 4 },
   furnCatTree:  { baseId: 'catTree',  name: 'Cat Tower',      emoji: '🐱', w: 96,  h: 124, capacity: 1, action: 'play',    verb: 'climbing & purring on the cat tower!',     effects: { fun: 32, energy: 10 },   duration: 6.0, petOnly: true, petFriendly: true },
   furnScreen:   { baseId: 'changingScreen', name: 'Changing Screen', emoji: '🪞', w: 104, h: 132, capacity: 1, action: 'change', verb: 'changing behind the privacy screen ✨', effects: { fun: 20, hygiene: 12 }, duration: 2.8, stars: 3 },
+  furnStove:    { baseId: 'stove',    name: 'Chef Stove',     emoji: '🍳', w: 100, h: 118, capacity: 1, action: 'cook',    verb: 'flipping golden sizzling pancakes in a chef hat! 👨‍🍳', effects: { hunger: 36, fun: 22 }, duration: 6.5, stars: 5 },
+  furnFridge:   { baseId: 'fridge',   name: 'Retro Fridge',   emoji: '🧊', w: 96,  h: 146, capacity: 1, action: 'snack',   verb: 'grabbing chilled berries & treats',        effects: { hunger: 26 },            duration: 4.5 },
+  furnEspresso: { baseId: 'espresso', name: 'Espresso Bar',   emoji: '☕', w: 118, h: 116, capacity: 1, action: 'barista', verb: 'pouring frothy heart-art lattes ☕💕',      effects: { energy: 26, fun: 20 },   duration: 5.5, stars: 4 },
+  furnBath:     { baseId: 'bath',     name: 'Clawfoot Bath',  emoji: '🛁', w: 142, h: 108, capacity: 1, action: 'bath',    verb: 'splashing in a warm bubbly bath 🫧',       effects: { hygiene: 46, energy: 18 }, duration: 9.2, stars: 4 },
+  furnMosaicTub:{ baseId: 'mosaicTub',name: 'Mosaic Spa Tub', emoji: '🫧', w: 144, h: 112, capacity: 1, action: 'bath',    verb: 'soaking in a rainbow mosaic spa tub 🫧',   effects: { hygiene: 48, energy: 22 }, duration: 9.2, stars: 5 },
+  furnShower:   { baseId: 'shower',   name: 'Rain Shower',    emoji: '🚿', w: 76,  h: 158, capacity: 1, action: 'shower',  verb: 'singing in a warm misty rain shower 🚿',   effects: { hygiene: 46, energy: 14 }, duration: 9.2, stars: 4 },
+  furnToilet:   { baseId: 'toilet',   name: 'Flushing Loo',   emoji: '🚽', w: 60,  h: 88,  capacity: 1, action: 'loo',     verb: 'busy on the loo… (P.U.!! 💨)',             effects: { hygiene: 14, fun: 8 },   duration: 4.8 },
+  furnSink:     { baseId: 'sink',     name: 'Vanity Sink',    emoji: '🪥', w: 74,  h: 128, capacity: 1, action: 'wash',    verb: 'washing hands with minty bubbles',         effects: { hygiene: 26 },           duration: 4.2 },
+  furnOrgan:    { baseId: 'organ',    name: 'Pipe Organ',     emoji: '🎼', w: 124, h: 156, capacity: 1, action: 'music',   verb: 'playing soaring cathedral organ chords!',  effects: { fun: 34, social: 14 },   duration: 6.5, stars: 5 },
+  furnChalkboard:{baseId: 'chalkboard',name:'Chalkboard',     emoji: '✏️', w: 118, h: 126, capacity: 1, action: 'study',   verb: 'drawing hilarious chalk doodles!',         effects: { fun: 24 },               duration: 5.5, stars: 3 },
+  furnCandy:    { baseId: 'candyCounter',name:'Sweet Counter',emoji: '🍭', w: 132, h: 112, capacity: 1, action: 'snack',   verb: 'picking rainbow gummy bears & macarons!',  effects: { hunger: 16, fun: 30 },   duration: 5.0, stars: 4 },
+  furnChemLab:  { baseId: 'chemLab',  name: 'Science Lab',    emoji: '🔬', w: 124, h: 112, capacity: 1, action: 'brew',    verb: 'mixing fizzy rainbow science potions!',    effects: { fun: 30 },               duration: 6.0, stars: 5 },
+  furnChest:    { baseId: 'treasureChest', name: 'Treasure Chest', emoji: '💎', w: 88, h: 78, capacity: 1, action: 'explore', verb: 'discovering sparkling pirate jewels!', effects: { fun: 28 }, duration: 4.8, stars: 4 },
+  furnRug:      { baseId: 'sofa',     name: 'Rainbow Rug',    emoji: '🌈', w: 128, h: 42,  capacity: 2, action: 'lounge',  verb: 'lounging cosily on the fluffy rainbow rug', effects: { energy: 16, fun: 16 }, duration: 5.5, petFriendly: true },
   beanbag:      { baseId: 'sofa',     name: 'Beanbag',        emoji: '🟣', w: 72,  h: 54,  capacity: 1, action: 'lounge',  verb: 'flopping onto the squishy beanbag',        effects: { energy: 18, fun: 14 },   duration: 5.5, petFriendly: true },
   miniTent:     { baseId: 'bed',      name: 'Play Tent',      emoji: '⛺', w: 88,  h: 82,  capacity: 1, action: 'sleep',   verb: 'camping cosily inside the play tent!',     effects: { energy: 26, fun: 24 },   duration: 7.0, petFriendly: true },
   hammock:      { baseId: 'hammock',  name: 'Hammock',        emoji: '🏖️', w: 124, h: 96,  capacity: 1, action: 'lounge',  verb: 'rocking gently in the hammock',            effects: { energy: 28, fun: 20 },   duration: 7.0, petFriendly: true },
@@ -106,7 +120,8 @@ const FURNITURE_STATION_SPECS = {
 };
 
 export function getActiveStations(state) {
-  const base = getVenueConfig(state.venueType || 'villa').stations;
+  const isEmptyCanvas = !!state?.worldFlags?.emptyCanvas;
+  const base = isEmptyCanvas ? [] : getVenueConfig(state.venueType || 'villa').stations;
   if (!state?.props?.length) return base;
   const extras = [];
   for (const p of state.props) {
@@ -138,9 +153,10 @@ export function getRoomAtState(state, x, floor) {
   return rooms.find(r => r.floor === floor && x >= r.x1 && x <= r.x2) || rooms[0];
 }
 
-export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Margot's House", venueType = 'villa') {
+export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Margot's House", venueType = 'villa', opts = {}) {
+  const isEmptyCanvas = !!opts?.emptyCanvas;
   const vCfg = getVenueConfig(venueType);
-  const rawStarter = vCfg.defaultProps || [
+  const rawStarter = isEmptyCanvas ? [] : (vCfg.defaultProps || [
     // Real liftable, interactive items resting right on shelves, desks, tables & counters!
     ['book',       338, FLOOR_1_Y - 124, 1],
     ['camera',     382, FLOOR_1_Y - 124, 1],
@@ -160,8 +176,8 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
     ['cupcake',   1570, FLOOR_0_Y - 146, 0],
     ['boba',      1768, FLOOR_0_Y - 50,  0],
     ['plant',     1436, FLOOR_1_Y - 10,  1],
-  ];
-  const enrichedTuples = buildEnrichedPropsForVenue(venueType, rawStarter);
+  ]);
+  const enrichedTuples = isEmptyCanvas ? [] : buildEnrichedPropsForVenue(venueType, rawStarter);
   const starterProps = enrichedTuples.map(([k, x, y, f]) => {
     const p = makeProp(k, x, y, f);
     if (y >= getFloorY(f) - 54) p.depthY = y;
@@ -288,6 +304,10 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
       showerOn: false,
       toiletLidOpen: false,
       toiletFlush: 0,
+      toiletStink: 0,
+      toiletStinkX: 856,
+      toiletStinkY: FLOOR_1_Y,
+      emptyCanvas: isEmptyCanvas,
       ovenOn: true,
       weather: venueType === 'skichalet' ? 'snow' : ((venueType === 'haunted' || venueType === 'dracula') ? 'storm' : 'sunny'),
       fridgeOpen: false,
@@ -477,6 +497,7 @@ export function serializeWorld(state) {
       bathPlugged: state.worldFlags.bathPlugged !== false,
       bathWaterLevel: Number((state.worldFlags.bathWaterLevel ?? 1).toFixed(2)),
       ovenOn: state.worldFlags.ovenOn !== false,
+      emptyCanvas: !!state.worldFlags.emptyCanvas,
       weather: state.worldFlags.weather || 'sunny',
       topiaryStyle: { ...(state.worldFlags.topiaryStyle || {}) },
       plantBloom: { ...(state.worldFlags.plantBloom || {}) },
@@ -523,7 +544,8 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
   const base = createDefaultState(
     slug,
     slug === 'manon-house' ? "Manon's Palladio" : (snapshot?.worldTitle || fallbackTitle),
-    venueType
+    venueType,
+    { emptyCanvas: !!snapshot?.worldFlags?.emptyCanvas }
   );
   if (!snapshot || typeof snapshot !== 'object') return base;
   if (typeof snapshot.stars === 'number') base.stars = snapshot.stars;
@@ -609,7 +631,9 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
         : cy;
       cleanedSaved.push([sp.kind, cx, finalY, f, sp.isOn, sp.pinnedY, sp.customText || null, sp.customColor || null]);
     }
-    const toppedUp = buildEnrichedPropsForVenue(venueType, cleanedSaved.map(r => r.slice(0, 4)));
+    const toppedUp = snapshot.worldFlags?.emptyCanvas
+      ? cleanedSaved.map(r => r.slice(0, 4))
+      : buildEnrichedPropsForVenue(venueType, cleanedSaved.map(r => r.slice(0, 4)));
     base.props = toppedUp.map((t, idx) => {
       const isOn = idx < cleanedSaved.length ? cleanedSaved[idx][4] : true;
       const savedPinned = idx < cleanedSaved.length ? cleanedSaved[idx][5] : undefined;
@@ -843,10 +867,16 @@ export function commandChat(state, char, partner) {
 }
 
 export function clearCurrentAction(char) {
+  if (char.bathPhase === 'in_water' || char.bathPhase === 'screen_in') {
+    // Interrupt-safe bath ritual: if picked up mid-bath/shower, wrap neatly in a temporary towel that auto-expires!
+    char.towelTimer = Math.max(char.towelTimer || 0, 14);
+  }
   char.targetStationId = null;
   char.targetPartnerId = null;
   char.waypoints = [];
   char.actionTimer = 0;
+  char.bathPhase = null;
+  char.bathDuration = 0;
   char.manualCommand = false;
   if (char.state !== 'dangling') char.state = 'idle';
 }
@@ -929,8 +959,30 @@ function beginStationAction(state, char, st) {
     showBubble(char, '✨', 'speech', 2.4);
   }
   else if (stKind === 'sink') { state.worldFlags.sinkOn = true; state.worldFlags.sinkRunning = 4.2; sound.splash(); }
-  else if (stKind === 'toilet') { state.worldFlags.toiletLidOpen = true; sound.pop(); }
-  else if (stKind === 'stove') { state.worldFlags.ovenOn = true; sound.steam(); }
+  else if (stKind === 'toilet') {
+    state.worldFlags.toiletLidOpen = true;
+    state.worldFlags.toiletStink = 10.5;
+    state.worldFlags.toiletStinkX = st.x;
+    state.worldFlags.toiletStinkY = st.y;
+    char.activityText = 'Busy on the loo… (P.U.!! 💨)';
+    sound.drain();
+    showBubble(char, '😳', 'speech', 3.4);
+    for (let i = 0; i < 8; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 32, st.y - 52, 'bubble', '#84cc16');
+    // Nearby bathroom friends react humorously to the smelly loo!
+    for (const o of state.characters) {
+      if (o.id !== char.id && !o.isPet && o.floor === st.floor && Math.abs(o.x - st.x) < 220) {
+        showBubble(o, '🤢', 'speech', 3.6);
+      }
+    }
+    postTicker(state, '💨', `P.U.!! ${char.name} is on the loo — tap the toilet to flush or spritz Rose Perfume!`);
+  }
+  else if (stKind === 'stove') {
+    state.worldFlags.ovenOn = true;
+    char.activityText = 'Flipping golden pancakes in a Chef Hat! 👨‍🍳';
+    sound.steam();
+    showBubble(char, '🍳', 'speech', 3.0);
+    for (let i = 0; i < 8; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 36, st.y - 84, 'sparkle', '#ffd166');
+  }
   else if (stKind === 'tv') { state.worldFlags.tvOn = true; }
   else if (stKind === 'radio' || stKind === 'piano' || stKind === 'organ') { state.worldFlags.radioOn = true; sound.cozyChord(); }
   else if (stKind === 'espresso') { state.worldFlags.espressoSteam = 3.5; sound.steam(); }
@@ -1537,6 +1589,17 @@ export function useHeldTool(state, char) {
 export function togglePropByTap(state, prop) {
   const def = PROP_BY_KIND[prop.kind];
   if (!def) return false;
+  if (prop.kind === 'perfume' || prop.kind === 'furnToilet') {
+    if ((state.worldFlags.toiletStink || 0) > 0) {
+      state.worldFlags.toiletStink = 0;
+      if (prop.kind === 'furnToilet') sound.flush(); else sound.sparkle();
+      for (let i = 0; i < 10; i++) spawnParticle(state, prop.x + (Math.random() - 0.5) * 44, prop.y - 46, 'sparkle', '#ff9ec4');
+      postTicker(state, prop.kind === 'perfume' ? '🌸' : '🚽', prop.kind === 'perfume'
+        ? 'Spritz-spritz!! Rose Perfume cleared the smelly bathroom cloud!'
+        : 'WHOOSH!! Flushed the loo and cleared the smelly cloud!');
+      return true;
+    }
+  }
   if (prop.kind === 'presents') {
     sound.sparkle();
     const toys = ['teddy', 'wand', 'gamepad', 'camera', 'ukulele', 'duck', 'crystalGem', 'boba', 'plushOcto', 'snowGlobe', 'confettiPop'];
@@ -1627,18 +1690,19 @@ export function toggleStationByTap(state, st, tapX = null, tapY = null) {
       postTicker(state, '🚿', wf.showerOn ? 'Rain shower ON — warm misty steam & spray!' : 'Rain shower switched OFF.');
       return true;
     case 'toilet':
+      wf.toiletStink = 0; // Flushing clears any hilarious green smelly bathroom cloud!
       if (!wf.toiletLidOpen && (wf.toiletFlush || 0) <= 0) {
         wf.toiletLidOpen = true;
         wf.toiletFlush = 2.4;
         sound.flush();
         for (let i = 0; i < 9; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 18, st.y - 38, 'bubble', '#7ee8ff');
-        postTicker(state, '🚽', 'WHOOSH!! Swirling flush & sparkling clean loo!');
+        postTicker(state, '🚽', 'WHOOSH!! Swirling flush cleared the air — sparkling clean loo!');
       } else {
         wf.toiletLidOpen = !wf.toiletLidOpen;
         wf.toiletFlush = 2.2;
         sound.flush();
         for (let i = 0; i < 8; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 16, st.y - 38, 'bubble', '#7ee8ff');
-        postTicker(state, '🚽', wf.toiletLidOpen ? 'Lid lifted & flushed WHOOSH!' : 'Lid closed & flushed fresh!');
+        postTicker(state, '🚽', wf.toiletLidOpen ? 'Lid lifted & flushed WHOOSH!' : 'Lid closed & flushed sparkling fresh!');
       }
       return true;
     case 'bath':
@@ -2080,6 +2144,12 @@ export function stepSimulation(state, realDt) {
 
   if (wf.sinkRunning > 0 && !wf.sinkOn) wf.sinkRunning = Math.max(0, wf.sinkRunning - realDt);
   if (wf.toiletFlush > 0) wf.toiletFlush = Math.max(0, wf.toiletFlush - realDt);
+  if (wf.toiletStink > 0) {
+    wf.toiletStink = Math.max(0, wf.toiletStink - realDt);
+    if (Math.random() < realDt * 2.4) {
+      spawnParticle(state, (wf.toiletStinkX || 856) + (Math.random() - 0.5) * 34, (wf.toiletStinkY || FLOOR_1_Y) - 62 - Math.random() * 24, 'bubble', '#a3e635');
+    }
+  }
   if (wf.toasterPop > 0) wf.toasterPop = Math.max(0, wf.toasterPop - realDt);
 
   // Smooth Bathtub Water Fill & Plug Drain Physics!
@@ -2448,6 +2518,12 @@ function stepActing(state, c, dt) {
     if (state.worldFlags.easelStrokes.length > 42) state.worldFlags.easelStrokes.shift();
   } else if ((stKind === 'radio' || stKind === 'piano' || stKind === 'organ' || stKind === 'stageMic') && Math.random() < dt * 1.8) {
     spawnParticle(state, c.x + (Math.random() - 0.5) * 30, c.y - 68, 'note', '#ff7eb6');
+  } else if (stKind === 'stove' && Math.random() < dt * 3.2) {
+    spawnParticle(state, st.x + (Math.random() - 0.5) * 28, st.y - 96, Math.random() < 0.5 ? 'sparkle' : 'bubble', '#ffd166');
+  } else if (stKind === 'espresso' && Math.random() < dt * 2.6) {
+    spawnParticle(state, st.x + (Math.random() - 0.5) * 24, st.y - 92, 'heart', '#ff9ec4');
+  } else if (stKind === 'toilet' && Math.random() < dt * 2.8) {
+    spawnParticle(state, st.x + (Math.random() - 0.5) * 30, st.y - 68, 'bubble', '#a3e635');
   } else if ((stKind === 'cauldron' || stKind === 'chemLab') && Math.random() < dt * 2.5) {
     spawnParticle(state, st.x + (Math.random() - 0.5) * 30, st.y - 66, 'bubble', '#c78cff');
   } else if (stKind === 'skiSlope' && Math.random() < dt * 5.0) {
@@ -2456,7 +2532,23 @@ function stepActing(state, c, dt) {
   if (c.actionTimer <= 0) {
     if (stKind === 'shower') state.worldFlags.showerOn = false;
     else if (stKind === 'sink') { state.worldFlags.sinkOn = false; state.worldFlags.sinkRunning = 0; }
-    else if (stKind === 'toilet') { state.worldFlags.toiletFlush = 2.2; state.worldFlags.toiletLidOpen = false; sound.flush(); }
+    else if (stKind === 'toilet') {
+      state.worldFlags.toiletFlush = 2.4; state.worldFlags.toiletLidOpen = false;
+      state.worldFlags.toiletStink = Math.min(state.worldFlags.toiletStink || 0, 3.5); // Lingers 3.5s comedically then fades!
+      sound.flush();
+    }
+    else if (stKind === 'stove') {
+      // Chef finishes cooking -> pops out a steaming hot freshly flipped dish!
+      const dishes = ['pancake', 'croissant', 'pizza', 'waffle'];
+      const dish = dishes[Math.floor(Math.random() * dishes.length)];
+      if (state.props.length < 88) {
+        const dp = makeProp(dish, st.x + 42, st.y - 72, st.floor);
+        dp.steaming = 22; dp.vy = -100;
+        state.props.push(dp);
+      }
+      sound.sparkle();
+      postTicker(state, '👨‍🍳', `Voila!! Chef ${c.name} flipped a steaming hot ${PROP_BY_KIND[dish].name}!`);
+    }
     else if (stKind === 'changingScreen') {
       const wasInTowel = (c.towelTimer || 0) > 0;
       c.towelTimer = wasInTowel ? 0 : 28;

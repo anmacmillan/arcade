@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette, getFloorY
-} from './world.js?v=27';
-import { getVenueConfig } from './venues.js?v=27';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=27';
+} from './world.js?v=30';
+import { getVenueConfig } from './venues.js?v=30';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=30';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -134,9 +134,11 @@ export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo =
     drawProp(ctx, p, nowSec, false);
   }
 
-  // Interactive Stations
-  for (const st of venue.stations) {
-    drawStation3D(ctx, st, state, nowSec);
+  // Interactive Stations (omitted in Empty-Room Creative Mode so girls design every room from scratch!)
+  if (!state.worldFlags?.emptyCanvas) {
+    for (const st of venue.stations) {
+      drawStation3D(ctx, st, state, nowSec);
+    }
   }
 
   if (dragInfo) drawDropHints(ctx, state, venue, dragInfo, nowSec);
@@ -445,7 +447,7 @@ function drawRoomBackdrop(ctx, room, state, sky, nowSec, activeRoomId = 'town') 
   const x1 = room.x1, y1 = room.y1, w = room.x2 - room.x1, h = room.y2 - room.y1;
   const customId = state.worldFlags.roomThemes?.[room.id];
   const isStairs = room.id === 'stairs0' || room.id === 'stairs1' || room.id === 'stairs_b';
-  const img = isStairs ? null : getRoomImage(room.artStyle || room.id);
+  const img = (isStairs || state.worldFlags?.emptyCanvas) ? null : getRoomImage(room.artStyle || room.id);
 
   ctx.save();
   ctx.beginPath(); ctx.rect(x1, y1, w, h); ctx.clip();
@@ -3441,7 +3443,8 @@ function drawStation3D(ctx, st, state, nowSec) {
 
 function drawStationOverlays(ctx, state, venue, nowSec) {
   // Note: Sleeping characters tuck naturally into the real painted bed quilt (NO cartoonish purple lozenge!).
-  const bath = venue.stations.find(s => s.id === 'bath' || s.id === 'mosaicTub');
+  const isEmptyCanvas = !!state.worldFlags?.emptyCanvas;
+  const bath = isEmptyCanvas ? null : venue.stations.find(s => s.id === 'bath' || s.id === 'mosaicTub');
   if (bath) {
     const hasBathSprite = !!(bath.id === 'mosaicTub' ? getSpriteImage('furn_hundertwasser_tub') : getSpriteImage('furn_bath'));
     const bather = state.characters.find(c => c.state === 'acting' && c.targetStationId === bath.id);
@@ -3460,20 +3463,71 @@ function drawStationOverlays(ctx, state, venue, nowSec) {
       ctx.restore();
     } else if (bather && bather.bathPhase === 'in_water' && level > 0.15) {
       ctx.save();
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
-      ctx.strokeStyle = 'rgba(130, 195, 220, 0.5)'; ctx.lineWidth = 1.2;
       for (let i = 0; i < 7; i++) {
-        ctx.beginPath(); ctx.arc(bath.x - 38 + i * 13, bath.y - 40 - level * 12 + Math.sin(nowSec * 3.5 + i) * 2.5, 8.5 + (i % 3) * 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        const bx = bath.x - 38 + i * 13;
+        const by = bath.y - 40 - level * 12 + Math.sin(nowSec * 3.5 + i) * 2.5;
+        const br = 8.5 + (i % 3) * 2;
+        const bg = ctx.createRadialGradient(bx - br * 0.3, by - br * 0.3, 1, bx, by, br);
+        bg.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+        bg.addColorStop(0.75, 'rgba(232, 249, 255, 0.84)');
+        bg.addColorStop(1, 'rgba(165, 224, 245, 0.35)');
+        ctx.fillStyle = bg;
+        ctx.beginPath(); ctx.arc(bx, by, br, 0, Math.PI * 2); ctx.fill();
       }
       ctx.restore();
     }
   }
+  // Humorous Smelly Bathroom Cloud Animation (strictly ABOVE head hairline so face is 100% clear!)
+  if ((state.worldFlags.toiletStink || 0) > 0) {
+    const sx = state.worldFlags.toiletStinkX || (venue.stations.find(s => s.id === 'toilet')?.x) || 856;
+    const sy = state.worldFlags.toiletStinkY || FLOOR_1_Y;
+    const alpha = Math.min(1, state.worldFlags.toiletStink / 2.2);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    // Soft translucent lime-green smelly cloud floating cleanly above the head!
+    const sg = ctx.createRadialGradient(sx, sy - 134, 6, sx, sy - 134, 38);
+    sg.addColorStop(0, 'rgba(132, 204, 22, 0.42)');
+    sg.addColorStop(0.6, 'rgba(163, 230, 53, 0.22)');
+    sg.addColorStop(1, 'rgba(163, 230, 53, 0)');
+    ctx.fillStyle = sg; ctx.beginPath(); ctx.arc(sx, sy - 134, 38, 0, Math.PI * 2); ctx.fill();
+    // 3 wavy rising comic green stink ribbons strictly above the hairline (sy - 108 -> sy - 154)!
+    ctx.strokeStyle = 'rgba(101, 163, 13, 0.80)'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
+    for (let w = -1; w <= 1; w++) {
+      const ox = sx + w * 13;
+      const shift = Math.sin(nowSec * 5 + w * 1.6) * 4.5;
+      ctx.beginPath();
+      ctx.moveTo(ox, sy - 108);
+      ctx.quadraticCurveTo(ox + shift, sy - 122, ox - shift * 0.6, sy - 136);
+      ctx.quadraticCurveTo(ox + shift, sy - 146, ox, sy - 154);
+      ctx.stroke();
+    }
+    // Two tiny buzzing winged cartoon flies orbiting high around the stink cloud (never over eyes/hair)!
+    for (let f = 0; f < 2; f++) {
+      const ang = nowSec * (4.6 + f * 1.3) + f * 3.1;
+      const fx = sx + Math.cos(ang) * (28 + f * 7);
+      const fy = sy - 136 + Math.sin(ang * 1.4) * 10;
+      ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.ellipse(fx, fy, 2.8, 1.9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,0.88)';
+      ctx.beginPath(); ctx.ellipse(fx - 2.4, fy - 2.6, 2.5, 1.3, -0.4, 0, Math.PI * 2); ctx.ellipse(fx + 2.4, fy - 2.6, 2.5, 1.3, 0.4, 0, Math.PI * 2); ctx.fill();
+    }
+    // Cute comic "P.U.!" stink pill dynamically sized via measureText so it never clips!
+    ctx.font = '800 10.5px Fredoka, sans-serif';
+    const puText = 'P.U.! 💨';
+    const puW = Math.max(50, Math.ceil(ctx.measureText(puText).width) + 16);
+    const puBob = Math.sin(nowSec * 4) * 2.5;
+    ctx.fillStyle = '#ecfccb'; ctx.strokeStyle = '#65a30d'; ctx.lineWidth = 1.6;
+    roundRect(ctx, sx - puW / 2, sy - 174 + puBob, puW, 20, 10); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#3f6212'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(puText, sx, sy - 164 + puBob);
+    ctx.restore();
+  }
   // Foreground pass: Bath/Shower Folding Changing Screen (runs in ANY venue, with or without a tub!)
-  const activeBathChar = state.characters.find(c => c.state === 'acting' && (c.bathPhase === 'screen_in' || c.bathPhase === 'towel_wrap') && (c.targetStationId === 'bath' || c.targetStationId === 'mosaicTub' || c.targetStationId === 'shower'));
+  const activeBathChar = state.characters.find(c => c.state === 'acting' && (c.bathPhase === 'screen_in' || c.bathPhase === 'towel_wrap'));
   if (activeBathChar) {
-    const bst = venue.stations.find(s => s.id === activeBathChar.targetStationId);
-    if (bst) {
-      const sx = bst.id === 'shower' ? (bst.x - 46) : (bst.x - 56);
+    const bst = resolveTargetStation(state, venue, activeBathChar.targetStationId);
+    const bstKind = bst ? (bst.baseId || bst.id) : null;
+    if (bst && (bstKind === 'bath' || bstKind === 'mosaicTub' || bstKind === 'shower')) {
+      const sx = bstKind === 'shower' ? (bst.x - 46) : (bst.x - 56);
       drawFoldingChangingScreen(ctx, sx, bst.y, nowSec, activeBathChar.bathPhase === 'screen_in');
     }
   }
@@ -3486,7 +3540,7 @@ function drawStationOverlays(ctx, state, venue, nowSec) {
     }
   }
   // Soft frosted glass shower door anchored cleanly to wall with brass hinge bar + steam clipped INSIDE!
-  const shower = venue.stations.find(s => s.id === 'shower');
+  const shower = isEmptyCanvas ? null : venue.stations.find(s => s.id === 'shower');
   if (shower) {
     ctx.save();
     ctx.fillStyle = state.worldFlags.showerOn ? 'rgba(218, 240, 246, 0.20)' : 'rgba(218, 240, 246, 0.14)';
@@ -3756,6 +3810,10 @@ function resolveTargetStation(state, venue, targetId) {
       furnPc: 'desk', furnVanity: 'vanity', furnEasel: 'easel', furnTable: 'table',
       furnClaw: 'claw', furnArcade: 'arcade', furnBookcase: 'bookshelf', furnWardrobe: 'wardrobe',
       furnCauldron: 'cauldron', furnCatTree: 'catTree', furnScreen: 'changingScreen',
+      furnStove: 'stove', furnFridge: 'fridge', furnEspresso: 'espresso',
+      furnBath: 'bath', furnMosaicTub: 'mosaicTub', furnShower: 'shower',
+      furnToilet: 'toilet', furnSink: 'sink', furnOrgan: 'organ',
+      furnChalkboard: 'chalkboard', furnCandy: 'candyCounter', furnChemLab: 'chemLab',
       hammock: 'hammock', pool: 'pool', fireplace: 'fireplace',
     };
     return { id: targetId, baseId: KIND_TO_BASE[p.kind] || p.kind, x: p.x, y: getFloorY(p.floor ?? 0), floor: p.floor ?? 0 };
@@ -3820,25 +3878,24 @@ function drawTowelWrapAndTurban(ctx, c, nowSec, opts = {}) {
   const towelCol = c.towelColor || '#ff9ec4';
   const f = c.facing || 1;
   ctx.save();
-  // 1. Plush Pastel Bath Towel Sarong Wrap (soft tapered wrap, diagonal fold, scalloped terrycloth cuff & tucked knot!)
+  // 1. Plush Pastel Bath Towel Sarong Wrap (cleanly draped over torso with soft tapered hem & tucked bow!)
   if (wearingTowel || inShower) {
     ctx.fillStyle = towelCol; ctx.strokeStyle = INK_DEEP; ctx.lineWidth = 1.7; ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(-14, -46);
-    ctx.quadraticCurveTo(0, -49, 14, -46);
-    ctx.lineTo(18, -14);
-    ctx.quadraticCurveTo(0, -10, -18, -14);
+    ctx.moveTo(-16, -45);
+    ctx.quadraticCurveTo(0, -48, 16, -45);
+    ctx.lineTo(20, -10);
+    ctx.quadraticCurveTo(0, -6, -20, -10);
     ctx.closePath();
     ctx.fill(); ctx.stroke();
-    // Diagonal overlapping front wrap fold line + soft white terrycloth trim at top & bottom hem!
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-13, -44); ctx.quadraticCurveTo(0, -46.5, 13, -44); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(-16, -16); ctx.quadraticCurveTo(0, -13, 16, -16); ctx.stroke();
+    // Soft white terrycloth cuff trim at top & bottom hem + overlapping wrap fold!
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-14.5, -43); ctx.quadraticCurveTo(0, -45.5, 14.5, -43); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-18, -12); ctx.quadraticCurveTo(0, -9, 18, -12); ctx.stroke();
     ctx.strokeStyle = 'rgba(90, 63, 52, 0.35)'; ctx.lineWidth = 1.4;
-    ctx.beginPath(); ctx.moveTo(f * 5, -45); ctx.quadraticCurveTo(f * 2, -30, f * 7, -14); ctx.stroke();
-    // Soft plush tucked towel fold knot at upper side!
+    ctx.beginPath(); ctx.moveTo(f * 5, -44); ctx.quadraticCurveTo(f * 2, -28, f * 8, -10); ctx.stroke();
     ctx.fillStyle = towelCol; ctx.strokeStyle = INK_DEEP; ctx.lineWidth = 1.3;
-    ctx.beginPath(); ctx.ellipse(f * 8, -43, 5, 3.2, -0.25 * f, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(f * 8, -42, 5.2, 3.2, -0.25 * f, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   }
   // 2. Fluffy Twisted Spa Head Towel Turban (worn in the bath, towel-dry, & cozy walk-around!)
   if (wearingTowel || inTub) {
@@ -4084,6 +4141,95 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
   const wearingTowel = !isBehindScreen && !isInTub && !isInShower && ((c.towelTimer || 0) > 0 || isTowelWrapStage);
   if (wearingTowel || isInTub || isInShower) {
     drawTowelWrapAndTurban(ctx, c, nowSec, { inTub: isInTub, inShower: isInShower, wearingTowel });
+  }
+  // Humorous Interactive Room Telos Visuals: Chef Cooking, Toilet Comic, Artist Beret, Gamer Popcorn!
+  const isCooking = c.state === 'acting' && stKind === 'stove';
+  const isOnLoo   = c.state === 'acting' && stKind === 'toilet';
+  const isArtist  = c.state === 'acting' && stKind === 'easel';
+  const isGaming  = c.state === 'acting' && (stKind === 'tv' || stKind === 'desk' || stKind === 'arcade' || stKind === 'claw');
+  if (isCooking) {
+    // Tall puffy white Chef's Toque Hat seated snugly on head + frying pan gripped in hand tossing a spinning golden pancake!
+    const f = c.facing || 1;
+    ctx.save();
+    // Puffy Chef Hat seated snugly on crown (clean silhouette, zero inner arc overlap!)
+    ctx.fillStyle = INK_DEEP;
+    ctx.beginPath();
+    ctx.arc(-11, -93, 10.6, 0, Math.PI * 2);
+    ctx.arc(0, -98, 12.6, 0, Math.PI * 2);
+    ctx.arc(11, -93, 10.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-11, -93, 8.8, 0, Math.PI * 2);
+    ctx.arc(0, -98, 10.8, 0, Math.PI * 2);
+    ctx.arc(11, -93, 8.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = INK_DEEP; ctx.lineWidth = 1.6;
+    roundRect(ctx, -15, -89, 30, 10, 3); ctx.fill(); ctx.stroke();
+    // Cast-iron frying pan gripped at hand height tossing a golden spinning pancake!
+    const flipCycle = (nowSec * 1.45) % 1;
+    const panTilt = flipCycle < 0.22 ? -0.35 * Math.sin((flipCycle / 0.22) * Math.PI) : 0;
+    const panX = f * 15, panY = -30;
+    ctx.save(); ctx.translate(panX, panY); ctx.rotate(panTilt * f);
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-f * 4, 0); ctx.lineTo(f * 13, -2); ctx.stroke();
+    ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.ellipse(f * 18, -2, 13, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // Spinning golden pancake airborne in a smooth parabolic arc!
+    const arcH = Math.sin(flipCycle * Math.PI) * 42;
+    const cakeY = panY - 6 - arcH;
+    const cakeX = panX + f * 18;
+    ctx.save(); ctx.translate(cakeX, cakeY); ctx.rotate(flipCycle * Math.PI * 2);
+    ctx.fillStyle = '#f5b041'; ctx.strokeStyle = '#9c5a18'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.ellipse(0, 0, 10, 3.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff3b0'; ctx.beginPath(); ctx.arc(0, -1, 3, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    // Sizzling flame sparkles under the pan
+    ctx.fillStyle = '#ff9a3d';
+    for (let s = 0; s < 3; s++) {
+      const sy = panY + 6 + Math.sin(nowSec * 14 + s * 2) * 3;
+      ctx.beginPath(); ctx.arc(panX + f * (12 + s * 5), sy, 2.8, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  } else if (isOnLoo) {
+    // Shy rosy concentrating cheeks + detailed open cartoon comic book held in hands!
+    const f = c.facing || 1;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 100, 140, 0.52)';
+    ctx.beginPath(); ctx.ellipse(-12 + f * 2, -60, 6.2, 3.4, 0, 0, Math.PI * 2); ctx.ellipse(12 + f * 2, -60, 6.2, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+    // Open comic book with angled covers, white inner pages & tiny comic strips
+    ctx.save(); ctx.translate(f * 4, -34); ctx.rotate(-0.06 * f);
+    ctx.fillStyle = '#ff85b3'; ctx.strokeStyle = INK_DEEP; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-15, -10); ctx.lineTo(0, -7); ctx.lineTo(15, -10); ctx.lineTo(14, 9); ctx.lineTo(0, 12); ctx.lineTo(-14, 9); ctx.closePath(); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fffdf8';
+    ctx.beginPath(); ctx.moveTo(-12.5, -8); ctx.lineTo(-0.8, -5.5); ctx.lineTo(-0.8, 9.5); ctx.lineTo(-12, 7); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(12.5, -8); ctx.lineTo(0.8, -5.5); ctx.lineTo(0.8, 9.5); ctx.lineTo(12, 7); ctx.closePath(); ctx.fill();
+    // Tiny comic strip panels inside pages
+    ctx.fillStyle = '#ffd166'; ctx.fillRect(-10, -5, 7, 4); ctx.fillStyle = '#7ce5ff'; ctx.fillRect(3, -5, 7, 4);
+    ctx.fillStyle = '#a7f3d0'; ctx.fillRect(-10, 1, 7, 4); ctx.fillStyle = '#ff9ec4'; ctx.fillRect(3, 1, 7, 4);
+    ctx.restore();
+    ctx.restore();
+  } else if (isArtist) {
+    // Jaunty red Parisian Artist Beret + waving paint-tipped brush!
+    const f = c.facing || 1;
+    ctx.save();
+    ctx.fillStyle = '#d6455d'; ctx.strokeStyle = INK_DEEP; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.ellipse(-2, -90, 21, 9, -0.18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-2, -99); ctx.lineTo(-4, -104); ctx.stroke();
+    const wave = Math.sin(nowSec * 8) * 6;
+    ctx.strokeStyle = '#a8764c'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(f * 14, -36); ctx.lineTo(f * 30, -52 + wave); ctx.stroke();
+    ctx.fillStyle = '#ff7eb6'; ctx.beginPath(); ctx.arc(f * 31, -54 + wave, 4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  } else if (isGaming) {
+    // Cute mini retro controller / striped popcorn tub bouncing excitedly!
+    const f = c.facing || 1;
+    ctx.save();
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#ff5e84'; ctx.lineWidth = 1.8;
+    roundRect(ctx, f * 16 - 8, -42, 16, 17, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ffe57f';
+    [[-4, -44], [0, -46], [4, -44]].forEach(([px, py]) => { ctx.beginPath(); ctx.arc(f * 16 + px, py + Math.sin(nowSec * 9 + px) * 1.5, 3.6, 0, Math.PI * 2); ctx.fill(); });
+    ctx.restore();
   }
   drawCharacterMoodOverlay(ctx, c, isEating, isDozing, nowSec);
   if (isSkiing) {
@@ -4719,6 +4865,16 @@ function drawProp(ctx, p, nowSec, polterActive = false) {
       furnArcade:   ['furn_arcade', 134],
       furnChest:    ['furn_treasure_chest', 86],
       furnCauldron: ['furn_cauldron', 94],
+      furnStove:    ['furn_stove', 120],
+      furnFridge:   ['furn_fridge', 146],
+      furnEspresso: ['furn_espresso', 112],
+      furnBath:     ['furn_bath', 112],
+      furnMosaicTub:['furn_hundertwasser_tub', 118],
+      furnToilet:   ['furn_toilet', 88],
+      furnOrgan:    ['furn_organ', 150],
+      furnChalkboard:['furn_chalkboard', 124],
+      furnCandy:    ['furn_candy_counter', 110],
+      furnChemLab:  ['furn_chemlab', 114],
     };
     if (FURN_SPRITE_MAP[p.kind]) {
       const [sKey, sH] = FURN_SPRITE_MAP[p.kind];
@@ -4739,6 +4895,44 @@ function drawProp(ctx, p, nowSec, polterActive = false) {
     switch (p.kind) {
       case 'furnScreen': {
         drawFoldingChangingScreen(ctx, 0, 4, nowSec, false);
+        break;
+      }
+      case 'furnShower': {
+        // Placeable Walk-In Glass Rain Shower Cabin (works in any Empty-Room house!)
+        const on = !!p.isOn;
+        const hw = 27;
+        const tileG = ctx.createLinearGradient(-hw, -148, hw, -6);
+        tileG.addColorStop(0, '#e3faf7'); tileG.addColorStop(1, '#c4eee8');
+        ctx.fillStyle = tileG; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+        roundRect(ctx, -hw, -148, hw * 2, 142, 7); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fffdf9'; roundRect(ctx, -hw - 2, -13, hw * 2 + 4, 13, 5); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#dfb14b'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-16, -64); ctx.lineTo(-16, -138); ctx.lineTo(2, -138); ctx.stroke();
+        ctx.fillStyle = '#e8bf5a'; ctx.beginPath(); ctx.ellipse(2, -134, 11, 3.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (on) {
+          for (let i = 0; i < 6; i++) {
+            const sx = -9 + i * 3.8;
+            const phase = ((nowSec * 3.0 + i * 0.25) % 1);
+            for (let d = 0; d < 3; d++) {
+              const pr = (phase + d * 0.33) % 1;
+              ctx.fillStyle = `rgba(110, 214, 255, ${(1 - pr * 0.45) * 0.7})`;
+              ctx.beginPath(); ctx.ellipse(sx, -126 + pr * 114, 1.4, 5.5, 0.04, 0, Math.PI * 2); ctx.fill();
+            }
+          }
+        }
+        break;
+      }
+      case 'furnSink': {
+        // Placeable Swan-Tap Ceramic Vanity Sink!
+        ctx.fillStyle = '#f6efe4'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+        roundRect(ctx, -26, -64, 52, 64, 6); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.ellipse(0, -64, 28, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = '#dfb14b'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -68); ctx.quadraticCurveTo(0, -84, 8, -76); ctx.stroke();
+        ctx.fillStyle = '#dcf4ff'; ctx.strokeStyle = '#c89b6e'; ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.ellipse(0, -108, 18, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        if (p.isOn) {
+          ctx.fillStyle = 'rgba(116, 224, 255, 0.78)'; ctx.fillRect(6, -76, 4, 14);
+        }
         break;
       }
       case 'furnRug': {

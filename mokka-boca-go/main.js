@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, PROP_BY_KIND, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=27';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=27';
+} from './world.js?v=30';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=30';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -14,20 +14,20 @@ import {
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   snapPropToSurface, useToolOnTarget, useHeldTool, triggerCauldronStir,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=27';
+} from './sim.js?v=30';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=27';
-import { loadRoomAssets } from './assets.js?v=27';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=27';
+} from './renderer.js?v=30';
+import { loadRoomAssets } from './assets.js?v=30';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=30';
 import {
   CLIENT_ID, PLAYER_PRESETS, ARCHIPELAGO_ISLANDS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=27';
-import { sound } from './audio.js?v=27';
+} from './cloud.js?v=30';
+import { sound } from './audio.js?v=30';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -122,6 +122,7 @@ const buildPlotModal = document.getElementById('buildPlotModal');
 const buildPlotZone = document.getElementById('buildPlotZone');
 const plotHouseName = document.getElementById('plotHouseName');
 const plotRoofSwatches = document.getElementById('plotRoofSwatches');
+const plotModeChips = document.getElementById('plotModeChips');
 const plotStyleChips = document.getElementById('plotStyleChips');
 const buildPlotOwner = document.getElementById('buildPlotOwner');
 const btnConfirmBuildPlot = document.getElementById('btnConfirmBuildPlot');
@@ -196,6 +197,7 @@ let islandDecorKind = 'whale';
 let pendingBuildPlot = null;
 let pendingBuildRoof = 'mint';
 let pendingBuildStyle = 'villa';
+let pendingBuildMode = 'empty';
 
 function formatSlugTitle(slug) {
   const map = {
@@ -923,6 +925,7 @@ function openBuildPlotModal(plot) {
   pendingBuildPlot = plot;
   pendingBuildRoof = 'mint';
   pendingBuildStyle = 'villa';
+  pendingBuildMode = 'empty';
   buildPlotZone.textContent = plot.zone;
   plotHouseName.value = `${playerProfile.name}'s ${plot.zone.split(' ')[1] || 'Villa'}`;
   buildPlotOwner.textContent = `Built by ${playerProfile.name} (+10 ⭐ bonus!)`;
@@ -935,6 +938,12 @@ function openBuildPlotModal(plot) {
     sw.onclick = () => { pendingBuildRoof = r.id; sound.pop(); plotRoofSwatches.querySelectorAll('.swatch').forEach(b => b.classList.toggle('active', b === sw)); };
     plotRoofSwatches.appendChild(sw);
   }
+  if (plotModeChips) {
+    plotModeChips.querySelectorAll('.opt-chip').forEach(ch => {
+      ch.classList.toggle('active', ch.dataset.pmode === pendingBuildMode);
+      ch.onclick = () => { pendingBuildMode = ch.dataset.pmode; sound.pop(); plotModeChips.querySelectorAll('.opt-chip').forEach(b => b.classList.toggle('active', b === ch)); };
+    });
+  }
   plotStyleChips.querySelectorAll('.opt-chip').forEach(ch => {
     ch.classList.toggle('active', ch.dataset.pstyle === pendingBuildStyle);
     ch.onclick = () => { pendingBuildStyle = ch.dataset.pstyle; sound.pop(); plotStyleChips.querySelectorAll('.opt-chip').forEach(b => b.classList.toggle('active', b === ch)); };
@@ -946,21 +955,32 @@ btnConfirmBuildPlot.addEventListener('click', async () => {
   if (!pendingBuildPlot) return;
   const title = plotHouseName.value.trim() || `${playerProfile.name}'s Place`;
   const slotId = pendingBuildPlot.slotId;
+  const isEmpty = pendingBuildMode === 'empty';
   buildPlotModal.classList.add('hidden');
   sound.sparkle();
   try {
     const rec = await claimIslandPlot(slotId, {
-      title, owner: playerProfile.name, roofTheme: pendingBuildRoof, style: pendingBuildStyle, venueType: pendingBuildStyle,
+      title, owner: playerProfile.name, roofTheme: pendingBuildRoof, style: pendingBuildStyle, venueType: pendingBuildStyle, emptyCanvas: isEmpty,
     });
     const slug = setActiveWorldSlug(rec.slug);
-    state = createDefaultState(slug, title, pendingBuildStyle);
+    state = createDefaultState(slug, title, pendingBuildStyle, { emptyCanvas: isEmpty });
     state.worldFlags.roofTheme = pendingBuildRoof;
     state.stars += 10;
     worldLabel.textContent = state.worldTitle;
     buildCamRooms(); renderDecorPanel(); updateInspectorUI(); focusCameraView('town');
     islandOverlay.classList.add('hidden');
+    if (isEmpty) {
+      // Open the Build drawer immediately so Manon & Margot can furnish their empty rooms right away!
+      activeAssetCat = 'furniture';
+      document.querySelectorAll('.drawer-tab').forEach(t => t.classList.toggle('active', t.dataset.dtab === 'furniture'));
+      tabItems.classList.remove('hidden'); tabDecor.classList.add('hidden');
+      renderToybox();
+      toyboxDrawer.classList.remove('hidden'); updateCamDockVisibility();
+    }
     await flushCloudSave();
-    postTicker(state, '🏡', `Built "${title}" on Mokka Island! Everyone can visit it now! (+10 ⭐)`);
+    postTicker(state, '🏡', isEmpty
+      ? `Built empty "${title}" — open Build to furnish every room however you like! (+10 ⭐)`
+      : `Built "${title}" on Mokka Island! Everyone can visit it now! (+10 ⭐)`);
   } catch {
     postTicker(state, '📱', 'Could not reach the island cloud right now — try again when online!');
   }
@@ -1613,8 +1633,11 @@ function tick(now) {
       lastTickerSeq = state.tickerSeq;
       tickerEmoji.textContent = state.ticker.emoji;
       tickerText.textContent = state.ticker.text;
+      tickerEl.classList.remove('faded');
       tickerEl.classList.add('pop');
       setTimeout(() => tickerEl.classList.remove('pop'), 260);
+      if (window.__tickerFadeTimer) clearTimeout(window.__tickerFadeTimer);
+      window.__tickerFadeTimer = setTimeout(() => tickerEl.classList.add('faded'), 4500);
     }
     if (state.selectedId) updateInspectorUI();
   }
