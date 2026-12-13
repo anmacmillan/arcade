@@ -301,6 +301,39 @@ button.pill:active, a.pill:active {
   transform: translateX(-50%) translateY(28px);
 }
 
+/* Slim, unobstructed single-row pill by default so moving characters is never blocked! */
+.inspector.compact {
+  width: auto;
+  max-width: min(94vw, 620px);
+  padding: 6px 10px 6px 8px;
+  border-radius: 999px;
+  gap: 0;
+}
+.inspector.compact .insp-badge {
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  font-size: 14px;
+}
+.inspector.compact .insp-name-row strong {
+  font-size: 15px;
+}
+.inspector.compact .trait-chip,
+.inspector.compact .insp-activity,
+.inspector.compact .insp-care,
+.inspector.compact .insp-needs,
+.inspector.compact .insp-actions {
+  display: none !important;
+}
+.care-cta-btn.mini-care {
+  padding: 5px 11px;
+  font-size: 12px;
+  height: 30px;
+}
+.care-cta-btn.mini-care.hidden {
+  display: none;
+}
+
 /* Clear Guided Care Banner inside Inspector */
 .insp-care {
   display: flex;

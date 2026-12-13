@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=32';
-import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=32';
-import { sound } from './audio.js?v=32';
+} from './world.js?v=33';
+import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=33';
+import { sound } from './audio.js?v=33';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },

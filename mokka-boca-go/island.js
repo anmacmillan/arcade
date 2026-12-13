@@ -3,7 +3,7 @@
 // chugging Island Steam Train circuit + breaching Whales, leaping Dolphins,
 // drifting Hot-Air Balloon + persistent user-placed Island Sandbox Decorations!
 
-import { getRoomImage, getSpriteImage } from './assets.js?v=32';
+import { getRoomImage, getSpriteImage } from './assets.js?v=33';
 
 const INK = '#6b4e42';
 

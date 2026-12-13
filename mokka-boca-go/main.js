@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, PROP_BY_KIND, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=32';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=32';
+} from './world.js?v=33';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=33';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -15,20 +15,20 @@ import {
   snapPropToSurface, useToolOnTarget, useHeldTool, triggerCauldronStir,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle,
   awardPlayer, getCharacterCareAdvice, healSickCharacter
-} from './sim.js?v=32';
+} from './sim.js?v=33';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=32';
-import { loadRoomAssets } from './assets.js?v=32';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=32';
+} from './renderer.js?v=33';
+import { loadRoomAssets } from './assets.js?v=33';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=33';
 import {
   CLIENT_ID, PLAYER_PRESETS, ARCHIPELAGO_ISLANDS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=32';
-import { sound } from './audio.js?v=32';
+} from './cloud.js?v=33';
+import { sound } from './audio.js?v=33';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -81,8 +81,11 @@ const inspActivity = document.getElementById('inspActivity');
 const inspCare = document.getElementById('inspCare');
 const inspNeeds = document.getElementById('inspNeeds');
 const inspActions = document.getElementById('inspActions');
+const btnQuickCare = document.getElementById('btnQuickCare');
+const btnExpandInsp = document.getElementById('btnExpandInsp');
 const btnEditSelected = document.getElementById('btnEditSelected');
 const btnCloseInsp = document.getElementById('btnCloseInsp');
+let inspectorExpanded = false;
 
 const toyboxDrawer = document.getElementById('toyboxDrawer');
 const toyGrid = document.getElementById('toyGrid');
@@ -541,8 +544,16 @@ canvas.addEventListener('pointermove', (e) => {
 
   if (!drag || drag.pointerId !== e.pointerId) return;
   drag.screenX = sx; drag.screenY = sy;
-  if (!drag.moved && Math.hypot(sx - drag.startSx, sy - drag.startSy) > 9) {
+  const dragThreshold = drag.type === 'char' ? 5 : 9;
+  if (!drag.moved && Math.hypot(sx - drag.startSx, sy - drag.startSy) > dragThreshold) {
     drag.moved = true; canvas.classList.add('dragging');
+    // Immediately clear any open character popup the moment you drag so the room is 100% unobstructed!
+    if (drag.type === 'char' || drag.type === 'prop') {
+      inspectorExpanded = false;
+      state.selectedId = null;
+      inspector.classList.add('hidden');
+      updateCamDockVisibility();
+    }
     if (drag.type === 'char') {
       const c = state.characters.find(x => x.id === drag.id);
       if (c) { clearCurrentAction(c); c.state = 'dangling'; c.activityText = 'Wheee! Flying!'; sound.pickup(); }
@@ -624,7 +635,15 @@ function endPointer(e) {
     const c = state.characters.find(x => x.id === d.id);
     if (!c) return;
     if (!d.moved) {
-      state.selectedId = c.id; toyboxDrawer.classList.add('hidden');
+      // Tap selects with the slim non-blocking bottom pill (never blocks dragging!); tapping same friend again deselects!
+      if (state.selectedId === c.id && !inspectorExpanded) {
+        state.selectedId = null;
+        updateInspectorUI();
+        return;
+      }
+      state.selectedId = c.id;
+      inspectorExpanded = false;
+      toyboxDrawer.classList.add('hidden');
       if (c.look?.species === 'ghost') {
         c.ghostForceShow = 7;
         c.bubble = { emoji: '👻', kind: 'speech', timer: 3.0, maxTimer: 3.0 };
@@ -1383,8 +1402,11 @@ async function transferCharacterToHospital(char) {
 
 function updateInspectorUI() {
   const c = state.characters.find(x => x.id === state.selectedId);
-  if (!c) { inspector.classList.add('hidden'); updateCamDockVisibility(); return; }
-  inspector.classList.remove('hidden'); updateCamDockVisibility();
+  if (!c) { inspectorExpanded = false; inspector.classList.add('hidden'); updateCamDockVisibility(); return; }
+  inspector.classList.remove('hidden');
+  inspector.classList.toggle('compact', !inspectorExpanded);
+  if (btnExpandInsp) btnExpandInsp.textContent = inspectorExpanded ? '▾ Less' : '⋯ More';
+  updateCamDockVisibility();
 
   const trait = TRAITS.find(t => t.id === c.trait);
   const mood = getMoodInfo(c);
@@ -1404,42 +1426,51 @@ function updateInspectorUI() {
   inspActivity.style.whiteSpace = 'pre-line';
   btnEditSelected.classList.toggle('hidden', c.isPet);
 
-  // Plain-English Care Guidance Banner (so Margot & Manon always know how to help — including 1-tap Ambulance to Hospital!)
+  // Plain-English Care Guidance Banner + slim 1-tap quick care button on the compact pill!
+  const advice = getCharacterCareAdvice(state, c);
+  const runCareAction = () => {
+    if (!advice) return;
+    sound.ensure(); sound.pop();
+    if (advice.transferToHospital) {
+      transferCharacterToHospital(c);
+    } else if (advice.healNow || (advice.kind === 'sick' && state.venueType === 'hospital')) {
+      if (advice.stationId) commandToStation(state, c, advice.stationId, false, true);
+      healSickCharacter(state, c, 'Sunny Hospital Care');
+      updateInspectorUI(); markDirtyAndScheduleSave();
+    } else if (advice.stationId) {
+      commandToStation(state, c, advice.stationId, false, true);
+      const st = getActiveStations(state).find(s => s.id === advice.stationId);
+      if (st) { camTarget.cx = st.x; camTarget.cy = st.y - 60; clampCamera(camTarget); }
+      updateInspectorUI(); markDirtyAndScheduleSave();
+    } else if (advice.chatPartnerId) {
+      const partner = state.characters.find(o => o.id === advice.chatPartnerId);
+      if (partner) commandChat(state, c, partner);
+      updateInspectorUI(); markDirtyAndScheduleSave();
+    } else if (advice.openDrawerTab) {
+      toyboxDrawer.classList.remove('hidden');
+      const tabBtn = toyboxDrawer.querySelector(`.drawer-tab[data-dtab="${advice.openDrawerTab}"]`);
+      if (tabBtn) tabBtn.click();
+      updateCamDockVisibility();
+    }
+  };
+  if (btnQuickCare) {
+    if (advice && !inspectorExpanded) {
+      btnQuickCare.classList.remove('hidden');
+      btnQuickCare.classList.toggle('hospital-cta', !!advice.transferToHospital);
+      btnQuickCare.textContent = advice.actionLabel;
+      btnQuickCare.onclick = runCareAction;
+    } else {
+      btnQuickCare.classList.add('hidden');
+      btnQuickCare.onclick = null;
+    }
+  }
   if (inspCare) {
-    const advice = getCharacterCareAdvice(state, c);
     if (advice) {
       inspCare.classList.remove('hidden');
       inspCare.classList.toggle('urgent', !!advice.urgent);
       inspCare.innerHTML = `<div class="insp-care-copy"><strong>${advice.icon} ${escapeHtml(advice.headline)}</strong><span>${escapeHtml(advice.tip)}</span></div><button class="care-cta-btn ${advice.transferToHospital ? 'hospital-cta' : ''}" id="btnCareCta">${escapeHtml(advice.actionLabel)}</button>`;
       const cta = inspCare.querySelector('#btnCareCta');
-      if (cta) {
-        cta.onclick = () => {
-          sound.ensure(); sound.pop();
-          if (advice.transferToHospital) {
-            transferCharacterToHospital(c);
-          } else if (advice.healNow || (advice.kind === 'sick' && state.venueType === 'hospital')) {
-            if (advice.stationId) {
-              commandToStation(state, c, advice.stationId, false, true);
-            }
-            healSickCharacter(state, c, 'Sunny Hospital Care');
-            updateInspectorUI(); markDirtyAndScheduleSave();
-          } else if (advice.stationId) {
-            commandToStation(state, c, advice.stationId, false, true);
-            const st = getActiveStations(state).find(s => s.id === advice.stationId);
-            if (st) { camTarget.cx = st.x; camTarget.cy = st.y - 60; clampCamera(camTarget); }
-            updateInspectorUI(); markDirtyAndScheduleSave();
-          } else if (advice.chatPartnerId) {
-            const partner = state.characters.find(o => o.id === advice.chatPartnerId);
-            if (partner) commandChat(state, c, partner);
-            updateInspectorUI(); markDirtyAndScheduleSave();
-          } else if (advice.openDrawerTab) {
-            toyboxDrawer.classList.remove('hidden');
-            const tabBtn = toyboxDrawer.querySelector(`.drawer-tab[data-dtab="${advice.openDrawerTab}"]`);
-            if (tabBtn) tabBtn.click();
-            updateCamDockVisibility();
-          }
-        };
-      }
+      if (cta) cta.onclick = runCareAction;
     } else {
       inspCare.classList.add('hidden');
       inspCare.innerHTML = '';
@@ -1500,7 +1531,12 @@ function updateInspectorUI() {
   }
 }
 
-btnCloseInsp.addEventListener('click', () => { state.selectedId = null; updateInspectorUI(); });
+btnExpandInsp?.addEventListener('click', () => {
+  sound.ensure(); sound.pop();
+  inspectorExpanded = !inspectorExpanded;
+  updateInspectorUI();
+});
+btnCloseInsp.addEventListener('click', () => { inspectorExpanded = false; state.selectedId = null; updateInspectorUI(); });
 btnEditSelected.addEventListener('click', () => { if (state.selectedId) openStudio(state.selectedId); });
 
 // --- Expanded Character & Pet Studio ---

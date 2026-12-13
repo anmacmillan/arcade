@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette, getFloorY
-} from './world.js?v=32';
-import { getVenueConfig } from './venues.js?v=32';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=32';
+} from './world.js?v=33';
+import { getVenueConfig } from './venues.js?v=33';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=33';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
