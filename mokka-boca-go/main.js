@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, PROP_BY_KIND, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=31';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=31';
+} from './world.js?v=32';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=32';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -13,21 +13,22 @@ import {
   stepSimulation, commandToStation, commandChat, clearCurrentAction, freezeAllCharacters,
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   snapPropToSurface, useToolOnTarget, useHeldTool, triggerCauldronStir,
-  getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=31';
+  getMoodInfo, getTownHappiness, postTicker, spawnParticle,
+  awardPlayer, getCharacterCareAdvice, healSickCharacter
+} from './sim.js?v=32';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=31';
-import { loadRoomAssets } from './assets.js?v=31';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=31';
+} from './renderer.js?v=32';
+import { loadRoomAssets } from './assets.js?v=32';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=32';
 import {
   CLIENT_ID, PLAYER_PRESETS, ARCHIPELAGO_ISLANDS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=31';
-import { sound } from './audio.js?v=31';
+} from './cloud.js?v=32';
+import { sound } from './audio.js?v=32';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -77,6 +78,7 @@ const inspName = document.getElementById('inspName');
 const inspTrait = document.getElementById('inspTrait');
 const inspMood = document.getElementById('inspMood');
 const inspActivity = document.getElementById('inspActivity');
+const inspCare = document.getElementById('inspCare');
 const inspNeeds = document.getElementById('inspNeeds');
 const inspActions = document.getElementById('inspActions');
 const btnEditSelected = document.getElementById('btnEditSelected');
@@ -1342,6 +1344,43 @@ const NEED_DEFS = [
   { key: 'social', icon: '💕', label: 'Hearts' },
 ];
 
+async function transferCharacterToHospital(char) {
+  if (!char) return;
+  const charCopy = {
+    id: char.id, name: char.name, trait: char.trait, isBaby: !!char.isBaby, isPet: !!char.isPet,
+    pitch: char.pitch, look: { ...char.look },
+    needs: { ...char.needs }, sickTimer: Math.max(char.sickTimer || 0, 18), sugarCount: char.sugarCount || 3,
+    homeName: char.homeName, assignedBedLabel: char.assignedBedLabel, backstory: char.backstory,
+  };
+  sound.switchClick(true);
+  setTimeout(() => sound.cozyChord(), 120);
+  postTicker(state, '🚑', `WEE-WOO!! Ambulance taking ${char.name} straight to Sunny Hospital!`);
+  await visitIslandHouse('sunny-hospital', 'Sunny Hospital', 'sky', 'hospital');
+  // Find or bring the exact patient into Sunny Hospital and tuck them onto the Exam Bed!
+  let patient = state.characters.find(x => x.id === charCopy.id);
+  if (!patient) {
+    patient = charCopy.isPet ? makePet(charCopy) : makeCharacter({
+      ...charCopy, ...(charCopy.look || {}), floor: 1, x: 420,
+    });
+    state.characters.push(patient);
+  }
+  patient.sickTimer = charCopy.sickTimer;
+  patient.sugarCount = charCopy.sugarCount;
+  Object.assign(patient.needs, charCopy.needs);
+  const examSt = getActiveStations(state).find(s => s.id === 'examBed') || getActiveStations(state).find(s => s.id === 'bed');
+  if (examSt) {
+    patient.floor = examSt.floor;
+    patient.x = examSt.x;
+    patient.y = getFloorY(examSt.floor);
+    commandToStation(state, patient, examSt.id, false, true);
+  }
+  state.selectedId = patient.id;
+  focusCameraView(examSt?.room || 'r_up_l');
+  updateInspectorUI();
+  postTicker(state, '🏥', `Arrived at Sunny Hospital with ${patient.name}! Tap "Heal at Hospital" or drag Medicine to them (+15 ⭐)!`);
+  markDirtyAndScheduleSave();
+}
+
 function updateInspectorUI() {
   const c = state.characters.find(x => x.id === state.selectedId);
   if (!c) { inspector.classList.add('hidden'); updateCamDockVisibility(); return; }
@@ -1364,6 +1403,48 @@ function updateInspectorUI() {
   inspActivity.textContent = `${c.activityText || 'Relaxing'}${homeLine ? `\n${homeLine}` : ''}${bioLine}`;
   inspActivity.style.whiteSpace = 'pre-line';
   btnEditSelected.classList.toggle('hidden', c.isPet);
+
+  // Plain-English Care Guidance Banner (so Margot & Manon always know how to help — including 1-tap Ambulance to Hospital!)
+  if (inspCare) {
+    const advice = getCharacterCareAdvice(state, c);
+    if (advice) {
+      inspCare.classList.remove('hidden');
+      inspCare.classList.toggle('urgent', !!advice.urgent);
+      inspCare.innerHTML = `<div class="insp-care-copy"><strong>${advice.icon} ${escapeHtml(advice.headline)}</strong><span>${escapeHtml(advice.tip)}</span></div><button class="care-cta-btn ${advice.transferToHospital ? 'hospital-cta' : ''}" id="btnCareCta">${escapeHtml(advice.actionLabel)}</button>`;
+      const cta = inspCare.querySelector('#btnCareCta');
+      if (cta) {
+        cta.onclick = () => {
+          sound.ensure(); sound.pop();
+          if (advice.transferToHospital) {
+            transferCharacterToHospital(c);
+          } else if (advice.healNow || (advice.kind === 'sick' && state.venueType === 'hospital')) {
+            if (advice.stationId) {
+              commandToStation(state, c, advice.stationId, false, true);
+            }
+            healSickCharacter(state, c, 'Sunny Hospital Care');
+            updateInspectorUI(); markDirtyAndScheduleSave();
+          } else if (advice.stationId) {
+            commandToStation(state, c, advice.stationId, false, true);
+            const st = getActiveStations(state).find(s => s.id === advice.stationId);
+            if (st) { camTarget.cx = st.x; camTarget.cy = st.y - 60; clampCamera(camTarget); }
+            updateInspectorUI(); markDirtyAndScheduleSave();
+          } else if (advice.chatPartnerId) {
+            const partner = state.characters.find(o => o.id === advice.chatPartnerId);
+            if (partner) commandChat(state, c, partner);
+            updateInspectorUI(); markDirtyAndScheduleSave();
+          } else if (advice.openDrawerTab) {
+            toyboxDrawer.classList.remove('hidden');
+            const tabBtn = toyboxDrawer.querySelector(`.drawer-tab[data-dtab="${advice.openDrawerTab}"]`);
+            if (tabBtn) tabBtn.click();
+            updateCamDockVisibility();
+          }
+        };
+      }
+    } else {
+      inspCare.classList.add('hidden');
+      inspCare.innerHTML = '';
+    }
+  }
 
   inspNeeds.innerHTML = '';
   for (const nd of NEED_DEFS) {
@@ -1392,6 +1473,14 @@ function updateInspectorUI() {
     emoji: '🔍', label: 'Follow',
     fn: () => { camTarget.cx = c.x; camTarget.cy = c.y - 50; camTarget.zoom = 2.8; clampCamera(camTarget); activeRoomView = ''; updateCamButtons(); },
   });
+  if (!c.isPet && state.venueType !== 'hospital') {
+    cmds.push({
+      emoji: '🚑',
+      label: (c.sickTimer || 0) > 0 ? 'Hospital!' : 'Take to Hospital',
+      highlight: (c.sickTimer || 0) > 0,
+      fn: () => transferCharacterToHospital(c),
+    });
+  }
   const other = state.characters.find(o => o.id !== c.id);
   if (other) cmds.push({ emoji: other.isPet ? '🐾' : '💬', label: other.isPet ? `Pet ${other.name}` : `Chat ${other.name}`, fn: () => commandChat(state, c, other) });
 
@@ -1576,6 +1665,7 @@ function escapeHtml(s) {
 let lastTime = performance.now();
 let uiRefreshAccum = 0;
 
+let lastRewardSeenSeq = 0;
 function tick(now) {
   const dt = Math.min((now - lastTime) / 1000, 0.1);
   lastTime = now;
@@ -1636,6 +1726,16 @@ function tick(now) {
     updateWeatherUI();
     starsCount.textContent = Math.round(state.stars || 0);
     happyPct.textContent = `${getTownHappiness(state)}%`;
+    if ((state.lastRewardSeq || 0) !== lastRewardSeenSeq) {
+      lastRewardSeenSeq = state.lastRewardSeq || 0;
+      const statsPill = document.getElementById('townStats');
+      if (statsPill) {
+        statsPill.classList.remove('star-pop');
+        void statsPill.offsetWidth;
+        statsPill.classList.add('star-pop');
+        setTimeout(() => statsPill.classList.remove('star-pop'), 520);
+      }
+    }
 
     if (state.tickerSeq !== lastTickerSeq) {
       lastTickerSeq = state.tickerSeq;

@@ -10,7 +10,7 @@ import {
   FLOOR_1_TOP, FLOOR_1_Y, FLOOR_0_TOP, FLOOR_0_Y, FLOOR_B_TOP, FLOOR_B_Y,
   VILLA_LEFT, VILLA_RIGHT, GARDEN_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   STATIONS as VILLA_STATIONS, ROOMS as VILLA_ROOMS
-} from './world.js?v=31';
+} from './world.js?v=32';
 
 export const VENUE_TYPES = [
   { id: 'villa',         name: 'Family Villa',      emoji: '🏡', defaultRoof: 'coral',    desc: 'Storybook Villa, Garden & Mokka Café' },
@@ -855,6 +855,101 @@ export function getVenueConfig(venueType = 'villa') {
     };
   }
 
+  if (venueType === 'nursery') {
+    const LR = 1620;
+    return {
+      id: 'nursery',
+      layout: 'loft',
+      loftRight: LR,
+      signText: '🍼  MOKKA BABY NURSERY  🧸',
+      wingSign: '',
+      rooms: [
+        { id: 'nu_crib',  name: 'Sleepy Cloud Cribs', building: 'villa', floor: 1, x1: VILLA_LEFT, x2: 536,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff0f7', stripe: '#ffdceb', floorColor: '#f7e4d2' },
+        { id: 'stairs1',  name: 'Nursery Stairs',     building: 'villa', floor: 1, x1: 536,        x2: 642,  y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff7ea', stripe: '#ffebd2', floorColor: '#ecd6be' },
+        { id: 'nu_story', name: 'Lullaby Loft',       building: 'villa', floor: 1, x1: 642,        x2: 1140, y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#fff9e3', stripe: '#ffefc2', floorColor: '#f5e2cb' },
+        { id: 'nu_care',  name: 'Bath & Nappy Care',  building: 'villa', floor: 1, x1: 1140,       x2: LR,   y1: FLOOR_1_TOP, y2: FLOOR_0_TOP, wall: '#e8fbf4', stripe: '#cff5e7', floorColor: '#dff2ec' },
+        { id: 'nu_play',  name: 'Soft Play & Ball Pit', building: 'villa', floor: 0, x1: VILLA_LEFT, x2: 1140, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#eef8ff', stripe: '#d9efff', floorColor: '#f5e7d6' },
+        { id: 'nu_feed',  name: 'Highchair Café',     building: 'villa', floor: 0, x1: 1140,       x2: LR,   y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: '#fff2e6', stripe: '#ffe0c9', floorColor: '#efe0ce' },
+        { id: 'nu_yard',  name: 'Pram & Bubble Garden', building: 'outdoor', floor: 0, x1: LR,     x2: CAFE_RIGHT, y1: FLOOR_0_TOP, y2: FLOOR_0_Y + 18, wall: null, stripe: null, floorColor: '#8cd97c' },
+      ],
+      stations: [
+        { id: 'crib',          name: 'Cloud Crib',      emoji: '🍼', room: 'nu_crib',  floor: 1, x: 224,  y: FLOOR_1_Y, w: 132, h: 122, capacity: 1, tappable: true, action: 'sleep',  verb: 'napping sweetly under the spinning star mobile', effects: { energy: 40 }, duration: 8.0, seatOffset: { x: 0, y: -22 }, stars: 4 },
+        { id: 'crib2',         name: 'Starry Crib',     emoji: '🌙', room: 'nu_crib',  floor: 1, x: 422,  y: FLOOR_1_Y, w: 132, h: 122, capacity: 1, tappable: true, action: 'sleep',  verb: 'giggling cosily in the starry baby crib', effects: { energy: 40 }, duration: 8.0, seatOffset: { x: 0, y: -22 }, stars: 4 },
+        { id: 'rockingHorse',  name: 'Rocking Horse',   emoji: '🐴', room: 'nu_story', floor: 1, x: 774,  y: FLOOR_1_Y, w: 120, h: 108, capacity: 1, tappable: true, action: 'play',   verb: 'galloping happily on the pastel rocking horse!', effects: { fun: 34 }, duration: 6.0, stars: 5 },
+        { id: 'bookshelf',     name: 'Storybook Shelf', emoji: '📚', room: 'nu_story', floor: 1, x: 1012, y: FLOOR_1_Y, w: 96,  h: 138, capacity: 1, tappable: true, action: 'read',   verb: 'reading pop-up picture books together', effects: { fun: 22, social: 14 }, duration: 5.5 },
+        { id: 'bath',          name: 'Duckie Tub',      emoji: '🫧', room: 'nu_care',  floor: 1, x: 1244, y: FLOOR_1_Y, w: 142, h: 108, capacity: 1, tappable: true, stateKey: 'bathFull', action: 'bath', verb: 'splashing rubber duckies in warm nursery bubbles 🫧', effects: { hygiene: 46, fun: 20 }, duration: 9.2, seatOffset: { x: 0, y: -14 }, stars: 4 },
+        { id: 'changingTable', name: 'Changing Table',  emoji: '🧷', room: 'nu_care',  floor: 1, x: 1418, y: FLOOR_1_Y, w: 118, h: 116, capacity: 1, tappable: true, action: 'wash',   verb: 'getting a fresh nappy & baby-powder puff! ✨', effects: { hygiene: 40, fun: 12 }, duration: 5.0, stars: 4 },
+        { id: 'toilet',        name: 'Nursery Loo',     emoji: '🚽', room: 'nu_care',  floor: 1, x: 1554, y: FLOOR_1_Y, w: 58,  h: 84,  capacity: 1, tappable: true, action: 'loo',    verb: 'busy on the nursery loo… (P.U.!! 💨)', effects: { hygiene: 16 }, duration: 4.0 },
+        { id: 'ballPit',       name: 'Rainbow Ball Pit',emoji: '🔴', room: 'nu_play',  floor: 0, x: 306,  y: FLOOR_0_Y, w: 194, h: 108, capacity: 3, tappable: true, action: 'play',   verb: 'diving & giggling in the Rainbow Ball Pit!!', effects: { fun: 42, social: 22 }, duration: 6.5, stars: 6 },
+        { id: 'sofa',          name: 'Nanny Cuddle Sofa',emoji:'🛋️', room: 'nu_play',  floor: 0, x: 706,  y: FLOOR_0_Y, w: 158, h: 106, capacity: 2, action: 'lounge', verb: 'snuggling with soft plushies on the nursery sofa', effects: { energy: 24, social: 20 }, duration: 6.5, petFriendly: true },
+        { id: 'radio',         name: 'Lullaby Box',     emoji: '🎵', room: 'nu_play',  floor: 0, x: 996,  y: FLOOR_0_Y, w: 74,  h: 96,  capacity: 2, tappable: true, stateKey: 'radioOn', action: 'dance', verb: 'bouncing to twinkling nursery rhymes ♪', effects: { fun: 30, social: 14 }, duration: 6.0 },
+        { id: 'highchair',     name: 'Berry Highchair', emoji: '🍓', room: 'nu_feed',  floor: 0, x: 1236, y: FLOOR_0_Y, w: 86,  h: 116, capacity: 1, tappable: true, action: 'eat',    verb: 'munching strawberry purée in the highchair! 🍓', effects: { hunger: 38, fun: 16 }, duration: 5.5, stars: 4 },
+        { id: 'highchair2',    name: 'Honey Highchair', emoji: '🍌', room: 'nu_feed',  floor: 0, x: 1378, y: FLOOR_0_Y, w: 86,  h: 116, capacity: 1, tappable: true, action: 'eat',    verb: 'giggling with banana mashed snacks in the highchair!', effects: { hunger: 38, fun: 16 }, duration: 5.5, stars: 4 },
+        { id: 'fridge',        name: 'Warm Milk Fridge',emoji: '🍼', room: 'nu_feed',  floor: 0, x: 1532, y: FLOOR_0_Y, w: 92,  h: 154, capacity: 1, tappable: true, stateKey: 'fridgeOpen', action: 'snack', verb: 'warming sweet nursery bottles & fruit snacks', effects: { hunger: 30 }, duration: 4.8 },
+        { id: 'babyPram',      name: 'Vintage Baby Pram',emoji:'🚼', room: 'nu_yard',  floor: 0, x: 1796, y: FLOOR_0_Y, w: 138, h: 112, capacity: 1, tappable: true, action: 'lounge', verb: 'cruising gently through the sunny pram garden!', effects: { energy: 24, fun: 24 }, duration: 6.5, stars: 5 },
+      ],
+      defaultProps: [
+        ['teddy', 240, FLOOR_1_Y - 12, 1], ['plushOcto', 760, FLOOR_1_Y - 12, 1],
+        ['duck', 1240, FLOOR_1_Y - 12, 1], ['musicBox', 964, FLOOR_0_Y - 12, 0],
+        ['ball', 490, FLOOR_0_Y - 12, 0], ['strawberry', 1236, FLOOR_0_Y - 58, 0],
+        ['cupcake', 1378, FLOOR_0_Y - 58, 0], ['balloonToy', 1712, FLOOR_0_Y - 12, 0],
+      ],
+    };
+  }
+
+  if (venueType === 'graveyard') {
+    const graveRooms = makeRooms({
+      upL:  { name: 'Midnight Bell Tower', wall: '#2b2445', stripe: '#362d57', floor: '#51435c' },
+      upR:  { name: 'Gatekeeper Lodge',    wall: '#3a2d4a', stripe: '#48385c', floor: '#614a56' },
+      dnL:  { name: 'Old Stone Chapel',    wall: '#322b44', stripe: '#3f3654', floor: '#5a5066' },
+      dnR:  { name: 'Mossy Headstones',    wall: '#212640', stripe: '#2c3354', floor: '#42594a' },
+      yard: { name: 'Moonlit Graveyard',   floor: '#3b5747' },
+      terr: { name: 'Full Moon Spire',     floor: '#4c3e61' },
+      wing: { name: 'Whispering Mausoleum',wall: '#2f2748', stripe: '#3c325c', floor: '#564966' },
+    });
+    graveRooms.push(
+      { id: 'r_bs_l',   name: 'Mummy Catacombs', building: 'basement', floor: -1, x1: VILLA_LEFT, x2: 536,         y1: FLOOR_B_TOP, y2: FLOOR_B_Y + 18, wall: '#342c44', stripe: '#423857', floorColor: '#615568', artStyle: 'basement' },
+      { id: 'stairs_b', name: 'Catacomb Stairs', building: 'basement', floor: -1, x1: 536,        x2: 642,         y1: FLOOR_B_TOP, y2: FLOOR_B_Y + 18, wall: '#2a2338', stripe: '#362e47', floorColor: '#54485c' },
+      { id: 'r_bs_r',   name: 'Bone Disco Vault',building: 'basement', floor: -1, x1: 642,        x2: VILLA_RIGHT, y1: FLOOR_B_TOP, y2: FLOOR_B_Y + 18, wall: '#342c44', stripe: '#423857', floorColor: '#615568', artStyle: 'basement' },
+    );
+    return {
+      id: 'graveyard',
+      hasBasement: true,
+      signText: '🪦  SPOOKY MOKKA GRAVEYARD  👻',
+      wingSign: '🕯️  WHISPERING MAUSOLEUM  🦇',
+      rooms: graveRooms,
+      stations: [
+        { id: 'schoolBell',    name: 'Midnight Bell',    emoji: '🔔', room: 'r_up_l',  floor: 1, x: 204,  y: FLOOR_1_Y, w: 90,  h: 140, capacity: 1, tappable: true, action: 'music',   verb: 'tolling the echoing midnight graveyard bell!', effects: { fun: 26 }, duration: 5.0, stars: 4 },
+        { id: 'bookshelf',     name: 'Ghost Register',   emoji: '📜', room: 'r_up_l',  floor: 1, x: 414,  y: FLOOR_1_Y, w: 96,  h: 138, capacity: 1, tappable: true, action: 'read',    verb: 'reading silly centuries-old ghost diaries', effects: { fun: 24 }, duration: 5.5 },
+        { id: 'fireplace',     name: 'Keeper Hearth',    emoji: '🔥', room: 'r_up_r',  floor: 1, x: 742,  y: FLOOR_1_Y, w: 124, h: 142, capacity: 1, tappable: true, action: 'lounge',  verb: 'warming bony fingers by the gatekeeper hearth', effects: { energy: 24 }, duration: 6.0 },
+        { id: 'bed',           name: 'Gatekeeper Bunk',  emoji: '🛏️', room: 'r_up_r',  floor: 1, x: 984,  y: FLOOR_1_Y, w: 158, h: 118, capacity: 1, action: 'sleep',   verb: 'dozing while owls hoot outside the cemetery', effects: { energy: 34 }, duration: 8.0, seatOffset: { x: 0, y: -22 } },
+        { id: 'organ',         name: 'Chapel Organ',     emoji: '🎹', room: 'r_dn_l',  floor: 0, x: 204,  y: FLOOR_0_Y, w: 122, h: 156, capacity: 1, tappable: true, action: 'music',   verb: 'playing dramatic spooky phantom chords!', effects: { fun: 34, social: 14 }, duration: 6.5, stars: 5 },
+        { id: 'cauldron',      name: 'Mist Cauldron',    emoji: '🧪', room: 'r_dn_l',  floor: 0, x: 418,  y: FLOOR_0_Y, w: 132, h: 124, capacity: 1, tappable: true, action: 'brew',    verb: 'stirring swirly purple graveyard fog!', effects: { fun: 36 }, duration: 6.5, stars: 6 },
+        { id: 'spookyGrave',   name: 'Baron Sneeze',     emoji: '🪦', room: 'r_dn_r',  floor: 0, x: 774,  y: FLOOR_0_Y, w: 126, h: 132, capacity: 1, tappable: true, action: 'explore', verb: 'peeking behind Baron Sneeze’s giggling gravestone!', effects: { fun: 32, social: 14 }, duration: 5.5, stars: 5 },
+        { id: 'spookyGrave2',  name: 'Lady Giggles',     emoji: '👻', room: 'r_dn_r',  floor: 0, x: 994,  y: FLOOR_0_Y, w: 126, h: 132, capacity: 1, tappable: true, action: 'explore', verb: 'playing peek-a-boo with a friendly gravestone ghost!', effects: { fun: 32, social: 14 }, duration: 5.5, stars: 5 },
+        // Underground Mummy Catacombs & Bone Disco!
+        { id: 'sarcophagus',   name: 'Mummy Sarcophagus',emoji: '⚰️', room: 'r_bs_l',  floor: -1, x: 248, y: FLOOR_B_Y, w: 156, h: 124, capacity: 1, tappable: true, action: 'secret',  verb: 'knocking on the carved stone sarcophagus lid!', effects: { fun: 36 }, duration: 6.0, stars: 6 },
+        { id: 'polterBell',    name: 'Poltergeist Bell', emoji: '🔔', room: 'r_bs_l',  floor: -1, x: 438, y: FLOOR_B_Y, w: 92,  h: 112, capacity: 0, tappable: true },
+        { id: 'skeletonStage', name: 'Bone Disco Stage', emoji: '💀', room: 'r_bs_r',  floor: -1, x: 774, y: FLOOR_B_Y, w: 164, h: 114, capacity: 2, tappable: true, action: 'dance',   verb: 'boogieing at the midnight Skeleton Bone Disco!', effects: { fun: 40, social: 18 }, duration: 6.5, stars: 6 },
+        { id: 'treasureChest', name: 'Catacomb Vault',   emoji: '💎', room: 'r_bs_r',  floor: -1, x: 994, y: FLOOR_B_Y, w: 136, h: 116, capacity: 1, tappable: true, action: 'secret',  verb: 'finding glowing crypt gems & skeleton keys', effects: { fun: 34 }, duration: 6.0, stars: 6 },
+        // Moonlit Courtyard, Whispering Mausoleum & Full Moon Spire!
+        { id: 'spookyGrave3',  name: 'Count Nap Tomb',   emoji: '🪦', room: 'yard',    floor: 0, x: 1236, y: FLOOR_0_Y, w: 126, h: 132, capacity: 1, tappable: true, action: 'explore', verb: 'waking up Count Nap’s sleepy yard ghost! BOO!', effects: { fun: 34 }, duration: 5.5, stars: 5 },
+        { id: 'pumpkins',      name: 'Lantern Patch',    emoji: '🎃', room: 'yard',    floor: 0, x: 1384, y: FLOOR_0_Y, w: 124, h: 88,  capacity: 1, tappable: true, action: 'garden',  verb: 'lighting glowing grinning pumpkins in the mist', effects: { fun: 26 }, duration: 5.0, stars: 4 },
+        { id: 'crystal',       name: 'Mausoleum Orb',    emoji: '🔮', room: 'wing',    floor: 0, x: 1584, y: FLOOR_0_Y, w: 124, h: 118, capacity: 1, tappable: true, action: 'fortune', verb: 'spotting friendly ghosts in the glowing crystal orb', effects: { fun: 32, social: 14 }, duration: 6.0, stars: 5 },
+        { id: 'bistro',        name: 'Midnight Cocoa',   emoji: '☕', room: 'wing',    floor: 0, x: 1776, y: FLOOR_0_Y, w: 130, h: 98,  capacity: 2, action: 'cafeChat', verb: 'sipping marshmallow ghost cocoa by candlelight', effects: { hunger: 28, social: 18 }, duration: 6.0 },
+        { id: 'telescope',     name: 'Full Moon Scope',  emoji: '🔭', room: 'terrace', floor: 1, x: 1544, y: FLOOR_1_Y, w: 84,  h: 126, capacity: 1, tappable: true, action: 'stargaze', verb: 'counting friendly bats flying past the full moon', effects: { fun: 30 }, duration: 6.0, stars: 5 },
+        { id: 'lounger',       name: 'Moonlit Bench',    emoji: '🦇', room: 'terrace', floor: 1, x: 1732, y: FLOOR_1_Y, w: 148, h: 106, capacity: 2, action: 'lounge',  verb: 'enjoying the spooky starry graveyard breeze', effects: { energy: 22, fun: 16 }, duration: 6.0, petFriendly: true },
+      ],
+      defaultProps: [
+        ['lantern', 290, FLOOR_0_Y - 12, 0], ['candle', 148, FLOOR_0_Y - 12, 0],
+        ['bone', 336, FLOOR_B_Y - 12, -1], ['goldKey', 892, FLOOR_B_Y - 12, -1],
+        ['mushroom', 480, FLOOR_0_Y - 12, 0], ['batToy', 710, FLOOR_1_Y - 12, 1],
+        ['spider', 910, FLOOR_0_Y - 12, 0], ['potion', 1646, FLOOR_0_Y - 12, 0],
+        ['roseBloom', 1188, FLOOR_0_Y - 12, 0],
+      ],
+    };
+  }
+
   if (venueType === 'haunted') {
     const hauntedRooms = makeRooms({
       upL:  { name: 'Witch Attic',   wall: '#342c54', stripe: '#403666', floor: '#5e4b66', art: 'attic' },
@@ -1121,11 +1216,23 @@ export function getVenueCameraViews(venueCfg) {
       pick(byId('pk_stage'),  '🎆'),
     ];
   }
+  if (venueCfg.id === 'nursery') {
+    return [
+      { id: 'town', label: 'Nursery', emoji: '🍼', fullWorld: true },
+      pick(byId('nu_crib'),  '🛏️'),
+      pick(byId('nu_story'), '🐴'),
+      pick(byId('nu_care'),  '🫧'),
+      pick(byId('nu_play'),  '🔴'),
+      pick(byId('nu_feed'),  '🍓'),
+      pick(byId('nu_yard'),  '🚼'),
+    ].filter(Boolean);
+  }
   const icons = {
     school:   ['📐', '🧪', '🍱', '🎹', '🏀', '📚'],
     hospital: ['🩻', '🛏️', '📋', '🍼', '🚑', '🧃'],
     haunted:  ['🧙', '🧪', '🗝️', '🎹', '🎃', '🔮'],
     dracula:  ['🧛', '🧪', '🦇', '🎹', '🎃', '🔮'],
+    graveyard:['🔔', '🔥', '🎹', '🪦', '🌙', '🕯️'],
   }[venueCfg.id] || ['🏠', '✨', '🍽️', '🛋️', '🌿', '☕'];
 
   const views = [
@@ -1181,6 +1288,8 @@ const ROOM_CURIOSITY_POOLS = {
   palladian:          ['scissors', 'marbleBust', 'handFan', 'roseBloom', 'musicBox', 'chessSet', 'crown', 'corgiPlush', 'waffle', 'latte', 'book', 'jewelBox', 'quill'],
   hundertwasser:      ['scissors', 'wateringCan', 'prism', 'snowGlobe', 'butterfly', 'cuckooClock', 'ukulele', 'musicBox', 'flower', 'teacup', 'waffle', 'camera'],
   bauhaus:            ['scissors', 'chessSet', 'enigmaRotor', 'prism', 'globeMini', 'vinylDisc', 'camera', 'latte', 'sushi', 'teacup', 'sunglasses', 'dice'],
+  nursery:            ['teddy', 'plushOcto', 'duck', 'musicBox', 'ball', 'balloonToy', 'strawberry', 'cupcake', 'pillow', 'bathBomb', 'sponge', 'snowGlobe', 'fairyJar'],
+  graveyard:          ['lantern', 'candle', 'bone', 'goldKey', 'batToy', 'spider', 'mushroom', 'potion', 'crystalGem', 'roseBloom', 'scroll', 'owl', 'wand'],
   outdoor:            ['scissors', 'wateringCan', 'butterfly', 'honeyBee', 'gardenGnome', 'flower', 'ball', 'skateboard', 'balloonToy', 'pretzel', 'duck', 'conch'],
 };
 

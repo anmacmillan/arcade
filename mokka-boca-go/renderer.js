@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette, getFloorY
-} from './world.js?v=31';
-import { getVenueConfig } from './venues.js?v=31';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=31';
+} from './world.js?v=32';
+import { getVenueConfig } from './venues.js?v=32';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=32';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -144,7 +144,7 @@ export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo =
   if (dragInfo) drawDropHints(ctx, state, venue, dragInfo, nowSec);
 
   // True 2.5D Painter's Depth Sort: interleave Characters, Pets & Visible Props by Y-depth!
-  const polterActive = (state.venueType === 'haunted' || state.venueType === 'dracula') && (state.worldFlags.poltergeistTimer || 0) > 0;
+  const polterActive = (state.venueType === 'haunted' || state.venueType === 'dracula' || state.venueType === 'graveyard') && (state.worldFlags.poltergeistTimer || 0) > 0;
   const charsOrdered = [...state.characters].sort((a, b) => a.y - b.y);
   const isNightTime = state.timeHours >= 20.5 || state.timeHours < 6.0;
   const visibleProps = state.props.filter(p => {
@@ -177,9 +177,18 @@ export function renderWorld(ctx, state, viewW, viewH, nowSec, camera, dragInfo =
   drawLightingOverlay(ctx, state, venue, sky, nowSec);
   drawWeatherOverlay(ctx, state, venue, nowSec);
 
-  // Bubbles, Plumbob & Co-Op guest cursors
+  // Bubbles, Clear Care-Cue Pills, Plumbob & Co-Op guest cursors
   for (const c of charsOrdered) {
-    if (c.bubble) drawBubble(ctx, c, nowSec);
+    if (c.bubble) {
+      drawBubble(ctx, c, nowSec);
+    } else if ((c.sickTimer || 0) > 0) {
+      drawCareCuePill(ctx, c, '🤢 Sick! Tap for Hospital!', '#fef2f2', '#ef4444', '#991b1b', nowSec);
+    } else if (!c.isPet && c.state !== 'acting') {
+      const n = c.needs || {};
+      if ((n.hunger ?? 100) < 34) drawCareCuePill(ctx, c, '🥐 Hungry! Tap to feed', '#fffbeb', '#f59e0b', '#92400e', nowSec);
+      else if ((n.energy ?? 100) < 30) drawCareCuePill(ctx, c, '😴 Sleepy! Tap for bed', '#eef2ff', '#6366f1', '#3730a3', nowSec);
+      else if ((n.hygiene ?? 100) < 32) drawCareCuePill(ctx, c, '🫧 Messy! Bath time', '#ecfeff', '#06b6d4', '#155e75', nowSec);
+    }
     if (state.selectedId === c.id) drawPlumbob(ctx, c, nowSec);
   }
   if (remotePeers && remotePeers.length > 0) drawRemotePeers(ctx, remotePeers, nowSec, camera.zoom);
@@ -390,7 +399,7 @@ function drawGroundAndStreet(ctx, sky, venue, weather = 'sunny') {
 function drawCourtyardBackdrop(ctx, state, venue, sky, nowSec) {
   ctx.save();
   // Fence (wrought iron for Haunted/Dracula, white picket for others)
-  const isHaunted = venue.id === 'haunted' || venue.id === 'dracula';
+  const isHaunted = venue.id === 'haunted' || venue.id === 'dracula' || venue.id === 'graveyard';
   ctx.fillStyle = isHaunted ? '#4e4263' : '#fffaf2';
   ctx.strokeStyle = isHaunted ? '#2f2542' : 'rgba(122, 89, 72, 0.45)';
   ctx.lineWidth = 1.4;
@@ -460,7 +469,7 @@ function drawRoomBackdrop(ctx, room, state, sky, nowSec, activeRoomId = 'town') 
       ctx.fillRect(x1, y1, w, h);
     }
   } else if (isStairs) {
-    drawStairwellBackdrop(ctx, x1, y1, w, h, state.venueType === 'haunted' || state.venueType === 'dracula');
+    drawStairwellBackdrop(ctx, x1, y1, w, h, state.venueType === 'haunted' || state.venueType === 'dracula' || state.venueType === 'graveyard');
   } else {
     drawGeneric1PointRoom(ctx, room, x1, y1, w, h, state, sky, nowSec);
   }
@@ -492,7 +501,7 @@ function drawRoomBackdrop(ctx, room, state, sky, nowSec, activeRoomId = 'town') 
   if (room.id !== 'stairs0' && room.id !== 'stairs1' && room.id !== 'stairs_b') {
     const br = getRoomBadgeRect(room);
     const zoomedHere = activeRoomId === room.id;
-    const isDarkVenue = state.venueType === 'haunted' || state.venueType === 'dracula';
+    const isDarkVenue = state.venueType === 'haunted' || state.venueType === 'dracula' || state.venueType === 'graveyard';
     const labelStr = zoomedHere ? `↙ ${room.name}` : `🔍 ${room.name}`;
     const maxW = Math.min(br.w + 18, (room.x2 - room.x1) - 18);
     let fs = 11.5;
@@ -512,7 +521,7 @@ function drawRoomBackdrop(ctx, room, state, sky, nowSec, activeRoomId = 'town') 
 
 function drawGeneric1PointRoom(ctx, room, x, y, w, h, state, sky, nowSec) {
   const insetX = w * 0.11, ceilY = y + h * 0.055, floorY = y + h * 0.72, wainscotY = y + h * 0.50;
-  const dark = state.venueType === 'haunted';
+  const dark = state.venueType === 'haunted' || state.venueType === 'graveyard' || state.venueType === 'dracula';
 
   // Base walls + perspective side planes
   ctx.fillStyle = room.wall || '#fff4ea'; ctx.fillRect(x, y, w, h);
@@ -898,6 +907,7 @@ function drawLoftBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
   const isLittleShop = venue.id === 'littleshop';
   const isSkiChalet  = venue.id === 'skichalet';
   const isLighthouse = venue.id === 'lighthouse';
+  const isNursery    = venue.id === 'nursery';
 
   // Courtyard Garden Backdrop (Ocean Rocks for Lighthouse, Ski Slopes for St. Anton, River Cam for Trinity!)
   ctx.save();
@@ -1439,6 +1449,54 @@ function drawLoftBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
     ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2.2; ctx.stroke();
     ctx.fillStyle = '#fff9ee'; ctx.font = '700 14px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('🗼 EDDYSTONE HISTORIC LIGHTHOUSE ⚓', midX, ROOF_EAVE_Y - 17);
+  } else if (isNursery) {
+    // MOKKA BABY NURSERY: Pastel Strawberry-Butter Scalloped Roof, Smiling Crescent Moon, Cloud Dormers & Twinkling Star Mobile!
+    const nrGrad = ctx.createLinearGradient(0, ROOF_PEAK_Y + 6, 0, ROOF_EAVE_Y + 6);
+    nrGrad.addColorStop(0, '#ff9ec4'); nrGrad.addColorStop(1, '#f472b6');
+    ctx.fillStyle = nrGrad; ctx.strokeStyle = INK; ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(VILLA_LEFT - 36, ROOF_EAVE_Y + 4);
+    ctx.lineTo(VILLA_LEFT + 64, ROOF_PEAK_Y + 20);
+    ctx.lineTo(LR - 64, ROOF_PEAK_Y + 20);
+    ctx.lineTo(LR + 36, ROOF_EAVE_Y + 4);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Pastel scalloped butter-and-mint awning trim neatly ABOVE the upstairs room labels!
+    const scN = 20, scW = (LR - VILLA_LEFT + 64) / scN;
+    for (let i = 0; i < scN; i++) {
+      ctx.fillStyle = ['#fff3b0', '#a7f3d0', '#bae6fd', '#fbcfe8'][i % 4];
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.arc(VILLA_LEFT - 32 + (i + 0.5) * scW, ROOF_EAVE_Y - 12, scW * 0.42, 0, Math.PI); ctx.fill(); ctx.stroke();
+    }
+    // Fluffy pastel cloud gable behind the central Nursery Mobile (clean dual-pass silhouette!)
+    const drawRoofCloud = (cx, cy, sc = 1) => {
+      ctx.fillStyle = INK;
+      ctx.beginPath();
+      ctx.arc(cx - 32 * sc, cy, 24 * sc, 0, Math.PI * 2);
+      ctx.arc(cx, cy - 14 * sc, 32 * sc, 0, Math.PI * 2);
+      ctx.arc(cx + 32 * sc, cy, 24 * sc, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fffdf8';
+      ctx.beginPath();
+      ctx.arc(cx - 32 * sc, cy, 21.8 * sc, 0, Math.PI * 2);
+      ctx.arc(cx, cy - 14 * sc, 29.8 * sc, 0, Math.PI * 2);
+      ctx.arc(cx + 32 * sc, cy, 21.8 * sc, 0, Math.PI * 2);
+      ctx.fill();
+    };
+    drawRoofCloud(VILLA_LEFT + 220, ROOF_PEAK_Y + 18, 0.85);
+    drawRoofCloud(LR - 220, ROOF_PEAK_Y + 18, 0.85);
+    drawRoofCloud(midX, ROOF_PEAK_Y - 12, 1.3);
+    // Smiling golden crescent moon + gently swinging stars!
+    const sway = Math.sin(nowSec * 2.2) * 5;
+    ctx.fillStyle = '#ffd166'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y - 30, 22, 0.3, Math.PI * 1.85); ctx.quadraticCurveTo(midX + 6, ROOF_PEAK_Y - 26, midX + 20, ROOF_PEAK_Y - 23); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fef08a'; ctx.font = '16px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('⭐', midX - 42 + sway, ROOF_PEAK_Y - 4);
+    ctx.fillText('🌟', midX + 42 - sway, ROOF_PEAK_Y - 6);
+    // Nursery Plaque
+    ctx.fillStyle = '#fff9f2'; roundRect(ctx, midX - 178, ROOF_EAVE_Y - 34, 356, 32, 14); ctx.fill();
+    ctx.strokeStyle = '#f472b6'; ctx.lineWidth = 2.6; ctx.stroke();
+    ctx.fillStyle = '#6b3b55'; ctx.font = '800 15px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🍼  MOKKA BABY NURSERY  🧸', midX, ROOF_EAVE_Y - 18);
   } else {
     // HOLIDAY GLASS LOFT: Chic Stepped Asymmetric Scandinavian Mansard Roof + Glass Atrium Skylight!
     const rGrad = ctx.createLinearGradient(0, ROOF_PEAK_Y + 10, 0, ROOF_EAVE_Y + 6);
@@ -1471,7 +1529,8 @@ function drawLoftBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
 function drawMainBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId = 'town') {
   const roofTheme = ROOF_THEME_BY_ID[state.worldFlags.roofTheme] || ROOF_THEME_BY_ID.coral;
   const isDracula = venue.id === 'dracula';
-  const isHaunted = venue.id === 'haunted' || isDracula;
+  const isGraveyard = venue.id === 'graveyard';
+  const isHaunted = venue.id === 'haunted' || isDracula || isGraveyard;
   const isHospital = venue.id === 'hospital';
   const isSchool = venue.id === 'school';
   const isPark = venue.id === 'park';
@@ -1554,13 +1613,23 @@ function drawMainBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
     // Central Rose Dormer Window + Crescent Moon Spire
     ctx.fillStyle = isDracula ? '#4a1b34' : '#3b2863';
     ctx.beginPath(); ctx.moveTo(midX - 66, ROOF_EAVE_Y + 2); ctx.lineTo(midX, ROOF_PEAK_Y - 46); ctx.lineTo(midX + 66, ROOF_EAVE_Y + 2); ctx.closePath(); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = isDracula ? '#ff99a8' : '#ffeaa7'; ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y + 44, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(isDracula ? '🧛' : '👻', midX, ROOF_PEAK_Y + 45);
-    if (isDracula) {
-      ctx.fillStyle = '#381629'; roundRect(ctx, midX - 134, ROOF_EAVE_Y - 26, 268, 28, 10); ctx.fill();
-      ctx.strokeStyle = '#ff7eb6'; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = '#ffeef2'; ctx.font = '700 14px Fredoka, sans-serif';
-      ctx.fillText('🧛 CASTLE DRACULA 🦇', midX, ROOF_EAVE_Y - 12);
+    ctx.fillStyle = isDracula ? '#ff99a8' : (isGraveyard ? '#e9d5ff' : '#ffeaa7'); ctx.beginPath(); ctx.arc(midX, ROOF_PEAK_Y + 44, 24, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.font = '22px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(isDracula ? '🧛' : (isGraveyard ? '🪦' : '👻'), midX, ROOF_PEAK_Y + 45);
+    if (isDracula || isGraveyard) {
+      ctx.fillStyle = isDracula ? '#381629' : '#261b3d'; roundRect(ctx, midX - 168, ROOF_EAVE_Y - 28, 336, 30, 10); ctx.fill();
+      ctx.strokeStyle = isDracula ? '#ff7eb6' : '#c084fc'; ctx.lineWidth = 2.2; ctx.stroke();
+      ctx.fillStyle = '#f5eaff'; ctx.font = '700 14px Fredoka, sans-serif';
+      ctx.fillText(isDracula ? '🧛 CASTLE DRACULA 🦇' : '🪦 SPOOKY MOKKA GRAVEYARD 👻', midX, ROOF_EAVE_Y - 13);
+    }
+    if (isGraveyard) {
+      // Spooky wrought-iron graveyard railing spikes along the roof eaves + glowing full harvest moon!
+      ctx.strokeStyle = '#1f1633'; ctx.lineWidth = 2.4;
+      for (let rx = VILLA_LEFT - 16; rx <= VILLA_RIGHT + 16; rx += 22) {
+        if (Math.abs(rx - midX) < 172) continue;
+        ctx.beginPath(); ctx.moveTo(rx, ROOF_EAVE_Y + 2); ctx.lineTo(rx, ROOF_EAVE_Y - 18); ctx.stroke();
+        ctx.fillStyle = '#1f1633';
+        ctx.beginPath(); ctx.moveTo(rx - 3.5, ROOF_EAVE_Y - 16); ctx.lineTo(rx, ROOF_EAVE_Y - 24); ctx.lineTo(rx + 3.5, ROOF_EAVE_Y - 16); ctx.closePath(); ctx.fill();
+      }
     }
     // Tiny animated circling bats around the roof spires!
     ctx.strokeStyle = '#241838'; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
@@ -1655,7 +1724,7 @@ function drawMainBuildingStructure(ctx, state, venue, sky, nowSec, activeRoomId 
 }
 
 function drawWingStructure(ctx, state, venue, sky, nowSec, activeRoomId = 'town') {
-  const isHaunted = venue.id === 'haunted' || venue.id === 'dracula';
+  const isHaunted = venue.id === 'haunted' || venue.id === 'dracula' || venue.id === 'graveyard';
   ctx.save();
   ctx.fillStyle = 'rgba(42, 28, 22, 0.22)';
   roundRect(ctx, CAFE_LEFT - 10, FLOOR_0_Y + 8, CAFE_RIGHT - CAFE_LEFT + 38, 22, 11); ctx.fill();
@@ -1724,7 +1793,7 @@ function drawWingStructure(ctx, state, venue, sky, nowSec, activeRoomId = 'town'
 function drawStaircase(ctx, botX, botY, topX, topY, venueId = 'villa') {
   ctx.save();
   const isOrnateIron = ['botanique', 'palace', 'louvre', 'trianon', 'palladian', 'trinity'].includes(venueId);
-  const isStoneSpiral = ['lighthouse', 'dracula', 'haunted', 'church', 'panopticon'].includes(venueId);
+  const isStoneSpiral = ['lighthouse', 'dracula', 'haunted', 'graveyard', 'church', 'panopticon'].includes(venueId);
   const isModern = ['bauhaus', 'hundertwasser', 'loft'].includes(venueId);
 
   if (isStoneSpiral) {
@@ -2643,15 +2712,288 @@ function drawStation3D(ctx, st, state, nowSec) {
       ctx.strokeStyle = '#45f5a8'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(x - 16, y - 68); ctx.lineTo(x - 6, y - 68); ctx.lineTo(x, y - 78 + Math.sin(nowSec * 10) * 4); ctx.lineTo(x + 6, y - 60); ctx.lineTo(x + 16, y - 68); ctx.stroke();
       break;
-    case 'crib': {
+    case 'crib':
+    case 'crib2': {
       const cribImg = getSpriteImage('furn_crib');
       if (cribImg) {
         drawSoftShadow(ctx, x, y + 4, 60, 10);
         drawSpriteAtFeet(ctx, cribImg, x, y + 8, 128);
       } else {
         drawBox3D(ctx, x - 58, y - 16, 116, 56, 20, '#fff5fa', '#ffdce9', '#e5b8c9', 10);
-        ctx.font = '24px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('👶 🍼', x, y - 48);
       }
+      // Revolving overhead Lullaby Star & Moon Baby Mobile!
+      ctx.save();
+      ctx.strokeStyle = '#d9a47c'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(x - 42, y - 82); ctx.quadraticCurveTo(x - 42, y - 134, x, y - 132); ctx.stroke();
+      ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(x, y - 132, 4.5, 0, Math.PI * 2); ctx.fill();
+      for (let m = 0; m < 3; m++) {
+        const ma = nowSec * 1.6 + m * (Math.PI * 2 / 3);
+        const mx = x + Math.cos(ma) * 24;
+        const my = y - 114 + Math.sin(ma) * 5;
+        ctx.strokeStyle = 'rgba(180, 145, 165, 0.7)'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(x, y - 130); ctx.lineTo(mx, my); ctx.stroke();
+        ctx.fillStyle = ['#ffd166', '#ff9ec4', '#7ce5ff'][m];
+        ctx.strokeStyle = INK; ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(mx, my + 4, 6.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+      ctx.restore();
+      break;
+    }
+    case 'ballPit': {
+      // Soft Pastel Octagonal Nursery Ball Pit overflowing with Animated Bouncing Rainbow Balls!
+      drawSoftShadow(ctx, x, y + 5, 92, 14);
+      ctx.save();
+      const bounceBoost = (wf.ballPitBounce || 0) > 0 ? 7.5 : 2.2;
+      // Back padded mint-pink rim
+      ctx.fillStyle = '#fde6f0'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+      roundRect(ctx, x - 86, y - 62, 172, 54, 18); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#dbeafe';
+      roundRect(ctx, x - 78, y - 54, 156, 38, 12); ctx.fill();
+      // Back layer of colourful bouncy balls!
+      const bCols = ['#ff6b9d', '#ffd166', '#4ade80', '#38bdf8', '#c084fc', '#fb923c', '#f472b6'];
+      for (let i = 0; i < 16; i++) {
+        const bx = x - 68 + (i % 8) * 19 + (Math.floor(i / 8) * 7);
+        const by = y - 40 - Math.floor(i / 8) * 9 - Math.abs(Math.sin(nowSec * (bounceBoost > 4 ? 7.5 : 3.2) + i * 1.1)) * bounceBoost;
+        ctx.fillStyle = bCols[i % bCols.length]; ctx.strokeStyle = 'rgba(65, 42, 34, 0.55)'; ctx.lineWidth = 1.3;
+        ctx.beginPath(); ctx.arc(bx, by, 10.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.arc(bx - 3.2, by - 3.2, 3, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      break;
+    }
+    case 'rockingHorse': {
+      // Adorable Hand-Carved Pastel Nursery Rocking Horse swaying on wooden rockers!
+      drawSoftShadow(ctx, x, y + 4, 48, 8);
+      ctx.save();
+      const rockAmp = (wf.horseRock || 0) > 0 ? 0.22 : 0.05;
+      const rockAng = Math.sin(nowSec * ((wf.horseRock || 0) > 0 ? 6.4 : 2.2)) * rockAmp;
+      ctx.translate(x, y - 6);
+      ctx.rotate(rockAng);
+      // Curved wooden rocker bow
+      ctx.strokeStyle = '#c88c58'; ctx.lineWidth = 8; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-46, -6); ctx.quadraticCurveTo(0, 12, 46, -6); ctx.stroke();
+      ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.moveTo(-48, -9); ctx.quadraticCurveTo(0, 8, 48, -9); ctx.stroke();
+      // Wooden legs
+      ctx.fillStyle = '#fff5e8'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      roundRect(ctx, -26, -34, 11, 32, 4); ctx.fill(); ctx.stroke();
+      roundRect(ctx, 15, -34, 11, 32, 4); ctx.fill(); ctx.stroke();
+      // Cute plump horse body + mint polka-dot saddle
+      ctx.fillStyle = '#fff7ee';
+      roundRect(ctx, -32, -58, 64, 30, 14); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ff9ec4';
+      roundRect(ctx, -14, -60, 28, 16, 6); ctx.fill(); ctx.stroke();
+      // Fluffy yarn tail
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.ellipse(-36, -46, 9, 13, 0.4, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      // Neck & sweet smiling pony head
+      ctx.fillStyle = '#fff7ee';
+      ctx.beginPath(); ctx.moveTo(16, -54); ctx.lineTo(28, -86); ctx.lineTo(44, -76); ctx.lineTo(36, -60); ctx.lineTo(28, -46); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Yarn mane puffs
+      ctx.fillStyle = '#ffd166';
+      [[-2, -78], [2, -70], [6, -62]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(20 + dx, dy, 6.2, 0, Math.PI * 2); ctx.fill(); });
+      // Pony eye, rosy cheek & tiny ear
+      ctx.fillStyle = '#2b2436'; ctx.beginPath(); ctx.arc(32, -76, 2.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(255, 130, 165, 0.55)'; ctx.beginPath(); ctx.arc(33, -71, 3.8, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      break;
+    }
+    case 'highchair':
+    case 'highchair2': {
+      // Tall Pastel Wooden Baby Highchair with Feeding Tray & Berry Purée Bowl!
+      drawSoftShadow(ctx, x, y + 3, 30, 7);
+      ctx.save();
+      const seatCol = st.id === 'highchair2' ? '#fde68a' : '#fbcfe8';
+      // Splayed beechwood legs + footrest
+      ctx.strokeStyle = '#c8925c'; ctx.lineWidth = 5.5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x - 18, y - 48); ctx.lineTo(x - 26, y);
+      ctx.moveTo(x + 18, y - 48); ctx.lineTo(x + 26, y);
+      ctx.moveTo(x - 20, y - 22); ctx.lineTo(x + 20, y - 22);
+      ctx.stroke();
+      // Backrest & cushioned seat
+      ctx.fillStyle = seatCol; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      roundRect(ctx, x - 22, y - 92, 44, 46, 11); ctx.fill(); ctx.stroke();
+      // Glossy white clip-on feeding tray + cute purée bowl & spoon!
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, x - 29, y - 62, 58, 12, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = st.id === 'highchair2' ? '#fcd34d' : '#ff6b9d';
+      ctx.beginPath(); ctx.arc(x - 4, y - 64, 9, Math.PI, 0); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(x + 10, y - 64); ctx.lineTo(x + 19, y - 72); ctx.stroke();
+      ctx.restore();
+      break;
+    }
+    case 'changingTable': {
+      // Pastel Nursery Nappy Changing Dresser + Plush Mat + Baby Powder + Comical Nappy Puff!
+      drawSoftShadow(ctx, x, y + 4, 54, 9);
+      ctx.save();
+      drawBox3D(ctx, x - 48, y - 2, 96, 68, 16, '#fff8f2', '#ffe8f0', '#e6c8d4', 8);
+      // Two tidy drawer fronts with pastel wooden knobs
+      ctx.fillStyle = '#fffdf9'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+      roundRect(ctx, x - 40, y - 56, 80, 22, 5); ctx.fill(); ctx.stroke();
+      roundRect(ctx, x - 40, y - 28, 80, 22, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#7ce2c3';
+      ctx.beginPath(); ctx.arc(x, y - 45, 4, 0, Math.PI * 2); ctx.arc(x, y - 17, 4, 0, Math.PI * 2); ctx.fill();
+      // Cushioned scalloped changing pad on top
+      ctx.fillStyle = '#e0f7fa'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+      roundRect(ctx, x - 42, y - 82, 56, 14, 7); ctx.fill(); ctx.stroke();
+      // Stack of folded white nappies & mint baby-powder bottle
+      ctx.fillStyle = '#ffffff';
+      roundRect(ctx, x + 20, y - 82, 22, 12, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#7ce5ff';
+      roundRect(ctx, x + 26, y - 102, 12, 20, 4); ctx.fill(); ctx.stroke();
+      if ((wf.nappyPuff || 0) > 0) {
+        const puBob = Math.sin(nowSec * 5) * 3;
+        ctx.fillStyle = 'rgba(163, 230, 53, 0.36)';
+        ctx.beginPath(); ctx.arc(x - 10, y - 108 + puBob, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ecfccb'; ctx.strokeStyle = '#65a30d'; ctx.lineWidth = 1.6;
+        roundRect(ctx, x - 40, y - 134 + puBob, 60, 20, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#3f6212'; ctx.font = '800 10.5px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('P.U.! 🧷', x - 10, y - 124 + puBob);
+      }
+      ctx.restore();
+      break;
+    }
+    case 'babyPram': {
+      // Vintage Scalloped Pastel Baby Carriage with Chrome Handle & Spinning Spoked Wheels!
+      drawSoftShadow(ctx, x, y + 4, 54, 9);
+      ctx.save();
+      const rollOff = (wf.pramRoll || 0) > 0 ? Math.sin(nowSec * 6) * 14 : 0;
+      const wRot = (wf.pramRoll || 0) > 0 ? nowSec * 6 : 0;
+      ctx.translate(x + rollOff, y);
+      // Chrome curved push-handle
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-36, -54); ctx.quadraticCurveTo(-58, -62, -56, -82); ctx.stroke();
+      ctx.strokeStyle = '#475569'; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.moveTo(-62, -82); ctx.lineTo(-50, -82); ctx.stroke();
+      // Scalloped pastel hood
+      ctx.fillStyle = '#fbcfe8'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+      ctx.beginPath(); ctx.arc(-14, -56, 30, Math.PI, Math.PI * 1.88); ctx.lineTo(-14, -56); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Curved pram cradle body
+      ctx.fillStyle = '#ff9ec4';
+      ctx.beginPath(); ctx.moveTo(-42, -56); ctx.lineTo(38, -56); ctx.quadraticCurveTo(36, -24, 0, -24); ctx.quadraticCurveTo(-38, -24, -42, -56); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Cream lace ribbon trim
+      ctx.strokeStyle = '#fff9f2'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-38, -50); ctx.lineTo(34, -50); ctx.stroke();
+      // Twin vintage spoked wheels
+      [-24, 24].forEach(wx => {
+        ctx.fillStyle = '#fffdf8'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(wx, -16, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.lineWidth = 1.4;
+        for (let s = 0; s < 4; s++) {
+          const a = wRot + s * (Math.PI / 4);
+          ctx.beginPath(); ctx.moveTo(wx - Math.cos(a) * 13, -16 - Math.sin(a) * 13); ctx.lineTo(wx + Math.cos(a) * 13, -16 + Math.sin(a) * 13); ctx.stroke();
+        }
+      });
+      ctx.restore();
+      break;
+    }
+    case 'spookyGrave':
+    case 'spookyGrave2':
+    case 'spookyGrave3': {
+      // Mossy Carved Gothic Headstone with Funny Epitaph, Glowing Pumpkin & Pop-Up Giggling Ghost!
+      drawSoftShadow(ctx, x, y + 4, 52, 10);
+      ctx.save();
+      const popT = (wf.gravePop && wf.gravePop[st.id]) || 0;
+      // Pop-Up Smiling White Sheet-Ghost rising cheerfully behind the headstone!
+      if (popT > 0) {
+        const rise = Math.min(1, popT > 5.5 ? (6.5 - popT) * 2.2 : Math.min(1, popT * 1.8));
+        const gy = y - 62 - rise * 56 + Math.sin(nowSec * 6) * 5;
+        ctx.save();
+        const gg = ctx.createRadialGradient(x, gy, 6, x, gy, 44);
+        gg.addColorStop(0, 'rgba(216, 180, 254, 0.52)'); gg.addColorStop(1, 'rgba(216, 180, 254, 0)');
+        ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(x, gy, 44, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(248, 245, 255, 0.96)'; ctx.strokeStyle = '#6d5794'; ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, gy - 10, 22, Math.PI, 0);
+        ctx.lineTo(x + 22, gy + 16);
+        ctx.quadraticCurveTo(x + 14, gy + 8, x + 7, gy + 16);
+        ctx.quadraticCurveTo(x, gy + 8, x - 7, gy + 16);
+        ctx.quadraticCurveTo(x - 14, gy + 8, x - 22, gy + 16);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Cute blushing face + playful waving hands
+        ctx.fillStyle = '#2d2240';
+        ctx.beginPath(); ctx.arc(x - 7, gy - 12, 3, 0, Math.PI * 2); ctx.arc(x + 7, gy - 12, 3, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#ff85b3'; ctx.beginPath(); ctx.ellipse(x - 12, gy - 6, 4.2, 2.5, 0, 0, Math.PI * 2); ctx.ellipse(x + 12, gy - 6, 4.2, 2.5, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e86892'; ctx.beginPath(); ctx.arc(x, gy - 4, 4.5, 0, Math.PI); ctx.fill();
+        // Floating "BOO!!" comic tag
+        ctx.fillStyle = '#261b3d'; ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 1.6;
+        roundRect(ctx, x - 34, gy - 54, 68, 22, 11); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fde68a'; ctx.font = '800 12px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('BOO!! 👻', x, gy - 43);
+        ctx.restore();
+      }
+      // Wrought-iron mini fence rails flanking the stone
+      ctx.strokeStyle = '#241c36'; ctx.lineWidth = 2.6;
+      [-46, -34, 34, 46].forEach(fx => {
+        ctx.beginPath(); ctx.moveTo(x + fx, y - 4); ctx.lineTo(x + fx, y - 52); ctx.stroke();
+        ctx.fillStyle = '#241c36';
+        ctx.beginPath(); ctx.moveTo(x + fx - 3, y - 50); ctx.lineTo(x + fx, y - 58); ctx.lineTo(x + fx + 3, y - 50); ctx.closePath(); ctx.fill();
+      });
+      // Arched mossy carved gravestone + plinth
+      const gStone = ctx.createLinearGradient(x - 28, y - 96, x + 28, y - 10);
+      gStone.addColorStop(0, '#9694a8'); gStone.addColorStop(1, '#68647c');
+      ctx.fillStyle = gStone; ctx.strokeStyle = '#241c36'; ctx.lineWidth = 2.2;
+      ctx.beginPath();
+      ctx.moveTo(x - 32, y - 12);
+      ctx.lineTo(x - 32, y - 66);
+      ctx.arc(x, y - 66, 32, Math.PI, 0);
+      ctx.lineTo(x + 32, y - 12);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
+      // Carved stone plinth & mossy grass mound
+      ctx.fillStyle = '#5a566d'; roundRect(ctx, x - 38, y - 16, 76, 12, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#4d8a5e'; ctx.beginPath(); ctx.ellipse(x, y - 3, 46, 10, 0, Math.PI, 0); ctx.fill();
+      // Moss patch on shoulder of stone
+      ctx.fillStyle = '#6eb577';
+      ctx.beginPath(); ctx.arc(x - 22, y - 78, 8, 0, Math.PI * 2); ctx.arc(x - 14, y - 84, 6, 0, Math.PI * 2); ctx.fill();
+      // Funny carved epitaph text!
+      const epitaph = st.id === 'spookyGrave2' ? ['R.I.P.', 'LADY', 'GIGGLES'] : (st.id === 'spookyGrave3' ? ['R.I.P.', 'COUNT', 'NAP'] : ['R.I.P.', 'BARON', 'SNEEZE']);
+      ctx.fillStyle = '#2c253d'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.font = '800 11px Fredoka, sans-serif'; ctx.fillText(epitaph[0], x, y - 68);
+      ctx.font = '700 9.5px Fredoka, sans-serif'; ctx.fillText(epitaph[1], x, y - 54);
+      ctx.fillText(epitaph[2], x, y - 42);
+      // Tiny glowing grinning jack-o'-lantern beside the grave!
+      ctx.fillStyle = '#ff8c38'; ctx.strokeStyle = '#3b2416'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(x + 36, y - 14, 11, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff59d';
+      ctx.beginPath(); ctx.arc(x + 33, y - 15, 2, 0, Math.PI * 2); ctx.arc(x + 39, y - 15, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      break;
+    }
+    case 'sarcophagus': {
+      // Ornate Carved Catacomb Stone Sarcophagus — tap to slide lid aside & reveal a cheerful waving mummy!
+      drawSoftShadow(ctx, x, y + 4, 68, 12);
+      ctx.save();
+      const open = !!wf.sarcophagusOpen;
+      // Stone base coffin box
+      drawBox3D(ctx, x - 62, y - 2, 124, 52, 22, '#7c7491', '#5c5470', '#413a52', 8);
+      // Golden Egyptian-Gothic trim stripe
+      ctx.fillStyle = '#ffd166'; ctx.fillRect(x - 56, y - 34, 112, 5);
+      if (open) {
+        // Dark cosy interior + Cheerful Wrapped Waving Friendly Mummy!
+        ctx.fillStyle = '#251c36'; roundRect(ctx, x - 52, y - 52, 104, 18, 6); ctx.fill();
+        const wave = Math.sin(nowSec * 7) * 6;
+        // Mummy body & bandages
+        ctx.fillStyle = '#f5eedc'; ctx.strokeStyle = '#5c5042'; ctx.lineWidth = 1.6;
+        roundRect(ctx, x - 16, y - 92, 32, 46, 12); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(x, y - 96, 15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        // Bandage lines + glowing happy golden eyes!
+        ctx.strokeStyle = '#c4b79c'; ctx.lineWidth = 1.5;
+        for (let b = 0; b < 4; b++) { ctx.beginPath(); ctx.moveTo(x - 14, y - 82 + b * 9); ctx.lineTo(x + 14, y - 78 + b * 9); ctx.stroke(); }
+        ctx.fillStyle = '#2d2240'; roundRect(ctx, x - 10, y - 102, 20, 9, 4); ctx.fill();
+        ctx.fillStyle = '#ffd166'; ctx.beginPath(); ctx.arc(x - 4.5, y - 97.5, 2.5, 0, Math.PI * 2); ctx.arc(x + 4.5, y - 97.5, 2.5, 0, Math.PI * 2); ctx.fill();
+        // Cheerful waving bandage arm!
+        ctx.strokeStyle = '#f5eedc'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(x + 14, y - 78); ctx.lineTo(x + 28, y - 98 + wave); ctx.stroke();
+      }
+      // Heavy carved stone lid (slides to the right when opened!)
+      const lidShift = open ? 54 : 0;
+      ctx.fillStyle = '#9c95b0'; ctx.strokeStyle = '#2b223d'; ctx.lineWidth = 2;
+      roundRect(ctx, x - 64 + lidShift, y - 62, 128, 16, 6); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffd166'; ctx.font = '13px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('⚱️', x + lidShift, y - 50);
+      ctx.restore();
       break;
     }
     case 'ambulance': {
@@ -3444,6 +3786,44 @@ function drawStation3D(ctx, st, state, nowSec) {
 function drawStationOverlays(ctx, state, venue, nowSec) {
   // Note: Sleeping characters tuck naturally into the real painted bed quilt (NO cartoonish purple lozenge!).
   const isEmptyCanvas = !!state.worldFlags?.emptyCanvas;
+  // Foreground Rainbow Ball Pit wall & bouncing front balls so babies look genuinely nestled INSIDE the ball pit!
+  const ballPitSts = [
+    ...(isEmptyCanvas ? [] : venue.stations.filter(s => s.id === 'ballPit')),
+    ...state.props.filter(p => p.kind === 'furnBallPit' && !p.isDragged && !p.heldBy).map(p => ({ id: p.id, x: p.x, y: getFloorY(p.floor ?? 0) })),
+  ];
+  for (const bp of ballPitSts) {
+    ctx.save();
+    const boost = (state.worldFlags.ballPitBounce || 0) > 0 ? 7.0 : 2.2;
+    const bCols = ['#ff6b9d', '#ffd166', '#4ade80', '#38bdf8', '#c084fc', '#fb923c'];
+    for (let i = 0; i < 9; i++) {
+      const bx = bp.x - 68 + i * 17;
+      const by = bp.y - 30 - Math.abs(Math.sin(nowSec * (boost > 4 ? 8.0 : 3.4) + i * 1.3)) * boost;
+      ctx.fillStyle = bCols[i % bCols.length]; ctx.strokeStyle = 'rgba(65, 42, 34, 0.55)'; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.beginPath(); ctx.arc(bx - 3, by - 3, 2.8, 0, Math.PI * 2); ctx.fill();
+    }
+    // Translucent pastel front rim wall of the ball pit!
+    const rimG = ctx.createLinearGradient(bp.x - 86, bp.y - 30, bp.x + 86, bp.y);
+    rimG.addColorStop(0, '#ff9ec4'); rimG.addColorStop(0.5, '#fde68a'); rimG.addColorStop(1, '#93c5fd');
+    ctx.fillStyle = rimG; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+    roundRect(ctx, bp.x - 86, bp.y - 30, 172, 28, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.55)';
+    roundRect(ctx, bp.x - 76, bp.y - 26, 152, 6, 3); ctx.fill();
+    ctx.restore();
+  }
+  // Swirling purple atmospheric graveyard ground mist in Spooky Mokka Graveyard!
+  if (venue.id === 'graveyard') {
+    ctx.save();
+    for (let m = 0; m < 8; m++) {
+      const mx = 660 + ((m * 165 + nowSec * (12 + (m % 3) * 5)) % 1220);
+      const my = FLOOR_0_Y - 6 + Math.sin(nowSec * 1.4 + m) * 5;
+      const mg = ctx.createRadialGradient(mx, my, 8, mx, my, 76);
+      mg.addColorStop(0, 'rgba(196, 168, 255, 0.24)');
+      mg.addColorStop(1, 'rgba(196, 168, 255, 0)');
+      ctx.fillStyle = mg; ctx.beginPath(); ctx.ellipse(mx, my, 76, 22, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
   const bath = isEmptyCanvas ? null : venue.stations.find(s => s.id === 'bath' || s.id === 'mosaicTub');
   if (bath) {
     const hasBathSprite = !!(bath.id === 'mosaicTub' ? getSpriteImage('furn_hundertwasser_tub') : getSpriteImage('furn_bath'));
@@ -3958,6 +4338,7 @@ function resolveTargetStation(state, venue, targetId) {
       furnBath: 'bath', furnMosaicTub: 'mosaicTub', furnShower: 'shower',
       furnToilet: 'toilet', furnSink: 'sink', furnOrgan: 'organ',
       furnChalkboard: 'chalkboard', furnCandy: 'candyCounter', furnChemLab: 'chemLab',
+      furnCrib: 'crib', furnBallPit: 'ballPit', furnHighchair: 'highchair', furnSpookyGrave: 'spookyGrave',
       hammock: 'hammock', pool: 'pool', fireplace: 'fireplace',
     };
     return { id: targetId, baseId: KIND_TO_BASE[p.kind] || p.kind, x: p.x, y: getFloorY(p.floor ?? 0), floor: p.floor ?? 0 };
@@ -4100,7 +4481,10 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
   let drawX = c.x, drawY = c.y, rot = 0, scaleX = 1, scaleY = 1;
 
   const isNightNow = state.timeHours >= 21.5 || state.timeHours < 6.5;
-  const isSleeping = c.state === 'acting' && (stKind === 'bed' || stKind === 'examBed');
+  const isSleeping = c.state === 'acting' && (stKind === 'bed' || stKind === 'examBed' || stKind === 'crib' || stKind === 'crib2');
+  const isInBallPit = c.state === 'acting' && stKind === 'ballPit';
+  const isInHighchair = c.state === 'acting' && (stKind === 'highchair' || stKind === 'highchair2');
+  const isRocking = c.state === 'acting' && stKind === 'rockingHorse';
   const isHammock  = c.state === 'acting' && stKind === 'hammock';
   const isNightLounger = isNightNow && c.state === 'acting' && stKind === 'lounger';
   const isDozing   = isSleeping || isHammock || isNightLounger || (isNightNow && c.state === 'acting' && (stKind === 'sofa' || stKind === 'bauhausSofa'));
@@ -4135,11 +4519,28 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
     drawY = st.y - Math.abs(Math.sin(nowSec * 5)) * 3;
   }
   else if (isSleeping) {
-    // Cozy head-on-pillow sleep alignment matching the real painted bed quilt (NO weird purple lozenge!)
+    // Cozy head-on-pillow sleep alignment matching the real painted bed quilt or baby crib!
     const breathe = Math.sin(nowSec * 1.9) * 1.6;
-    drawX = st.x - 10;
-    drawY = st.y - 52 + breathe;
-    rot = -0.38;
+    const isCrib = stKind === 'crib' || stKind === 'crib2';
+    drawX = st.x - (isCrib ? 4 : 10);
+    drawY = st.y - (isCrib ? 38 : 52) + breathe;
+    rot = isCrib ? -0.18 : -0.38;
+  }
+  else if (isInBallPit && st) {
+    const idx = Math.abs((c.id || 'a').charCodeAt(c.id.length - 1)) % 3;
+    drawX = st.x + (idx - 1) * 34;
+    drawY = st.y - 16 - Math.abs(Math.sin(nowSec * 5.2 + idx)) * 8;
+    rot = Math.sin(nowSec * 4.5 + idx) * 0.1;
+  }
+  else if (isInHighchair && st) {
+    drawX = st.x;
+    drawY = st.y - 34 - Math.abs(Math.sin(nowSec * 8)) * 2.5;
+  }
+  else if (isRocking && st) {
+    const rAng = Math.sin(nowSec * 6.4) * 0.20;
+    drawX = st.x + Math.sin(rAng) * 16;
+    drawY = st.y - 44;
+    rot = rAng;
   }
   else if (isNightLounger) {
     // Reclined stargazing snooze on terrace lounger at night!
@@ -4216,6 +4617,13 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
   } else if (gag === 'pranked') {
     drawY -= Math.abs(Math.sin(nowSec * 12)) * 26;
     rot += Math.sin(nowSec * 22) * 0.12;
+  }
+  if (c.isBaby) {
+    scaleX *= 0.68;
+    scaleY *= 0.68;
+    if (c.state === 'walking' || c.state === 'stairs') {
+      rot += Math.sin(c.animPhase * 1.4) * 0.08; // Cute bouncy baby toddle!
+    }
   }
 
   ctx.save();
@@ -4829,10 +5237,17 @@ function drawTocaFigure(ctx, c, pose) {
     ctx.fillText('★', ex1, ey + 1); ctx.fillText('★', ex2, ey + 1);
   }
 
-  // Expressive Mouth
+  // Expressive Mouth (or adorable pastel baby pacifier for nursery babies!)
   const mx = f * 2.0, my = -54.5;
   ctx.strokeStyle = INK_DEEP; ctx.lineWidth = 1.9; ctx.lineCap = 'round';
-  if (pose.dangling) {
+  if (c.isBaby && !pose.eating && !pose.chatting && !pose.dangling) {
+    // Cute pastel round baby dummy/pacifier!
+    ctx.fillStyle = c.look?.outfitColor || '#ff9ec4'; ctx.strokeStyle = INK_DEEP; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.ellipse(mx, my + 0.5, 5.8, 4.4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(mx, my + 3.2, 3.6, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(mx, my + 0.2, 2.2, 0, Math.PI * 2); ctx.fill();
+  } else if (pose.dangling) {
     ctx.fillStyle = '#e86892'; ctx.beginPath(); ctx.ellipse(mx, my + 0.8, 3.6, 4.4, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   } else if (pose.chatting || pose.dancing) {
     ctx.fillStyle = '#e86892'; ctx.beginPath(); ctx.arc(mx, my - 1, 4.8, 0, Math.PI); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -5033,6 +5448,7 @@ function drawProp(ctx, p, nowSec, polterActive = false) {
       furnChalkboard:['furn_chalkboard', 124],
       furnCandy:    ['furn_candy_counter', 110],
       furnChemLab:  ['furn_chemlab', 114],
+      furnCrib:     ['furn_crib', 122],
     };
     if (FURN_SPRITE_MAP[p.kind]) {
       const [sKey, sH] = FURN_SPRITE_MAP[p.kind];
@@ -5103,6 +5519,33 @@ function drawProp(ctx, p, nowSec, polterActive = false) {
         ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 2; ctx.setLineDash([4, 4]);
         ctx.beginPath(); ctx.ellipse(0, -2, 62, 16, 0, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
+        break;
+      }
+      case 'furnBallPit': {
+        ctx.fillStyle = '#fde6f0'; ctx.strokeStyle = INK; ctx.lineWidth = 2;
+        roundRect(ctx, -78, -56, 156, 52, 16); ctx.fill(); ctx.stroke();
+        const bCols = ['#ff6b9d', '#ffd166', '#4ade80', '#38bdf8', '#c084fc', '#fb923c'];
+        for (let i = 0; i < 12; i++) {
+          const bx = -60 + (i % 6) * 24 + (Math.floor(i / 6) * 8);
+          const by = -38 - Math.floor(i / 6) * 10 - Math.abs(Math.sin(nowSec * 3.4 + i)) * 3;
+          ctx.fillStyle = bCols[i % bCols.length]; ctx.beginPath(); ctx.arc(bx, by, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        }
+        break;
+      }
+      case 'furnHighchair': {
+        ctx.strokeStyle = '#c8925c'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(-16, -46); ctx.lineTo(-24, 0); ctx.moveTo(16, -46); ctx.lineTo(24, 0); ctx.stroke();
+        ctx.fillStyle = '#fbcfe8'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+        roundRect(ctx, -20, -88, 40, 44, 10); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#ffffff'; roundRect(ctx, -26, -60, 52, 11, 5); ctx.fill(); ctx.stroke();
+        break;
+      }
+      case 'furnSpookyGrave': {
+        ctx.fillStyle = '#8b879e'; ctx.strokeStyle = '#241c36'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(-28, -8); ctx.lineTo(-28, -58); ctx.arc(0, -58, 28, Math.PI, 0); ctx.lineTo(28, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#4d8a5e'; ctx.beginPath(); ctx.ellipse(0, -2, 38, 9, 0, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#2c253d'; ctx.font = '800 11px Fredoka, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('R.I.P.', 0, -54); ctx.fillText('BOO!', 0, -38);
         break;
       }
       case 'graffitiTag': {
@@ -5755,6 +6198,23 @@ function drawBubble(ctx, c, nowSec) {
   ctx.restore();
 }
 
+function drawCareCuePill(ctx, c, text, bg, border, fg, nowSec) {
+  const bob = Math.sin(nowSec * 3.8 + (c.animPhase || 0)) * 3.5;
+  const cx = c.x;
+  const cy = c.y - (c.isBaby ? 92 : (c.isPet ? 74 : 122)) + bob;
+  ctx.save();
+  ctx.font = '800 11.5px Fredoka, sans-serif';
+  const pw = Math.max(88, Math.ceil(ctx.measureText(text).width) + 20);
+  const ph = 24;
+  ctx.shadowColor = 'rgba(42, 26, 48, 0.22)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+  ctx.fillStyle = bg; ctx.strokeStyle = border; ctx.lineWidth = 2.2;
+  roundRect(ctx, cx - pw / 2, cy - ph / 2, pw, ph, 12); ctx.fill(); ctx.stroke();
+  ctx.shadowColor = 'transparent';
+  ctx.fillStyle = fg; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(text, cx, cy + 0.5);
+  ctx.restore();
+}
+
 function drawPlumbob(ctx, c, nowSec) {
   const avg = (c.needs.hunger + c.needs.energy + c.needs.fun + c.needs.hygiene + c.needs.social) / 5;
   const col = avg > 60 ? '#3ee09e' : (avg > 38 ? '#ffd166' : '#ff8599');
@@ -5853,6 +6313,25 @@ function drawParticles(ctx, particles) {
       ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
       ctx.beginPath(); ctx.arc(p.x - r * 0.32, p.y - r * 0.32, Math.max(1.2, r * 0.22), 0, Math.PI * 2); ctx.fill();
+    }
+    else if (p.kind === 'reward' && p.text) {
+      // Unmistakable Juicy Floating Golden Reward Banner ("+15 ⭐ All Better!")
+      const scale = p.life > 0.85 ? (0.75 + (1 - p.life) * 2.2) : 1.0;
+      ctx.save();
+      ctx.translate(p.x, p.y);
+      ctx.scale(scale, scale);
+      ctx.font = '800 14px Fredoka, sans-serif';
+      const rw = Math.max(104, Math.ceil(ctx.measureText(p.text).width) + 26);
+      const rh = 30;
+      ctx.shadowColor = 'rgba(180, 115, 20, 0.35)'; ctx.shadowBlur = 12; ctx.shadowOffsetY = 3;
+      const rg = ctx.createLinearGradient(0, -rh / 2, 0, rh / 2);
+      rg.addColorStop(0, '#fff7cc'); rg.addColorStop(1, '#ffd166');
+      ctx.fillStyle = rg; ctx.strokeStyle = '#d97706'; ctx.lineWidth = 2.4;
+      roundRect(ctx, -rw / 2, -rh / 2, rw, rh, 15); ctx.fill(); ctx.stroke();
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = '#5c3108'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(p.text, 0, 0.5);
+      ctx.restore();
     }
     else if (p.kind === 'heart') { ctx.font = `${Math.round(p.size + 4)}px sans-serif`; ctx.fillText('💕', p.x, p.y); }
     else if (p.kind === 'note') { ctx.fillStyle = p.color; ctx.font = `700 ${Math.round(p.size + 6)}px Fredoka, sans-serif`; ctx.fillText('♪', p.x, p.y); }

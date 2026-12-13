@@ -301,6 +301,71 @@ button.pill:active, a.pill:active {
   transform: translateX(-50%) translateY(28px);
 }
 
+/* Clear Guided Care Banner inside Inspector */
+.insp-care {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fff5d6, #ffe4ef);
+  border: 2px solid #ffb3cf;
+  box-shadow: 0 4px 12px rgba(232, 93, 146, 0.14);
+}
+.insp-care.urgent {
+  background: linear-gradient(135deg, #ffe4e6, #fef3c7);
+  border-color: #fb7185;
+  animation: carePulse 1.6s ease-in-out infinite;
+}
+.insp-care.hidden { display: none; }
+.insp-care-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.insp-care-copy strong {
+  font-size: 13.5px;
+  color: #5c2238;
+}
+.insp-care-copy span {
+  font-size: 12px;
+  color: #6b4858;
+  line-height: 1.25;
+}
+.care-cta-btn {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 999px;
+  padding: 8px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #ff5e9c, #f97316);
+  box-shadow: 0 4px 12px rgba(249, 115, 22, 0.34);
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+.care-cta-btn:active { transform: scale(0.95); }
+.care-cta-btn.hospital-cta {
+  background: linear-gradient(135deg, #ef4444, #f43f5e);
+  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.42);
+}
+
+@keyframes carePulse {
+  0%, 100% { box-shadow: 0 4px 12px rgba(239, 68, 68, 0.18); }
+  50% { box-shadow: 0 4px 20px rgba(239, 68, 68, 0.42); }
+}
+
+.town-stats.star-pop {
+  transform: scale(1.16);
+  background: linear-gradient(135deg, #fff5b8, #ffd166);
+  box-shadow: 0 0 0 4px rgba(255, 209, 102, 0.55), 0 8px 20px rgba(217, 119, 6, 0.32);
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.2s ease;
+}
+
 .insp-head {
   display: flex;
   align-items: center;

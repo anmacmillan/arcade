@@ -309,6 +309,10 @@ export const PROP_CATALOG = [
   { kind: 'furnChalkboard',cat: 'furniture', name: 'Chalkboard',     emoji: '✏️', customArt: true, isFurniture: true, effects: { fun: 22 }, color: '#385c4a', tapSound: 'pop', tapQuip: 'Classroom chalkboard for maths and doodles!' },
   { kind: 'furnCandy',     cat: 'furniture', name: 'Sweet Counter',  emoji: '🍭', customArt: true, isFurniture: true, effects: { hunger: 16, fun: 28 }, color: '#ff85b3', tapSound: 'sparkle', tapQuip: 'Pick-and-mix sweet shop counter!' },
   { kind: 'furnChemLab',   cat: 'furniture', name: 'Science Lab',    emoji: '🔬', customArt: true, isFurniture: true, toggleable: true, effects: { fun: 28 }, color: '#7ce2c3', tapSound: 'bubble', tapQuip: 'Fizzing rainbow chemistry flasks!' },
+  { kind: 'furnCrib',      cat: 'furniture', name: 'Baby Crib',      emoji: '🍼', customArt: true, isFurniture: true, effects: { energy: 34, fun: 12 }, color: '#ffb6d9', tapSound: 'cozyChord', tapQuip: 'Spinning pastel star mobile plays a soft lullaby!' },
+  { kind: 'furnBallPit',   cat: 'furniture', name: 'Ball Pit',       emoji: '🔴', customArt: true, isFurniture: true, effects: { fun: 38, social: 16 }, color: '#ff7eb6', tapSound: 'pop', tapQuip: 'BOING-SPLASH! Rainbow soft-play ball pit!' },
+  { kind: 'furnHighchair', cat: 'furniture', name: 'Highchair',      emoji: '🥣', customArt: true, isFurniture: true, effects: { hunger: 30, fun: 16 }, color: '#ffd166', tapSound: 'eat', tapQuip: 'Strawberry purée & warm milk bottle time!' },
+  { kind: 'furnSpookyGrave',cat:'furniture', name: 'Ghost Grave',    emoji: '🪦', customArt: true, isFurniture: true, toggleable: true, effects: { fun: 30 }, color: '#c78cff', tapSound: 'sparkle', tapQuip: 'BOO!! A giggling friendly ghost popped out!' },
   { kind: 'furnRug',       cat: 'furniture', name: 'Rainbow Rug',    emoji: '🌈', customArt: true, isFurniture: true, effects: { energy: 10, fun: 12 },   color: '#ff85b3', tapSound: 'pop', tapQuip: 'Super fluffy tufted pastel rug!' },
 
   // --- Wall Art, Street Graffiti, Neon Signs & Posters (Stick ANYWHERE on room walls!) ---

@@ -78,7 +78,20 @@ export const ISLAND_PLOT_SLOTS = [
       roofTheme: 'gold', style: 'hundertwasser', venueType: 'hundertwasser',
     },
   },
-  { slotId: 'plot_cove', island: 'town', x: 0.185, y: 0.785, scale: 1.0, zone: 'Cove Overlook', defaultBuilt: null },
+  {
+    slotId: 'plot_cove', island: 'town', x: 0.185, y: 0.785, scale: 1.04, zone: 'Cove Overlook',
+    defaultBuilt: {
+      slug: 'dad-house', title: "Dad's Overlook", owner: 'Daddy',
+      roofTheme: 'coral', style: 'villa', venueType: 'villa',
+    },
+  },
+  {
+    slotId: 'plot_nursery', island: 'town', x: 0.618, y: 0.832, scale: 1.02, zone: 'Nursery Plaza',
+    defaultBuilt: {
+      slug: 'mokka-nursery', title: 'Baby Nursery', owner: 'Town',
+      roofTheme: 'berry', style: 'nursery', venueType: 'nursery',
+    },
+  },
 
   // === ISLAND 2: GRAND CAPITALS & GARDENS ISLE (7 To-Scale European Landmarks!) ===
   {
@@ -167,7 +180,13 @@ export const ISLAND_PLOT_SLOTS = [
       roofTheme: 'coral', style: 'lighthouse', venueType: 'lighthouse',
     },
   },
-  { slotId: 'plot_alpine_meadow', island: 'alpine', x: 0.505, y: 0.745, scale: 1.0, zone: 'Alpine Meadow', defaultBuilt: null },
+  {
+    slotId: 'plot_alpine_meadow', island: 'alpine', x: 0.505, y: 0.745, scale: 1.08, zone: 'Moonlit Hollow',
+    defaultBuilt: {
+      slug: 'spooky-graveyard', title: 'Spooky Graveyard', owner: 'Town',
+      roofTheme: 'lavender', style: 'graveyard', venueType: 'graveyard',
+    },
+  },
 
   // === ISLAND 4: MANON'S ISLAND (6 spacious empty plots ready to build!) ===
   { slotId: 'plot_manon_1', island: 'manon', x: 0.25, y: 0.34, scale: 1.04, zone: 'Lavender Cove',    defaultBuilt: null },

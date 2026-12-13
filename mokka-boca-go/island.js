@@ -3,7 +3,7 @@
 // chugging Island Steam Train circuit + breaching Whales, leaping Dolphins,
 // drifting Hot-Air Balloon + persistent user-placed Island Sandbox Decorations!
 
-import { getRoomImage, getSpriteImage } from './assets.js?v=31';
+import { getRoomImage, getSpriteImage } from './assets.js?v=32';
 
 const INK = '#6b4e42';
 
@@ -267,8 +267,10 @@ function getBuildingSpriteKey(b) {
   if (vt === 'bauhaus')       return 'map_bauhaus';
   if (vt === 'school')        return 'map_school';
   if (vt === 'hospital')      return 'map_hospital';
+  if (vt === 'nursery')       return 'map_villa_lavender';
   if (vt === 'park')          return 'map_park';
   if (vt === 'haunted')       return 'map_haunted';
+  if (vt === 'graveyard')     return 'map_haunted';
   if (vt === 'loft' || b.roofTheme === 'lavender' || b.roofTheme === 'sky') return 'map_villa_lavender';
   return 'map_villa_coral';
 }
