@@ -8,9 +8,9 @@ import {
   VILLA_LEFT, VILLA_RIGHT, CAFE_LEFT, CAFE_RIGHT,
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor
-} from './world.js?v=30';
-import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=30';
-import { sound } from './audio.js?v=30';
+} from './world.js?v=31';
+import { getVenueConfig, buildEnrichedPropsForVenue } from './venues.js?v=31';
+import { sound } from './audio.js?v=31';
 
 export const TRAITS = [
   { id: 'foodie',   label: 'Foodie',   emoji: '🥞', loves: ['cook', 'snack', 'eat', 'barista', 'pastry'] },
@@ -70,6 +70,138 @@ export const PET_SPECIES = [
 ];
 
 export const CHAT_TOPICS = ['🐱', '🥞', '🌈', '⭐', '☕', '🧁', '🦄', '🎨', '🫧', '🔭', '🎡', '👻'];
+
+const CORE_BACKSTORIES = {
+  mokka: {
+    home: "Margot's House · Sunlit Loft",
+    bedLabel: 'Quilted Four-Poster',
+    bedSlotIdx: 0,
+    bedtimeHour: 21.25,
+    wakeHour: 7.25,
+    bio: 'Aspiring pastry chef who sneaks warm croissants before breakfast and names every cloud.',
+    byVenue: {
+      skichalet: 'Alpine hot-chocolate champion who always insists on triple marshmallows after skiing.',
+      lighthouse: 'Junior harbour spotter keeping a logbook of every dolphin and whale that swims past.',
+      trinity: 'Visiting undergraduate studying the physics of buttered toast always landing face-down.',
+      louvre: 'Art detective convinced the Mona Lisa secretly winks whenever nobody is looking.',
+    },
+  },
+  pippa: {
+    home: "Manon's Palladio · Painter's Attic",
+    bedLabel: 'Lavender Canopy Bed',
+    bedSlotIdx: 1,
+    bedtimeHour: 21.75,
+    wakeHour: 7.5,
+    bio: 'Daydreaming watercolour artist who paints every island roof and talks to potted ferns.',
+    byVenue: {
+      skichalet: 'Sketches snowy Tyrolean peaks from the Alpenblick sofa with rosy cheeks.',
+      haunted: 'Collects friendly ghost stories and brews glittery harmless frog potions.',
+      dracula: 'Fascinated by Gothic stained glass and plays midnight duets with the castle organ.',
+    },
+  },
+  boba: {
+    home: 'Mokka Lane · Corner Loft',
+    bedLabel: 'Sky-Blue Bunk',
+    bedSlotIdx: 2,
+    bedtimeHour: 22.25,
+    wakeHour: 7.75,
+    bio: 'Skateboard inventor and late-evening snack chef who can flip three pancakes at once.',
+    byVenue: {
+      lighthouse: 'Chief foghorn tester and amateur marine radio operator down in the chart room.',
+      skichalet: 'Carves big air off the St. Anton snow kicker before diving straight into the cheese fondue.',
+    },
+  },
+  lulu: {
+    home: 'Mokka Cove · Cosy Studio',
+    bedLabel: 'Mint Velvet Daybed',
+    bedSlotIdx: 3,
+    bedtimeHour: 21.5,
+    wakeHour: 7.0,
+    bio: 'Vinyl record collector and world-champion tea drinker who never misses 6pm dinner.',
+    byVenue: {
+      sweetshop: 'Official Belgian truffle quality-tester (strictly stops at two sweets… usually).',
+      palace: 'Obsessed with royal corgis and insists on curtsying to every armchair.',
+    },
+  },
+  sunny: {
+    home: 'Mokka Terrace · Rooftop Suite',
+    bedLabel: 'Golden Sunbed',
+    bedSlotIdx: 4,
+    bedtimeHour: 22.5,
+    wakeHour: 8.0,
+    bio: 'Chief archipelago party planner, stargazer, and undisputed champion of Whoopee Cushion pranks.',
+    byVenue: {
+      park: 'Knows every secret on the Vienna Riesenrad and has 42 claw-machine unicorn plushies.',
+      botanique: 'Whispers compliments to the giant Victoria water lilies so they bloom brighter.',
+    },
+  },
+  mochi: {
+    home: 'Every Sunny Windowsill',
+    bedLabel: 'Velvet Cat Cushion',
+    bedSlotIdx: 5,
+    bedtimeHour: 23.0,
+    wakeHour: 6.5,
+    bio: 'Local tabby cat recently elected Honorary Mayor of Mokka Island on a pro-nap platform.',
+  },
+};
+
+const VENUE_SPEECH_LINES = {
+  chat: [
+    'Ooh, love your style!', 'Did Mochi eat my snack?', 'Fancy a game later?',
+    'Best street on the island!', 'Want to redecorate?', 'Look at the weather!',
+    'Guess what I just found!', 'Wanna spray a wall tag?',
+  ],
+  breakfast: ['Mmm, breakfast time!', 'Pancakes please!', 'Warm croissants!', 'Morning everyone!'],
+  lunch:     ['What is for lunch?', 'Save me a seat!', 'Tummy is rumbling!', 'Lunchtime!'],
+  dinner:    ['Dinner smells lush!', 'Pass the plates!', 'Family dinner time!', 'Ooh, hot food!'],
+  bedtime:   ['Getting sleepy…', 'Off to my bed!', 'Night-night!', 'Time for pyjamas…'],
+  church:    ['Lovely choir today!', 'Mind the steeple bell!', 'Such pretty stained glass!', 'Peaceful Sunday!'],
+  lighthouse:['Tide is rolling in!', 'Keep the lantern bright!', 'Ahoy out there!', 'Spotted a dolphin!'],
+  skichalet: ['Fresh powder today!', 'Fondue after this run!', 'Brrr, cosy fire!', 'Watch this ski jump!'],
+  trinity:   ['Mind that falling apple!', 'Tea in Great Court?', 'Brilliant theorem!', 'Punting at four?'],
+  dracula:   ['Did that painting blink?!', 'Bubble, bubble!', 'Spooky vibes tonight!', 'Who rang the bell?'],
+  haunted:   ['Booo! Just kidding!', 'Stir the cauldron!', 'Is that a friendly ghost?', 'Rattle-rattle!'],
+  sweetshop: ['Just ONE more sweet…', 'Rose macarons!!', 'Careful—tummy ache!', 'Mmm, Belgian choc!'],
+  louvre:    ['She is smiling at me!', 'What a masterpiece!', 'Magnifique!', 'Bonjour Paris!'],
+  trianon:   ['Tea in the gardens!', 'Very Versailles!', 'Lovely roses today!', 'Cake for everyone!'],
+  palace:    ['Mind the Royal Corgi!', 'By Royal Decree!', 'Fancy a cuppa?', 'Splendid throne!'],
+};
+
+export function pickSpokenLine(venueType, category = 'chat') {
+  const vPool = VENUE_SPEECH_LINES[venueType];
+  if (category === 'chat' && vPool && Math.random() < 0.48) {
+    return vPool[Math.floor(Math.random() * vPool.length)];
+  }
+  const pool = VENUE_SPEECH_LINES[category] || VENUE_SPEECH_LINES.chat;
+  return pool[Math.floor(Math.random() * pool.length)];
+}
+
+export function getMealWindow(hour) {
+  if (hour >= 7.5 && hour <= 9.25) return 'breakfast';
+  if (hour >= 12.25 && hour <= 13.75) return 'lunch';
+  if (hour >= 18.0 && hour <= 19.75) return 'dinner';
+  return null;
+}
+
+export function applyCharacterProfile(char, venueType = 'villa', worldTitle = "Margot's House") {
+  const p = CORE_BACKSTORIES[char.id];
+  if (p) {
+    char.homeName = char.homeName || (venueType === 'villa' ? p.home : `${worldTitle} · ${p.bedLabel}`);
+    char.assignedBedLabel = char.assignedBedLabel || p.bedLabel;
+    char.bedSlotIdx = char.bedSlotIdx ?? p.bedSlotIdx;
+    char.bedtimeHour = p.bedtimeHour;
+    char.wakeHour = p.wakeHour;
+    char.backstory = (p.byVenue && p.byVenue[venueType]) || char.backstory || p.bio;
+  } else {
+    char.homeName = char.homeName || `${worldTitle}`;
+    char.assignedBedLabel = char.assignedBedLabel || 'Cosy Bed';
+    char.bedSlotIdx = char.bedSlotIdx ?? (Math.abs((char.id || 'x').charCodeAt(0)) % 5);
+    char.bedtimeHour = char.bedtimeHour ?? (21.25 + (char.bedSlotIdx % 4) * 0.5);
+    char.wakeHour = char.wakeHour ?? (7.0 + (char.bedSlotIdx % 3) * 0.4);
+    char.backstory = char.backstory || `Friendly resident of ${worldTitle} who loves cosy meals and island adventures.`;
+  }
+  return char;
+}
 
 const POSTCARDS = [
   'Postcard from Antwerp: Mokka Island won Cutest Town! (+5 ⭐)',
@@ -243,10 +375,10 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
   if (venueType === 'trinity') {
     chars.length = 0;
     chars.push(
-      makeCharacter({ id: 'newton',   name: 'Sir Isaac',    trait: 'creative', floor: 1, x: 280,  pitch: 0.92, spriteKey: 'char_newton',   skin: '#ffe4ce', hairColor: '#8c6244', outfitColor: '#8c3b5c' }),
-      makeCharacter({ id: 'curie',    name: 'Marie Curie',  trait: 'creative', floor: 1, x: 1290, pitch: 1.14, spriteKey: 'char_curie',    skin: '#ffe4ce', hairColor: '#5c3c28', outfitColor: '#3d5a80' }),
-      makeCharacter({ id: 'turing',   name: 'Alan Turing',  trait: 'playful',  floor: 0, x: 780,  pitch: 0.96, spriteKey: 'char_turing',   skin: '#ffe4ce', hairColor: '#5c4033', outfitColor: '#b58d67' }),
-      makeCharacter({ id: 'lovelace', name: 'Ada Lovelace', trait: 'social',   floor: 0, x: 420,  pitch: 1.18, spriteKey: 'char_lovelace', skin: '#ffe4ce', hairColor: '#3a2a24', outfitColor: '#489fb5' }),
+      makeCharacter({ id: 'newton',   name: 'Sir Isaac',    trait: 'creative', floor: 1, x: 280,  pitch: 0.92, spriteKey: 'char_newton',   skin: '#ffe4ce', hairColor: '#8c6244', outfitColor: '#8c3b5c', homeName: 'Trinity · E Staircase', assignedBedLabel: 'Fellows Four-Poster', bedtimeHour: 22.5, wakeHour: 7.5, backstory: 'Fiercely protective of the Great Court apple tree and always testing gravity with croissants.' }),
+      makeCharacter({ id: 'curie',    name: 'Marie Curie',  trait: 'creative', floor: 1, x: 1290, pitch: 1.14, spriteKey: 'char_curie',    skin: '#ffe4ce', hairColor: '#5c3c28', outfitColor: '#3d5a80', homeName: 'Trinity · Wren Suite', assignedBedLabel: 'Oak Study Bed', bedtimeHour: 22.75, wakeHour: 7.25, backstory: 'Double Nobel laureate who keeps glowing notebooks on the library desk and never skips tea.' }),
+      makeCharacter({ id: 'turing',   name: 'Alan Turing',  trait: 'playful',  floor: 0, x: 780,  pitch: 0.96, spriteKey: 'char_turing',   skin: '#ffe4ce', hairColor: '#5c4033', outfitColor: '#b58d67', homeName: 'Trinity · Clock Court', assignedBedLabel: 'Scholar Bunk', bedtimeHour: 23.0, wakeHour: 7.75, backstory: 'Codebreaker and long-distance runner who encrypts the Great Hall dinner menu for fun.' }),
+      makeCharacter({ id: 'lovelace', name: 'Ada Lovelace', trait: 'social',   floor: 0, x: 420,  pitch: 1.18, spriteKey: 'char_lovelace', skin: '#ffe4ce', hairColor: '#3a2a24', outfitColor: '#489fb5', homeName: 'Trinity · Neville Wing', assignedBedLabel: 'Velvet Daybed', bedtimeHour: 22.0, wakeHour: 7.5, backstory: 'First computer programmer who writes musical algorithms on the library chalkboard.' }),
       makeCharacter({ id: 'mokka',    name: 'Mokka',        trait: 'foodie',   floor: 0, x: 1460, pitch: 1.08, skin: '#e5ab80', hairColor: '#3b2720', hairStyle: 'pigtails', outfitStyle: 'school', outfitColor: '#ff7eb6', hat: 'bow', eyewear: 'none' }),
       makePet({ id: 'mochi', species: 'cat', floor: 0, x: 1750 }),
     );
@@ -255,17 +387,17 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
   // St. Mokka Village Church — Purpose-Staged Priest, Choir & Congregation actively holding service!
   if (venueType === 'church') {
     chars.length = 0;
-    const priest = makeCharacter({ id: 'priest',  name: 'Father Thomas', trait: 'social',   role: 'priest', floor: 0, x: 1240, pitch: 0.84, skin: '#f5cfa8', hairColor: '#c9c4be', hairStyle: 'short',   outfitStyle: 'suit',   outfitColor: '#2c303e', hat: 'none',   eyewear: 'round' });
+    const priest = makeCharacter({ id: 'priest',  name: 'Father Thomas', trait: 'social',   role: 'priest', floor: 0, x: 1240, pitch: 0.84, skin: '#f5cfa8', hairColor: '#c9c4be', hairStyle: 'short',   outfitStyle: 'suit',   outfitColor: '#2c303e', hat: 'none',   eyewear: 'round', homeName: 'St. Mokka Vicarage', assignedBedLabel: 'Vicarage Quilt Bed', bedtimeHour: 21.5, wakeHour: 6.75, backstory: 'Gentle village vicar with a booming laugh and a secret weakness for choir biscuits.' });
     priest.state = 'acting'; priest.targetStationId = 'lectern'; priest.actionTimer = 14; priest.activityText = 'Delivering a warm village sermon!';
-    const ch1 = makeCharacter({ id: 'choir1',  name: 'Clara',         trait: 'creative', role: 'choir',  floor: 1, x: 224,  pitch: 1.24, skin: '#ffe0c4', hairColor: '#e6b85c', hairStyle: 'waves',   outfitStyle: 'dress',  outfitColor: '#8e2d4a', hat: 'bow',    eyewear: 'none' });
+    const ch1 = makeCharacter({ id: 'choir1',  name: 'Clara',         trait: 'creative', role: 'choir',  floor: 1, x: 224,  pitch: 1.24, skin: '#ffe0c4', hairColor: '#e6b85c', hairStyle: 'waves',   outfitStyle: 'dress',  outfitColor: '#8e2d4a', hat: 'bow',    eyewear: 'none', homeName: 'Bell Lane Cottage', assignedBedLabel: 'Rose Attic Bed', bedtimeHour: 21.0, wakeHour: 7.25, backstory: 'Head soprano of the village choir who can hit high C without waking the church mice.' });
     ch1.state = 'acting'; ch1.targetStationId = 'stageMic'; ch1.actionTimer = 14; ch1.activityText = 'Singing choir harmonies ♪♫';
-    const ch2 = makeCharacter({ id: 'choir2',  name: 'Oliver',        trait: 'creative', role: 'choir',  floor: 1, x: 294,  pitch: 1.06, skin: '#d89b72', hairColor: '#3a251c', hairStyle: 'curly',   outfitStyle: 'dress',  outfitColor: '#8e2d4a', hat: 'none',   eyewear: 'none' });
+    const ch2 = makeCharacter({ id: 'choir2',  name: 'Oliver',        trait: 'creative', role: 'choir',  floor: 1, x: 294,  pitch: 1.06, skin: '#d89b72', hairColor: '#3a251c', hairStyle: 'curly',   outfitStyle: 'dress',  outfitColor: '#8e2d4a', hat: 'none',   eyewear: 'none', homeName: 'Orchard Row', assignedBedLabel: 'Oak Bunk', bedtimeHour: 21.25, wakeHour: 7.25, backstory: 'Enthusiastic choir singer who always volunteers to pull the giant steeple bell rope.' });
     ch2.state = 'acting'; ch2.targetStationId = 'stageMic'; ch2.actionTimer = 14; ch2.activityText = 'Singing choir harmonies ♪♫';
-    const org = makeCharacter({ id: 'organist',name: 'Sophie',        trait: 'creative', role: 'organ',  floor: 1, x: 750,  pitch: 1.15, skin: '#ffe4ce', hairColor: '#b5563c', hairStyle: 'bob',     outfitStyle: 'dress',  outfitColor: '#3c5a78', hat: 'beret',  eyewear: 'round' });
+    const org = makeCharacter({ id: 'organist',name: 'Sophie',        trait: 'creative', role: 'organ',  floor: 1, x: 750,  pitch: 1.15, skin: '#ffe4ce', hairColor: '#b5563c', hairStyle: 'bob',     outfitStyle: 'dress',  outfitColor: '#3c5a78', hat: 'beret',  eyewear: 'round', homeName: 'Choir Loft Flat', assignedBedLabel: 'Organist Divan', bedtimeHour: 22.0, wakeHour: 7.5, backstory: 'Virtuoso organist who sneaks cheerful pop tunes into Bach fugues when nobody notices.' });
     org.state = 'acting'; org.targetStationId = 'organ'; org.actionTimer = 14; org.activityText = 'Playing soaring Bach cathedral organ!';
-    const c1 = makeCharacter({ id: 'cong1',   name: 'Mrs. Bell',     trait: 'cosy',     role: 'attend', floor: 0, x: 280,  pitch: 1.08, skin: '#f2c6a0', hairColor: '#d9d5d0', hairStyle: 'bun',     outfitStyle: 'jumper', outfitColor: '#6b9ac4', hat: 'flower', eyewear: 'round' });
+    const c1 = makeCharacter({ id: 'cong1',   name: 'Mrs. Bell',     trait: 'cosy',     role: 'attend', floor: 0, x: 280,  pitch: 1.08, skin: '#f2c6a0', hairColor: '#d9d5d0', hairStyle: 'bun',     outfitStyle: 'jumper', outfitColor: '#6b9ac4', hat: 'flower', eyewear: 'round', homeName: 'Rosehip Cottage', assignedBedLabel: 'Patchwork Bed', bedtimeHour: 21.0, wakeHour: 7.0, backstory: 'Village jam-making champion who brings mint imperials to every Sunday service.' });
     c1.state = 'acting'; c1.targetStationId = 'altarPews'; c1.actionTimer = 14; c1.activityText = 'Attending Sunday service in the pews';
-    const c2 = makeCharacter({ id: 'cong2',   name: 'Pippa',         trait: 'social',   role: 'attend', floor: 0, x: 650,  pitch: 1.16, skin: '#e5ab80', hairColor: '#4c2e22', hairStyle: 'pigtails',outfitStyle: 'dress',  outfitColor: '#f28eb2', hat: 'bow',    eyewear: 'none' });
+    const c2 = makeCharacter({ id: 'cong2',   name: 'Pippa',         trait: 'social',   role: 'attend', floor: 0, x: 650,  pitch: 1.16, skin: '#e5ab80', hairColor: '#4c2e22', hairStyle: 'pigtails',outfitStyle: 'dress',  outfitColor: '#f28eb2', hat: 'bow',    eyewear: 'none', homeName: 'Meadow House', assignedBedLabel: 'Canopy Bed', bedtimeHour: 21.5, wakeHour: 7.5, backstory: 'Loves sketching the rainbow light spilling through the stained-glass rose window.' });
     c2.state = 'acting'; c2.targetStationId = 'pewBench'; c2.actionTimer = 14; c2.activityText = 'Listening peacefully to the choir';
     chars.push(priest, ch1, ch2, org, c1, c2);
   }
@@ -274,12 +406,17 @@ export function createDefaultState(worldSlug = 'margot-house', worldTitle = "Mar
   if (venueType === 'lighthouse') {
     chars.length = 0;
     chars.push(
-      makeCharacter({ id: 'keeper', name: 'Capt. Barnaby', trait: 'creative', role: 'keeper', floor: 1, x: 820,  pitch: 0.86, skin: '#f2c49e', hairColor: '#d4cec6', hairStyle: 'short',   outfitStyle: 'hoodie',  outfitColor: '#e8b62c', hat: 'beanie', eyewear: 'none' }),
+      makeCharacter({ id: 'keeper', name: 'Capt. Barnaby', trait: 'creative', role: 'keeper', floor: 1, x: 820,  pitch: 0.86, skin: '#f2c49e', hairColor: '#d4cec6', hairStyle: 'short',   outfitStyle: 'hoodie',  outfitColor: '#e8b62c', hat: 'beanie', eyewear: 'none', homeName: 'Eddystone · Keeper Bunk', assignedBedLabel: 'Captain Bunk', bedtimeHour: 22.5, wakeHour: 6.5, backstory: 'Retired Atlantic sea captain who polishes the First-Order Fresnel lens every dusk.' }),
       makeCharacter({ id: 'mokka',  name: 'Mokka',         trait: 'foodie',   role: 'crew',   floor: 0, x: 860,  pitch: 1.08, skin: '#e5ab80', hairColor: '#3b2720', hairStyle: 'pigtails',outfitStyle: 'stripes', outfitColor: '#3a7ca5', hat: 'bow',    eyewear: 'none' }),
       makeCharacter({ id: 'boba',   name: 'Boba',          trait: 'playful',  role: 'crew',   floor: 0, x: 1180, pitch: 0.94, skin: '#f7cca8', hairColor: '#69b3ff', hairStyle: 'spiky',   outfitStyle: 'hoodie',  outfitColor: '#ffd166', hat: 'catEars',eyewear: 'none' }),
-      makePet({ id: 'mochi', name: 'Salty Cat', species: 'cat', floor: 0, x: 1520 }),
+      makePet({ id: 'mochi', name: 'Salty Cat', species: 'cat', floor: 0, x: 1520, homeName: 'Eddystone · Supply Jetty', assignedBedLabel: 'Warm Rope Coil', backstory: 'Fearless lighthouse sea-cat who naps beside the lobster pots and watches the tide.' }),
     );
   }
+
+  chars.forEach((ch, idx) => {
+    ch.bedSlotIdx = ch.bedSlotIdx ?? idx;
+    applyCharacterProfile(ch, venueType, worldTitle);
+  });
 
   return {
     worldSlug,
@@ -387,8 +524,12 @@ export function makeCharacter(opts = {}) {
     name: opts.name || 'Mimi',
     trait: opts.trait || TRAITS[Math.floor(Math.random() * TRAITS.length)].id,
     role: opts.role || null,
-    bedtimeHour: opts.bedtimeHour ?? (20.0 + Math.random() * 5.0),
-    wakeHour: opts.wakeHour ?? (6.8 + Math.random() * 1.7),
+    homeName: opts.homeName || null,
+    assignedBedLabel: opts.assignedBedLabel || null,
+    bedSlotIdx: opts.bedSlotIdx ?? null,
+    backstory: opts.backstory || null,
+    bedtimeHour: opts.bedtimeHour ?? (21.25 + Math.random() * 2.0),
+    wakeHour: opts.wakeHour ?? (6.8 + Math.random() * 1.4),
     floor, x, y: getFloorY(floor),
     facing: 1,
     pitch: opts.pitch ?? (0.9 + Math.random() * 0.36),
@@ -443,6 +584,9 @@ export function makePet(opts = {}) {
     isPet: true,
     name: opts.name || sp.name,
     trait: 'playful',
+    homeName: opts.homeName || 'Every Sunny Windowsill',
+    assignedBedLabel: opts.assignedBedLabel || 'Velvet Pet Cushion',
+    backstory: opts.backstory || 'Loves sunlit naps, yarn balls, and sneaking bites of croissant.',
     floor, x, y: getFloorY(floor),
     facing: -1,
     pitch: 1.32,
@@ -571,7 +715,7 @@ export function hydrateWorld(snapshot, fallbackSlug = 'margot-house', fallbackTi
       if (venueType === 'park') { c.floor = 0; c.y = FLOOR_0_Y; }
       if (sc.needs) Object.assign(c.needs, sc.needs);
       if (sc.friendships) c.friendships = { ...sc.friendships };
-      return c;
+      return applyCharacterProfile(c, venueType, base.worldTitle);
     });
     // Upgrade existing Haunted Manor / Dracula Castle saves with Basement Skeletons & Phasing Ghosts!
     if (venueType === 'haunted' || venueType === 'dracula') {
@@ -726,8 +870,8 @@ export function spawnParticle(state, x, y, kind, color = '#ff7eb6', text = null)
   });
 }
 
-export function showBubble(char, emoji, kind = 'thought', duration = 3.2) {
-  char.bubble = { emoji, kind, timer: duration, maxTimer: duration };
+export function showBubble(char, emoji, kind = 'thought', duration = 3.8, text = '') {
+  char.bubble = { emoji, kind, text: text || '', timer: duration, maxTimer: duration };
 }
 
 export function getMoodInfo(char) {
@@ -966,12 +1110,12 @@ function beginStationAction(state, char, st) {
     state.worldFlags.toiletStinkY = st.y;
     char.activityText = 'Busy on the loo… (P.U.!! 💨)';
     sound.drain();
-    showBubble(char, '😳', 'speech', 3.4);
+    showBubble(char, '😳', 'speech', 3.8, 'Give me a minute!');
     for (let i = 0; i < 8; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 32, st.y - 52, 'bubble', '#84cc16');
     // Nearby bathroom friends react humorously to the smelly loo!
     for (const o of state.characters) {
       if (o.id !== char.id && !o.isPet && o.floor === st.floor && Math.abs(o.x - st.x) < 220) {
-        showBubble(o, '🤢', 'speech', 3.6);
+        showBubble(o, '🤢', 'speech', 3.8, 'P.U.! Open a window!');
       }
     }
     postTicker(state, '💨', `P.U.!! ${char.name} is on the loo — tap the toilet to flush or spritz Rose Perfume!`);
@@ -980,7 +1124,7 @@ function beginStationAction(state, char, st) {
     state.worldFlags.ovenOn = true;
     char.activityText = 'Flipping golden pancakes in a Chef Hat! 👨‍🍳';
     sound.steam();
-    showBubble(char, '🍳', 'speech', 3.0);
+    showBubble(char, '🍳', 'speech', 3.6, 'Pancake flip!');
     for (let i = 0; i < 8; i++) spawnParticle(state, st.x + (Math.random() - 0.5) * 36, st.y - 84, 'sparkle', '#ffd166');
   }
   else if (stKind === 'tv') { state.worldFlags.tvOn = true; }
@@ -2381,6 +2525,9 @@ export function stepSimulation(state, realDt) {
     if ((c.state === 'walking' || c.state === 'stairs') && Math.random() < dt * 4.5) {
       spawnParticle(state, c.x - (c.facing || 1) * 10, c.y - 2, 'dust', 'rgba(235, 224, 206, 0.72)');
     }
+    if (!c.isPet && !c.bubble && (c.state === 'walking' || c.state === 'idle') && Math.random() < dt * 0.045) {
+      showBubble(c, CHAT_TOPICS[Math.floor(Math.random() * CHAT_TOPICS.length)], 'speech', 3.6, pickSpokenLine(state.venueType, 'chat'));
+    }
     c.blinkTimer -= dt;
     if (c.blinkTimer <= 0) { c.isBlinking = !c.isBlinking; c.blinkTimer = c.isBlinking ? 0.14 : (2.2 + Math.random() * 3.4); }
     if (c.bubble) { c.bubble.timer -= dt; if (c.bubble.timer <= 0) c.bubble = null; }
@@ -2567,18 +2714,22 @@ function stepActing(state, c, dt) {
 }
 
 function beginChat(state, a, b) {
-  a.state = 'chatting'; a.actionTimer = 4.2; a.facing = b.x >= a.x ? 1 : -1;
+  a.state = 'chatting'; a.actionTimer = 4.5; a.facing = b.x >= a.x ? 1 : -1;
   a.activityText = b.isPet ? `Cuddling ${b.name}` : `Chatting with ${b.name}`;
   const topic = CHAT_TOPICS[Math.floor(Math.random() * CHAT_TOPICS.length)];
-  showBubble(a, b.isPet ? '💕' : topic, 'speech', 3.4);
+  const lineA = b.isPet ? `Good ${b.name}!` : pickSpokenLine(state.venueType, 'chat');
+  showBubble(a, b.isPet ? '💕' : topic, 'speech', 4.0, lineA);
   if (b.isPet) sound.meow(); else sound.babble(a.pitch);
 
   if (b.state === 'idle' || (b.state === 'acting' && (b.targetStationId === 'sofa' || b.targetStationId === 'bistro'))) {
-    b.targetPartnerId = a.id; b.state = 'chatting'; b.actionTimer = 4.0; b.facing = a.x >= b.x ? 1 : -1;
+    b.targetPartnerId = a.id; b.state = 'chatting'; b.actionTimer = 4.2; b.facing = a.x >= b.x ? 1 : -1;
     b.activityText = b.isPet ? `Purring for ${a.name}` : `Giggling with ${a.name}`;
     setTimeout(() => {
-      if (b.state === 'chatting') showBubble(b, b.isPet ? '🐾' : CHAT_TOPICS[Math.floor(Math.random() * CHAT_TOPICS.length)], 'speech', 2.8);
-    }, 650);
+      if (b.state === 'chatting') {
+        const lineB = b.isPet ? 'Purrrr!' : pickSpokenLine(state.venueType, 'chat');
+        showBubble(b, b.isPet ? '🐾' : CHAT_TOPICS[Math.floor(Math.random() * CHAT_TOPICS.length)], 'speech', 3.4, lineB);
+      }
+    }, 800);
   }
   a.friendships[b.id] = Math.min(100, (a.friendships[b.id] || 20) + 12);
   b.friendships[a.id] = Math.min(100, (b.friendships[a.id] || 20) + 12);
@@ -2608,23 +2759,37 @@ function chooseNextAutonomousAction(state, c) {
     if (snack && Math.abs(snack.x - c.x) < 140) { givePropToCharacter(state, snack, c); c.thinkCooldown = 3.2; return; }
   }
 
-  // HARD CIRCADIAN SLEEP OVERRIDE (22:00..06:30 or Exhausted Energy < 26) — skips nocturnal ghosts & skeletons!
+  // HARD CIRCADIAN SLEEP OVERRIDE (personal bedtime 21:00..23:30 -> wake 06:45..08:15, or exhausted) — each character claims their assigned bed/sleep spot!
   const isNocturnal = c.look?.species === 'ghost' || c.look?.spriteKey === 'char_skeleton';
   const h = state.timeHours;
   const bt = c.bedtimeHour ?? 21.5;
   const wt = c.wakeHour ?? 7.5;
   const pastBedtime = (bt < 24) ? (h >= bt || h < wt) : (h >= (bt - 24) && h < wt);
   const exhausted = c.needs.energy < 26;
+  const stations = getActiveStations(state);
   if (!c.isPet && !isNocturnal && (pastBedtime || exhausted)) {
-    const stations = getActiveStations(state);
-    const freeBed = stations.find(st => (st.id === 'bed' || st.id === 'examBed') && state.characters.filter(o => o.id !== c.id && o.targetStationId === st.id).length < (st.capacity || 1));
+    const sleepList = stations.filter(st => ['bed', 'examBed', 'sofa', 'bauhausSofa', 'hammock', 'lounger'].includes(st.baseId || st.id));
+    const preferred = sleepList.length ? sleepList[(c.bedSlotIdx || 0) % sleepList.length] : null;
+    const freeBed = (preferred && state.characters.filter(o => o.id !== c.id && o.targetStationId === preferred.id).length < (preferred.capacity || 1))
+      ? preferred
+      : sleepList.find(st => state.characters.filter(o => o.id !== c.id && o.targetStationId === st.id).length < (st.capacity || 1));
     if (freeBed) {
+      showBubble(c, '😴', 'speech', 3.4, pickSpokenLine(state.venueType, 'bedtime'));
       commandToStation(state, c, freeBed.id);
       return;
     }
-    const freeCouch = stations.find(st => (st.id === 'sofa' || st.id === 'hammock' || st.id === 'bauhausSofa') && state.characters.filter(o => o.id !== c.id && o.targetStationId === st.id).length < (st.capacity || 2));
-    if (freeCouch) {
-      commandToStation(state, c, freeCouch.id);
+  }
+
+  // NORMAL DAILY DINING HOURS (Breakfast 07:30-09:15, Lunch 12:15-13:45, Dinner 18:00-19:45)!
+  const mealWin = getMealWindow(h);
+  if (!c.isPet && !isNocturnal && mealWin && c.needs.hunger < 84) {
+    const diningSt = stations.find(st =>
+      ['stove', 'table', 'palladianTable', 'bistro', 'fridge', 'espresso'].includes(st.baseId || st.id)
+      && state.characters.filter(o => o.id !== c.id && o.targetStationId === st.id).length < (st.capacity || 1)
+    );
+    if (diningSt) {
+      showBubble(c, mealWin === 'breakfast' ? '🥐' : (mealWin === 'lunch' ? '🥪' : '🍽️'), 'speech', 3.6, pickSpokenLine(state.venueType, mealWin));
+      commandToStation(state, c, diningSt.id);
       return;
     }
   }

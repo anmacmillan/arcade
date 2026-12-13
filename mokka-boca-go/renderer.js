@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette, getFloorY
-} from './world.js?v=30';
-import { getVenueConfig } from './venues.js?v=30';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=30';
+} from './world.js?v=31';
+import { getVenueConfig } from './venues.js?v=31';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=31';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -3587,114 +3587,220 @@ function drawStreetForeground(ctx, state, venue, sky, nowSec) {
 
 function drawScaledStreetVehicle(ctx, v, laneY, sky, nowSec) {
   const dir = v.dir || 1;
-  const wheelRot = (v.x * 0.065) * dir;
-  const bob = Math.sin(nowSec * 7 + v.x * 0.02) * 0.6;
+  const wheelRot = (v.x * 0.072) * dir;
   const k = v.kind || 'car_mint';
+  const isMotor = k !== 'bike';
+  // Springy storybook suspension bounce + micro road hum!
+  const suspBob = isMotor ? (Math.sin(nowSec * 12 + v.x * 0.035) * 1.15) : (Math.sin(nowSec * 9) * 0.9);
 
   ctx.save();
-  const shadowRx = k === 'bus' ? 112 : (k === 'firetruck' ? 104 : (k === 'ambulance' ? 92 : (k === 'bike' || k === 'scooter' ? 38 : 74)));
-  drawSoftShadow(ctx, v.x, laneY + 4, shadowRx, 8);
+  const shadowRx = k === 'bus' ? 116 : (k === 'firetruck' ? 108 : (k === 'ambulance' ? 98 : (k === 'bike' || k === 'scooter' ? 38 : 78)));
+  drawSoftShadow(ctx, v.x, laneY + 5, shadowRx, 9);
 
-  // Warm headlights at dusk/night!
-  if (sky.star > 0.25 && k !== 'bike') {
-    const hx = v.x + dir * (shadowRx * 0.85), hy = laneY - 30;
-    const hg = ctx.createLinearGradient(hx, hy, hx + dir * 140, hy);
-    hg.addColorStop(0, 'rgba(255, 242, 165, 0.5)'); hg.addColorStop(1, 'rgba(255, 242, 165, 0)');
-    ctx.fillStyle = hg;
-    ctx.beginPath(); ctx.moveTo(hx, hy - 8); ctx.lineTo(hx + dir * 140, hy - 26); ctx.lineTo(hx + dir * 140, hy + 20); ctx.lineTo(hx, hy + 8); ctx.closePath(); ctx.fill();
+  // Drifting translucent cartoon exhaust puffs behind moving motor vehicles!
+  if (isMotor) {
+    for (let ep = 0; ep < 3; ep++) {
+      const et = ((nowSec * 1.9 + ep * 0.33 + (v.x * 0.002)) % 1);
+      const ex = v.x - dir * (shadowRx * 0.92 + et * 36);
+      const ey = laneY - 12 - et * 14 + Math.sin(nowSec * 6 + ep) * 2;
+      ctx.fillStyle = `rgba(235, 242, 248, ${(1 - et) * 0.42})`;
+      ctx.beginPath(); ctx.arc(ex, ey, 4 + et * 6.5, 0, Math.PI * 2); ctx.fill();
+    }
   }
 
-  ctx.translate(v.x, laneY + 2 + bob);
+  // Warm volumetric headlights at dusk/night!
+  if (sky.star > 0.22 && isMotor) {
+    const hx = v.x + dir * (shadowRx * 0.88), hy = laneY - 28;
+    const hg = ctx.createLinearGradient(hx, hy, hx + dir * 168, hy);
+    hg.addColorStop(0, 'rgba(255, 244, 175, 0.56)'); hg.addColorStop(1, 'rgba(255, 244, 175, 0)');
+    ctx.fillStyle = hg;
+    ctx.beginPath(); ctx.moveTo(hx, hy - 8); ctx.lineTo(hx + dir * 168, hy - 30); ctx.lineTo(hx + dir * 168, hy + 24); ctx.lineTo(hx, hy + 8); ctx.closePath(); ctx.fill();
+  }
+
+  ctx.translate(v.x, laneY + 2 + suspBob);
   ctx.scale(dir, 1);
 
   const drawWheel = (wx, wy, r) => {
-    ctx.fillStyle = '#333845'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+    // Dark recessed wheel-arch cavity + tyre + chrome rim + 5-spoke spinning alloy!
+    ctx.fillStyle = '#242936';
+    ctx.beginPath(); ctx.arc(wx, wy - 2, r + 3.5, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#2b303d'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
     ctx.beginPath(); ctx.arc(wx, wy, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#e5ebf2'; ctx.beginPath(); ctx.arc(wx, wy, r * 0.52, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#7a869a'; ctx.lineWidth = 1.4;
-    for (let s = 0; s < 4; s++) {
-      const a = wheelRot + s * (Math.PI / 2);
-      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * r * 0.48, wy + Math.sin(a) * r * 0.48); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.16)'; ctx.lineWidth = 1.6;
+    ctx.beginPath(); ctx.arc(wx, wy, r * 0.78, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#e8eef5'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(wx, wy, r * 0.56, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+    for (let s = 0; s < 5; s++) {
+      const a = wheelRot + s * (Math.PI * 2 / 5);
+      ctx.beginPath(); ctx.moveTo(wx, wy); ctx.lineTo(wx + Math.cos(a) * r * 0.50, wy + Math.sin(a) * r * 0.50); ctx.stroke();
     }
+    ctx.fillStyle = '#475569'; ctx.beginPath(); ctx.arc(wx, wy, r * 0.18, 0, Math.PI * 2); ctx.fill();
+  };
+  const drawGlassGlare = (gx, gy, gw, gh) => {
+    ctx.save();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+    ctx.beginPath();
+    ctx.moveTo(gx + gw * 0.22, gy + 2); ctx.lineTo(gx + gw * 0.48, gy + 2);
+    ctx.lineTo(gx + gw * 0.28, gy + gh - 2); ctx.lineTo(gx + gw * 0.08, gy + gh - 2);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
   };
   const drawMiniFace = (fx, fy, hatCol = '#ff7eb6', skin = '#ffd8be') => {
     ctx.fillStyle = skin; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
     ctx.beginPath(); ctx.arc(fx, fy, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(fx + 3, fy - 1, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255, 130, 165, 0.5)'; ctx.beginPath(); ctx.arc(fx + 1, fy + 2.5, 2.2, 0, Math.PI * 2); ctx.fill();
     ctx.fillStyle = hatCol; ctx.beginPath(); ctx.arc(fx, fy - 4, 9, Math.PI, 0); ctx.fill();
   };
 
   if (k === 'bus') {
-    // Classic True-to-Scale Red London Double-Decker Bus (228 x 126px) with driver & passengers!
-    ctx.fillStyle = '#d93848'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
-    roundRect(ctx, -112, -124, 224, 108, 16); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#fff3d6'; ctx.fillRect(-110, -72, 220, 7);
+    // Glossy Illustrated Red London Double-Decker Bus (232 x 128px) with driver, passengers & route display!
+    const bg = ctx.createLinearGradient(0, -126, 0, -14);
+    bg.addColorStop(0, '#ee4b5a'); bg.addColorStop(0.5, '#d63344'); bg.addColorStop(1, '#b52233');
+    ctx.fillStyle = bg; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    roundRect(ctx, -114, -126, 228, 110, 17); ctx.fill(); ctx.stroke();
+    // Glossy roof highlight + cream belt stripe + chrome bumpers
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'; roundRect(ctx, -104, -122, 208, 6, 3); ctx.fill();
+    ctx.fillStyle = '#fff5dc'; ctx.fillRect(-112, -73, 224, 8);
+    ctx.fillStyle = '#d4dbe4'; roundRect(ctx, -118, -26, 12, 10, 4); ctx.fill(); roundRect(ctx, 106, -26, 12, 10, 4); ctx.fill();
     // Upper deck windows + waving passengers!
     for (let i = 0; i < 5; i++) {
-      const wx = -96 + i * 40;
-      ctx.fillStyle = sky.star > 0.25 ? '#ffeaa0' : '#d8f2ff';
-      roundRect(ctx, wx, -114, 32, 30, 6); ctx.fill(); ctx.stroke();
+      const wx = -98 + i * 40;
+      ctx.fillStyle = sky.star > 0.25 ? '#ffeaa0' : '#d6f0ff';
+      roundRect(ctx, wx, -115, 32, 31, 6); ctx.fill(); ctx.stroke();
       if (i % 2 === 0) drawMiniFace(wx + 16, -94, ['#ffd166', '#7ce2c3', '#c78cff'][i % 3]);
+      drawGlassGlare(wx, -115, 32, 31);
     }
     // Lower deck windows + driver cab!
     for (let i = 0; i < 4; i++) {
-      const wx = -96 + i * 42;
-      ctx.fillStyle = sky.star > 0.25 ? '#ffeaa0' : '#d8f2ff';
+      const wx = -98 + i * 42;
+      ctx.fillStyle = sky.star > 0.25 ? '#ffeaa0' : '#d6f0ff';
       roundRect(ctx, wx, -60, 34, 28, 6); ctx.fill(); ctx.stroke();
       if (i === 1) drawMiniFace(wx + 17, -42, '#ff85b3');
+      drawGlassGlare(wx, -60, 34, 28);
     }
-    ctx.fillStyle = '#d8f2ff'; roundRect(ctx, 74, -60, 30, 32, 6); ctx.fill(); ctx.stroke();
-    drawMiniFace(88, -42, '#2d3748');
-    // Headlight + route board
-    ctx.fillStyle = '#fff2a6'; ctx.beginPath(); ctx.arc(110, -28, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#d6f0ff'; roundRect(ctx, 74, -60, 32, 32, 6); ctx.fill(); ctx.stroke();
+    drawMiniFace(89, -42, '#2d3748');
+    drawGlassGlare(74, -60, 32, 32);
+    // Warm chrome-ringed headlight + ruby tail-light
+    ctx.fillStyle = '#fff3a6'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(112, -28, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff4d6d'; ctx.beginPath(); ctx.arc(-112, -32, 4.5, 0, Math.PI * 2); ctx.fill();
     drawWheel(-64, -14, 17); drawWheel(66, -14, 17);
   } else if (k === 'ambulance') {
-    // City Ambulance (186 x 94px) with red cross, yellow-green chequers, driver & flashing blue beacon!
-    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
-    roundRect(ctx, -92, -88, 146, 72, 12); ctx.fill(); ctx.stroke();
-    // Front cab
-    ctx.beginPath(); ctx.moveTo(50, -84); ctx.lineTo(74, -84); ctx.lineTo(92, -52); ctx.lineTo(92, -16); ctx.lineTo(50, -16); ctx.closePath(); ctx.fill(); ctx.stroke();
-    // High-vis yellow/green stripe + Red Cross
-    ctx.fillStyle = '#d9f94d'; ctx.fillRect(-90, -34, 180, 10);
-    ctx.fillStyle = '#e63946'; ctx.fillRect(-38, -74, 12, 34); ctx.fillRect(-49, -63, 34, 12);
-    // Cab window + paramedic driver
-    ctx.fillStyle = '#d8f2ff'; roundRect(ctx, 54, -76, 26, 26, 5); ctx.fill(); ctx.stroke();
-    drawMiniFace(66, -58, '#2563eb');
-    // Flashing blue/red emergency beacon!
-    const flash = Math.floor(nowSec * 8) % 2 === 0;
+    // Sleek Illustrated European/UK Emergency Ambulance (196 x 98px) with Battenburg chequers, Red Cross roundel, paramedic & twin flashing LED beacons!
+    const ag = ctx.createLinearGradient(0, -92, 0, -14);
+    ag.addColorStop(0, '#ffffff'); ag.addColorStop(0.65, '#f5f8fc'); ag.addColorStop(1, '#dce5ef');
+    ctx.fillStyle = ag; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    // Aerodynamic rounded ambulance body + smoothly sloped nose & bonnet!
+    ctx.beginPath();
+    ctx.moveTo(-94, -16);
+    ctx.lineTo(-94, -80);
+    ctx.quadraticCurveTo(-94, -92, -80, -92);
+    ctx.lineTo(44, -92);
+    ctx.quadraticCurveTo(56, -92, 66, -78);
+    ctx.lineTo(80, -54);
+    ctx.quadraticCurveTo(96, -50, 96, -34);
+    ctx.lineTo(96, -16);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Soft glossy roof highlight
+    ctx.fillStyle = 'rgba(255,255,255,0.75)'; roundRect(ctx, -84, -88, 124, 5, 2.5); ctx.fill();
+    // Authentic UK/EU Yellow & Emerald-Green Battenburg Reflective Chequered Side Stripe!
+    for (let bi = 0; bi < 15; bi++) {
+      const bx = -91 + bi * 12.2;
+      ctx.fillStyle = bi % 2 === 0 ? '#e5ff3b' : '#10b981';
+      ctx.fillRect(bx, -36, 12.2, 6);
+      ctx.fillStyle = bi % 2 === 0 ? '#10b981' : '#e5ff3b';
+      ctx.fillRect(bx, -30, 12.2, 6);
+    }
+    // Side medical bay tinted window + crisp white roundel with bold crimson Medical Cross!
+    ctx.fillStyle = '#cfeaff'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.6;
+    roundRect(ctx, -82, -80, 32, 24, 5); ctx.fill(); ctx.stroke();
+    drawGlassGlare(-82, -80, 32, 24);
+    // Red Cross inside clean emerald-rimmed roundel
+    ctx.fillStyle = '#ffffff'; ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.arc(-14, -64, 21, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#e63946';
+    roundRect(ctx, -19.5, -78, 11, 28, 2.5); ctx.fill();
+    roundRect(ctx, -28, -69.5, 28, 11, 2.5); ctx.fill();
+    // Tidy "AMBULANCE" lettering above Battenburg stripe
+    ctx.fillStyle = '#0f766e'; ctx.font = '800 8px Fredoka, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('AMBULANCE', -14, -39.5);
+    // Sloped Cab Windscreen + Smiling Uniformed Paramedic Driver + Wing Mirror!
+    ctx.fillStyle = '#d4f0ff'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+    ctx.beginPath();
+    ctx.moveTo(42, -82); ctx.lineTo(60, -82); ctx.lineTo(75, -54); ctx.lineTo(42, -54); ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    drawMiniFace(54, -64, '#1d4ed8');
+    drawGlassGlare(42, -82, 32, 28);
+    ctx.fillStyle = '#475569'; roundRect(ctx, 73, -58, 6, 9, 2); ctx.fill();
+    // Chrome bumpers, front grille, chrome-ringed headlight + flashing grille strobe!
+    ctx.fillStyle = '#cbd5e1'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+    roundRect(ctx, -98, -24, 10, 9, 3); ctx.fill(); ctx.stroke();
+    roundRect(ctx, 88, -24, 12, 9, 3); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff5a6'; ctx.beginPath(); ctx.arc(92, -33, 5.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(-93, -32, 4.5, 0, Math.PI * 2); ctx.fill();
+    // Twin Alternating Blue / Red LED Emergency Lightbars with Sweeping Radial Beacon Halos!
+    const flash = Math.floor(nowSec * 9) % 2 === 0;
+    const drawBeacon = (bx, by, isBlue) => {
+      const col = isBlue ? '#38bdf8' : '#ef4444';
+      const glow = ctx.createRadialGradient(bx, by, 2, bx, by, 30);
+      glow.addColorStop(0, isBlue ? 'rgba(56, 189, 248, 0.72)' : 'rgba(239, 68, 68, 0.72)');
+      glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(bx, by, 30, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = col; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
+      roundRect(ctx, bx - 9, by - 5, 18, 10, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(bx, by - 1, 2.8, 0, Math.PI * 2); ctx.fill();
+    };
+    drawBeacon(44, -96, flash);
+    drawBeacon(-78, -96, !flash);
+    // Front grille strobe glint
     ctx.fillStyle = flash ? '#38bdf8' : '#ef4444';
-    roundRect(ctx, 32, -98, 22, 11, 5); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = flash ? 'rgba(56, 189, 248, 0.35)' : 'rgba(239, 68, 68, 0.35)';
-    ctx.beginPath(); ctx.arc(43, -92, 22, 0, Math.PI * 2); ctx.fill();
-    drawWheel(-52, -14, 15); drawWheel(62, -14, 15);
+    ctx.beginPath(); ctx.arc(95, -42, 3.2, 0, Math.PI * 2); ctx.fill();
+    drawWheel(-54, -14, 15.5); drawWheel(62, -14, 15.5);
   } else if (k === 'firetruck') {
-    // Cherry-Red Ladder Fire Engine (208 x 102px) with extendable silver ladder, firefighter & flashing beacon!
-    ctx.fillStyle = '#e63946'; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
-    roundRect(ctx, -102, -88, 156, 72, 10); ctx.fill(); ctx.stroke();
-    roundRect(ctx, 48, -92, 54, 76, 10); ctx.fill(); ctx.stroke();
-    // Yellow safety stripe & metallic hose locker panels
-    ctx.fillStyle = '#ffd166'; ctx.fillRect(-100, -34, 200, 8);
-    ctx.fillStyle = '#cbd5e1'; roundRect(ctx, -86, -74, 48, 34, 4); ctx.fill(); ctx.stroke();
-    roundRect(ctx, -28, -74, 48, 34, 4); ctx.fill(); ctx.stroke();
+    // Glossy Cherry-Red Ladder Fire Engine (212 x 104px) with metallic hose lockers, silver ladder, firefighter & pulsing blue beacons!
+    const fg = ctx.createLinearGradient(0, -94, 0, -14);
+    fg.addColorStop(0, '#f44354'); fg.addColorStop(0.55, '#dc2638'); fg.addColorStop(1, '#b51a2a');
+    ctx.fillStyle = fg; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
+    roundRect(ctx, -104, -88, 158, 72, 11); ctx.fill(); ctx.stroke();
+    roundRect(ctx, 48, -94, 56, 78, 12); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.22)'; roundRect(ctx, -96, -84, 144, 5, 2.5); ctx.fill();
+    // High-vis yellow/white safety stripe & brushed aluminium roller-shutter lockers!
+    ctx.fillStyle = '#ffd166'; ctx.fillRect(-102, -34, 204, 8);
+    ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.5;
+    roundRect(ctx, -88, -74, 48, 34, 4); ctx.fill(); ctx.stroke();
+    roundRect(ctx, -30, -74, 48, 34, 4); ctx.fill(); ctx.stroke();
+    ctx.strokeStyle = 'rgba(100,116,139,0.4)'; ctx.lineWidth = 1;
+    for (let ry = -68; ry < -44; ry += 6) {
+      ctx.beginPath(); ctx.moveTo(-86, ry); ctx.lineTo(-42, ry); ctx.moveTo(-28, ry); ctx.lineTo(16, ry); ctx.stroke();
+    }
     // Silver Extendable Roof Ladder!
     ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.moveTo(-98, -94); ctx.lineTo(44, -104); ctx.moveTo(-98, -102); ctx.lineTo(44, -112); ctx.stroke();
     ctx.lineWidth = 2;
     for (let lx = -90; lx <= 36; lx += 16) { ctx.beginPath(); ctx.moveTo(lx, -94 - (lx + 98) * 0.07); ctx.lineTo(lx, -102 - (lx + 98) * 0.07); ctx.stroke(); }
     // Firefighter driver inside cab
-    ctx.fillStyle = '#d8f2ff'; roundRect(ctx, 58, -82, 34, 28, 5); ctx.fill(); ctx.stroke();
-    drawMiniFace(74, -64, '#f59e0b');
-    // Flashing blue fire beacon
+    ctx.fillStyle = '#d8f2ff'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+    roundRect(ctx, 58, -84, 36, 30, 6); ctx.fill(); ctx.stroke();
+    drawMiniFace(76, -65, '#f59e0b');
+    drawGlassGlare(58, -84, 36, 30);
+    // Chrome bumper + bright headlight + pulsing blue beacon!
+    ctx.fillStyle = '#cbd5e1'; roundRect(ctx, 96, -24, 12, 9, 3); ctx.fill();
+    ctx.fillStyle = '#fff5a6'; ctx.beginPath(); ctx.arc(101, -33, 5.5, 0, Math.PI * 2); ctx.fill();
     const fBlue = Math.floor(nowSec * 9) % 2 === 0;
-    ctx.fillStyle = fBlue ? '#38bdf8' : '#1d4ed8';
-    roundRect(ctx, 64, -103, 18, 11, 5); ctx.fill(); ctx.stroke();
-    if (fBlue) { ctx.fillStyle = 'rgba(56, 189, 248, 0.35)'; ctx.beginPath(); ctx.arc(73, -98, 22, 0, Math.PI * 2); ctx.fill(); }
+    const fglow = ctx.createRadialGradient(74, -99, 2, 74, -99, 28);
+    fglow.addColorStop(0, fBlue ? 'rgba(56, 189, 248, 0.72)' : 'rgba(59, 130, 246, 0.25)'); fglow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = fglow; ctx.beginPath(); ctx.arc(74, -99, 28, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = fBlue ? '#38bdf8' : '#1d4ed8'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+    roundRect(ctx, 64, -104, 20, 11, 5); ctx.fill(); ctx.stroke();
     drawWheel(-62, -14, 16); drawWheel(72, -14, 16);
   } else if (k === 'bike') {
     // True-to-Scale Pastel Bicycle WITH Cheerful Pedalling Cyclist!!
     const pedal = nowSec * 9;
     drawWheel(-26, -18, 17); drawWheel(26, -18, 17);
-    // Mint bicycle frame + wicker front basket
     ctx.strokeStyle = '#45b899'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(-26, -18); ctx.lineTo(-4, -38); ctx.lineTo(20, -38); ctx.lineTo(-2, -18); ctx.closePath();
@@ -3702,16 +3808,13 @@ function drawScaledStreetVehicle(ctx, v, laneY, sky, nowSec) {
     ctx.stroke();
     ctx.fillStyle = '#e0a96d'; ctx.strokeStyle = INK; ctx.lineWidth = 1.4;
     roundRect(ctx, 21, -46, 14, 12, 3); ctx.fill(); ctx.stroke();
-    // Pedalling Cyclist (pumping legs, leaning jacket, hands on bars, helmet!)
     const kneeY = -28 + Math.sin(pedal) * 6;
     ctx.strokeStyle = '#3b4a6b'; ctx.lineWidth = 5;
     ctx.beginPath(); ctx.moveTo(-8, -44); ctx.lineTo(0, kneeY); ctx.lineTo(-2 + Math.cos(pedal) * 6, -18 + Math.sin(pedal) * 5); ctx.stroke();
     ctx.fillStyle = '#ff7eb6'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
     roundRect(ctx, -16, -68, 20, 26, 8); ctx.fill(); ctx.stroke();
-    // Arms reaching to handlebars
     ctx.strokeStyle = '#ff7eb6'; ctx.lineWidth = 4.5;
     ctx.beginPath(); ctx.moveTo(-2, -62); ctx.lineTo(20, -50); ctx.stroke();
-    // Smiling Head & pastel bike helmet!
     drawMiniFace(-2, -77, '#ffd166', '#ffe0c4');
   } else if (k === 'scooter') {
     // Pastel Vespa Scooter WITH Helmeted Rider!
@@ -3720,29 +3823,70 @@ function drawScaledStreetVehicle(ctx, v, laneY, sky, nowSec) {
     roundRect(ctx, -34, -38, 36, 22, 10); ctx.fill(); ctx.stroke();
     roundRect(ctx, 12, -52, 14, 38, 6); ctx.fill(); ctx.stroke();
     ctx.fillRect(-10, -22, 26, 8);
-    // Rider seated upright with pastel helmet
     ctx.fillStyle = '#9b82e3'; roundRect(ctx, -18, -64, 20, 26, 8); ctx.fill(); ctx.stroke();
     ctx.strokeStyle = '#9b82e3'; ctx.lineWidth = 4.5;
     ctx.beginPath(); ctx.moveTo(-4, -56); ctx.lineTo(16, -48); ctx.stroke();
     drawMiniFace(-6, -74, '#ff85b3', '#f5cca8');
   } else {
-    // Everyday Pastel Family Car (150 x 74px) WITH Smiling Driver inside!
-    const bodyCol = k === 'car_yellow' ? '#ffd166' : (k === 'car_blue' ? '#7cc6fe' : '#7ce2c3');
-    ctx.fillStyle = bodyCol; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
-    roundRect(ctx, -74, -46, 148, 32, 12); ctx.fill(); ctx.stroke();
+    // Gorgeous Retro Storybook Pastel Mini/Hatchback (158 x 78px) with metallic shading, chrome trim, roof luggage, driver & passenger!
+    const palettes = {
+      car_yellow: ['#ffe07d', '#ffd166', '#e6ad3a'],
+      car_blue:   ['#99d6ff', '#7cc6fe', '#529ee0'],
+      car_pink:   ['#ffb3d1', '#ff85b3', '#df6092'],
+      car_mint:   ['#9cf0d4', '#6ee0bb', '#45b894'],
+    };
+    const [cHi, cMid, cLo] = palettes[k] || palettes.car_mint;
+    // Cute wooden roof luggage rack + striped holiday suitcase on yellow/blue cars!
+    if (k === 'car_yellow' || k === 'car_blue') {
+      ctx.strokeStyle = '#9c6b43'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.moveTo(-26, -77); ctx.lineTo(14, -77); ctx.moveTo(-20, -77); ctx.lineTo(-20, -73); ctx.moveTo(8, -77); ctx.lineTo(8, -73); ctx.stroke();
+      ctx.fillStyle = k === 'car_yellow' ? '#ff7eb6' : '#ffd166'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+      roundRect(ctx, -22, -91, 30, 14, 4); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#fff5dc'; ctx.fillRect(-15, -91, 4, 14); ctx.fillRect(-3, -91, 4, 14);
+    }
+    // Sculpted 3D gradient cabin roof + curved lower hatchback body
+    const cg = ctx.createLinearGradient(0, -76, 0, -14);
+    cg.addColorStop(0, cHi); cg.addColorStop(0.55, cMid); cg.addColorStop(1, cLo);
+    ctx.fillStyle = cg; ctx.strokeStyle = INK; ctx.lineWidth = 2.2;
     ctx.beginPath();
-    ctx.moveTo(-46, -46); ctx.quadraticCurveTo(-36, -74, -12, -74);
-    ctx.lineTo(24, -74); ctx.quadraticCurveTo(44, -74, 52, -46);
+    ctx.moveTo(-48, -46);
+    ctx.bezierCurveTo(-40, -76, -24, -76, -8, -76);
+    ctx.lineTo(18, -76);
+    ctx.bezierCurveTo(36, -76, 48, -68, 56, -46);
     ctx.closePath(); ctx.fill(); ctx.stroke();
-    // Cabin windows + smiling driver!
-    ctx.fillStyle = '#dcf4ff';
-    roundRect(ctx, -34, -68, 30, 22, 6); ctx.fill(); ctx.stroke();
-    roundRect(ctx, 4, -68, 34, 22, 6); ctx.fill(); ctx.stroke();
-    drawMiniFace(20, -54, '#ff7eb6');
-    // Headlight + tail light
-    ctx.fillStyle = '#fff5a6'; ctx.beginPath(); ctx.arc(72, -32, 5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ff6b6b'; ctx.beginPath(); ctx.arc(-72, -32, 4.5, 0, Math.PI * 2); ctx.fill();
-    drawWheel(-44, -14, 14.5); drawWheel(46, -14, 14.5);
+    // Main curved body with rounded bonnet & rear fender
+    ctx.beginPath();
+    ctx.moveTo(-76, -24);
+    ctx.quadraticCurveTo(-78, -46, -60, -48);
+    ctx.lineTo(58, -48);
+    ctx.quadraticCurveTo(78, -46, 78, -26);
+    ctx.quadraticCurveTo(78, -14, 64, -14);
+    ctx.lineTo(-64, -14);
+    ctx.quadraticCurveTo(-76, -14, -76, -24);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Glossy cream pinstripe & door seam + silver handle + wing mirror
+    ctx.fillStyle = 'rgba(255,255,255,0.45)'; roundRect(ctx, -64, -44, 128, 4, 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(90, 63, 52, 0.35)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(0, -46); ctx.lineTo(0, -17); ctx.stroke();
+    ctx.fillStyle = '#e2e8f0'; roundRect(ctx, 6, -38, 10, 3.5, 1.5); ctx.fill();
+    ctx.fillStyle = cLo; ctx.strokeStyle = INK; ctx.lineWidth = 1.3;
+    roundRect(ctx, 48, -51, 7, 6, 2.5); ctx.fill(); ctx.stroke();
+    // Tinted cabin windows + diagonal glare + smiling driver + waving passenger!
+    ctx.fillStyle = '#dcf4ff'; ctx.strokeStyle = INK; ctx.lineWidth = 1.8;
+    roundRect(ctx, -36, -70, 32, 22, 7); ctx.fill(); ctx.stroke();
+    roundRect(ctx, 3, -70, 38, 22, 7); ctx.fill(); ctx.stroke();
+    drawMiniFace(-20, -56, '#c084fc', '#f2c6a0');
+    drawMiniFace(22, -56, '#ff7eb6', '#ffe0c4');
+    drawGlassGlare(-36, -70, 32, 22);
+    drawGlassGlare(3, -70, 38, 22);
+    // Chrome front & rear bumpers + chrome-ringed round headlight + ruby tail-light!
+    ctx.fillStyle = '#e2e8f0'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5;
+    roundRect(ctx, -80, -24, 11, 8, 3.5); ctx.fill(); ctx.stroke();
+    roundRect(ctx, 69, -24, 11, 8, 3.5); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#fff5a6'; ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(73, -34, 5.8, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff5978'; ctx.beginPath(); ctx.arc(-74, -34, 4.8, 0, Math.PI * 2); ctx.fill();
+    drawWheel(-45, -14, 15.5); drawWheel(47, -14, 15.5);
   }
   ctx.restore();
 }
@@ -4038,12 +4182,25 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
     scaleX = 1 / scaleY;
   } else if (isSitting) { drawY = c.y - 14; }
   else if (isDancing) { drawY = c.y - Math.abs(Math.sin(nowSec * 8.5 + c.animPhase)) * 12; rot = Math.sin(nowSec * 8.5) * 0.12; }
-  else if (c.state === 'walking' || c.state === 'stairs') {
-    const hop = Math.abs(Math.sin(c.animPhase));
-    drawY = c.y - hop * 8.5;
-    rot = Math.sin(c.animPhase) * 0.075;
-    scaleY = 1 + Math.sin(c.animPhase * 2) * 0.04;
+  let walkShear = 0;
+  let shadowStride = 1;
+  if (c.state === 'walking' || c.state === 'stairs') {
+    const isClimbing = c.state === 'stairs';
+    const ph = isClimbing ? c.animPhase * 1.25 : c.animPhase;
+    const stride = Math.pow(Math.abs(Math.sin(ph)), 0.78);
+    drawY = c.y - stride * (isClimbing ? 10.5 : 8.0);
+    // Purposeful forward stride lean + natural heel-toe sway + subtle elastic squash-and-stretch!
+    rot = (c.facing || 1) * (isClimbing ? 0.10 : 0.055) + Math.sin(ph) * 0.052;
+    scaleY = 1 + Math.cos(ph * 2) * 0.048;
     scaleX = 1 / scaleY;
+    walkShear = Math.sin(ph) * 0.042;
+    shadowStride = 1 - stride * 0.24;
+  } else if (c.state === 'idle' || c.state === 'chatting') {
+    // Alive subtle ribcage breathing & weight shift when standing or chatting!
+    const breath = Math.sin(nowSec * 2.4 + (c.animPhase || 0));
+    scaleY = 1 + breath * 0.016;
+    scaleX = 1 - breath * 0.010;
+    if (c.state === 'chatting') rot = Math.sin(nowSec * 5.2 + (c.animPhase || 0)) * 0.038;
   }
 
   // Hilarious Visual Comedic Spells & Slapstick Gags!
@@ -4062,8 +4219,9 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
   }
 
   ctx.save();
-  if (!isSleeping && !isBathing && !isFerris && c.state !== 'dangling') drawSoftShadow(ctx, drawX, c.y + 2, gag === 'tiny' ? 12 : 24, 7.5);
+  if (!isSleeping && !isBathing && !isFerris && c.state !== 'dangling') drawSoftShadow(ctx, drawX, c.y + 2, (gag === 'tiny' ? 12 : 24) * shadowStride, 7.5 * shadowStride);
   ctx.translate(drawX, drawY); ctx.rotate(rot); ctx.scale(scaleX, scaleY);
+  if (walkShear) ctx.transform(1, 0, walkShear, 1, 0, 0);
 
   if (gag === 'frog') {
     // Hilarious Royal Crowned Hopping Cartoon Frog Transformation!!
@@ -4413,8 +4571,8 @@ export function drawCharacterPortrait(ctx, char, w, h) {
 function drawTocaFigure(ctx, c, pose) {
   const { skin, hairColor, hairStyle, outfitStyle, outfitColor, hat, eyewear, glasses } = c.look;
   const f = c.facing || 1;
-  const legSwing = pose.dangling ? Math.sin(pose.nowSec * 14) * 7 : (pose.walking ? Math.sin(pose.phase) * 6 : 0);
-  const armAngle = pose.dancing ? Math.sin(pose.nowSec * 9) * 0.65 : (pose.dangling ? -0.9 : (pose.walking ? Math.sin(pose.phase) * 0.35 : 0.08));
+  const legSwing = pose.dangling ? Math.sin(pose.nowSec * 14) * 7 : (pose.walking ? Math.sin(pose.phase) * 9.5 : 0);
+  const armAngle = pose.dancing ? Math.sin(pose.nowSec * 9) * 0.65 : (pose.dangling ? -0.9 : (pose.walking ? Math.sin(pose.phase) * 0.56 : 0.08));
   const softStroke = 'rgba(95, 64, 52, 0.44)';
 
   // 1. Witch cape back layer
@@ -5533,7 +5691,27 @@ function drawBubble(ctx, c, nowSec) {
   ctx.strokeStyle = isHeart ? '#ff7eb6' : (isThought ? '#8cb8e8' : 'rgba(122, 89, 72, 0.62)');
   ctx.lineWidth = 2.0;
 
-  if (isThought) {
+  const hasText = !!(b.text && b.text.trim());
+  ctx.font = '700 12.5px Fredoka, sans-serif';
+  let lines = [];
+  let bw = 52, bh = 38;
+  if (hasText) {
+    const raw = `${b.emoji ? b.emoji + ' ' : ''}${b.text.trim()}`;
+    const words = raw.split(' ');
+    let cur = '';
+    for (const w of words) {
+      const cand = cur ? `${cur} ${w}` : w;
+      if (ctx.measureText(cand).width > 142 && cur) { lines.push(cur); cur = w; }
+      else cur = cand;
+    }
+    if (cur) lines.push(cur);
+    lines = lines.slice(0, 2);
+    const maxLineW = Math.max(...lines.map(ln => ctx.measureText(ln).width));
+    bw = Math.max(66, Math.min(176, Math.ceil(maxLineW) + 24));
+    bh = lines.length > 1 ? 46 : 34;
+  }
+
+  if (isThought && !hasText) {
     // Scalloped puffy thought cloud + two trailing mini-pearls!
     ctx.beginPath(); ctx.arc(-dir * 13, 25, 3.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.beginPath(); ctx.arc(-dir * 8, 17, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
@@ -5545,25 +5723,35 @@ function drawBubble(ctx, c, nowSec) {
     ctx.arc(0, 6, 14, 0, Math.PI * 2);
     ctx.fill();
     ctx.shadowColor = 'transparent';
-    // Clean outline capsule
     roundRect(ctx, -26, -20, 52, 38, 19); ctx.fill(); ctx.stroke();
   } else {
-    // Expressive curved comic speech bubble!
+    // Expressive dynamically-sized curved comic speech bubble!
+    const halfH = bh / 2;
     ctx.beginPath();
-    ctx.moveTo(-dir * 6, 15);
-    ctx.quadraticCurveTo(-dir * 11, 24, -dir * 16, 26);
-    ctx.quadraticCurveTo(-dir * 4, 21, dir * 3, 15);
+    ctx.moveTo(-dir * 8, halfH - 4);
+    ctx.quadraticCurveTo(-dir * 14, halfH + 6, -dir * 20, halfH + 8);
+    ctx.quadraticCurveTo(-dir * 5, halfH + 3, dir * 4, halfH - 4);
     ctx.closePath(); ctx.fill(); ctx.stroke();
-    roundRect(ctx, -25, -20, 50, 38, 19); ctx.fill(); ctx.stroke();
+    roundRect(ctx, -bw / 2, -halfH, bw, bh, Math.min(18, halfH)); ctx.fill(); ctx.stroke();
   }
   ctx.shadowColor = 'transparent';
   // Glossy top highlight sheen inside bubble
   ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-  ctx.beginPath(); ctx.ellipse(-7, -12, 11, 3.5, -0.15, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(-bw * 0.14, -bh / 2 + 7, Math.min(26, bw * 0.25), 3.2, -0.08, 0, Math.PI * 2); ctx.fill();
 
-  ctx.font = '22px "Apple Color Emoji", "Segoe UI Emoji", Fredoka, sans-serif';
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(b.emoji, 0, 0);
+  if (hasText) {
+    ctx.fillStyle = '#4a3326';
+    ctx.font = '700 12.5px Fredoka, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    lines.forEach((ln, idx) => {
+      const ly = (idx - (lines.length - 1) / 2) * 15;
+      ctx.fillText(ln, 0, ly + 0.5);
+    });
+  } else {
+    ctx.font = '22px "Apple Color Emoji", "Segoe UI Emoji", Fredoka, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(b.emoji, 0, 0);
+  }
   ctx.restore();
 }
 

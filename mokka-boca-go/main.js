@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, PROP_BY_KIND, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=30';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=30';
+} from './world.js?v=31';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=31';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -14,20 +14,20 @@ import {
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   snapPropToSurface, useToolOnTarget, useHeldTool, triggerCauldronStir,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=30';
+} from './sim.js?v=31';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=30';
-import { loadRoomAssets } from './assets.js?v=30';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=30';
+} from './renderer.js?v=31';
+import { loadRoomAssets } from './assets.js?v=31';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=31';
 import {
   CLIENT_ID, PLAYER_PRESETS, ARCHIPELAGO_ISLANDS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=30';
-import { sound } from './audio.js?v=30';
+} from './cloud.js?v=31';
+import { sound } from './audio.js?v=31';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');
@@ -1354,7 +1354,15 @@ function updateInspectorUI() {
   inspName.textContent = c.name;
   inspTrait.textContent = c.isPet ? '🐾 Pet' : `${trait?.emoji || ''} ${trait?.label || c.trait}`;
   inspMood.textContent = `${mood.emoji} ${mood.label}`;
-  inspActivity.textContent = c.activityText || 'Relaxing';
+  const fmtHr = (hr) => {
+    const h = Math.floor(((hr % 24) + 24) % 24), m = Math.round((hr - Math.floor(hr)) * 60) % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  };
+  const bedInfo = !c.isPet && c.bedtimeHour != null ? ` · 🛏️ ${c.assignedBedLabel || 'Bed'} (${fmtHr(c.bedtimeHour)}–${fmtHr(c.wakeHour ?? 7.5)})` : '';
+  const homeLine = c.homeName ? `🏡 ${c.homeName}${bedInfo}` : '';
+  const bioLine = c.backstory ? ` — ${c.backstory}` : '';
+  inspActivity.textContent = `${c.activityText || 'Relaxing'}${homeLine ? `\n${homeLine}` : ''}${bioLine}`;
+  inspActivity.style.whiteSpace = 'pre-line';
   btnEditSelected.classList.toggle('hidden', c.isPet);
 
   inspNeeds.innerHTML = '';

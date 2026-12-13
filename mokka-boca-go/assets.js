@@ -6,7 +6,7 @@
 export const ROOM_IMAGES = {};
 export const SPRITE_IMAGES = {};
 
-const ASSET_VER = '?v=30';
+const ASSET_VER = '?v=31';
 
 const ROOM_FILES = {
   // World Explorer 3-Island Mokka Archipelago Maps!
