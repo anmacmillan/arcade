@@ -4,8 +4,8 @@
 import {
   WORLD_W, WORLD_H, WORLD_H_BASEMENT, PROP_CATALOG, PROP_BY_KIND, WALL_THEMES, ROOF_THEMES,
   getFloorForY, getFloorY, getBuildingAt, clampXForFloor, getSkyPalette
-} from './world.js?v=26';
-import { getVenueConfig, getVenueCameraViews } from './venues.js?v=26';
+} from './world.js?v=27';
+import { getVenueConfig, getVenueCameraViews } from './venues.js?v=27';
 import {
   TRAITS, SKIN_TONES, HAIR_COLORS, OUTFIT_COLORS, HAIR_STYLES, OUTFIT_STYLES, HATS, EYEWEAR, PET_SPECIES,
   createDefaultState, makeCharacter, makePet, makeProp,
@@ -14,20 +14,20 @@ import {
   givePropToCharacter, dropPropOnStation, togglePropByTap, toggleStationByTap,
   snapPropToSurface, useToolOnTarget, useHeldTool, triggerCauldronStir,
   getMoodInfo, getTownHappiness, postTicker, spawnParticle
-} from './sim.js?v=26';
+} from './sim.js?v=27';
 import {
   renderWorld, computeCameraTransform, computeRoomFitCamera, getRoomBadgeRect, screenToWorld, drawCharacterPortrait, getCharacterSpriteKey
-} from './renderer.js?v=26';
-import { loadRoomAssets } from './assets.js?v=26';
-import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=26';
+} from './renderer.js?v=27';
+import { loadRoomAssets } from './assets.js?v=27';
+import { renderIslandMap, ISLAND_DECOR_CATALOG } from './island.js?v=27';
 import {
   CLIENT_ID, PLAYER_PRESETS, ARCHIPELAGO_ISLANDS, ISLAND_PLOT_SLOTS,
   getPlayerProfile, setPlayerProfile, getActiveWorldSlug, setActiveWorldSlug,
   loadLocalWorld, saveLocalWorld, loadCloudWorld, saveCloudWorld,
   loadIslandState, claimIslandPlot, heartbeatPresence, pollMultiplayer, sendIslandWave,
   loadIslandDecor, saveIslandDecor
-} from './cloud.js?v=26';
-import { sound } from './audio.js?v=26';
+} from './cloud.js?v=27';
+import { sound } from './audio.js?v=27';
 
 // --- DOM refs ---
 const canvas = document.getElementById('stage');

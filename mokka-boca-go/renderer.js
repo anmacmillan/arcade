@@ -10,9 +10,9 @@ import {
   VILLA_STAIR_BOT_X, VILLA_STAIR_TOP_X, CAFE_STAIR_BOT_X, CAFE_STAIR_TOP_X,
   PROP_BY_KIND, WALL_THEME_BY_ID, ROOF_THEME_BY_ID,
   getSkyPalette, getFloorY
-} from './world.js?v=26';
-import { getVenueConfig } from './venues.js?v=26';
-import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=26';
+} from './world.js?v=27';
+import { getVenueConfig } from './venues.js?v=27';
+import { getRoomImage, getSpriteImage, getPaperGrainPattern } from './assets.js?v=27';
 
 const INK = '#7a5948';
 const INK_DEEP = '#5a3f34';
@@ -3458,7 +3458,7 @@ function drawStationOverlays(ctx, state, venue, nowSec) {
       roundRect(ctx, bath.x - 68, bath.y - 44, 136, 38, 18); ctx.fill(); ctx.stroke();
       ctx.fillStyle = '#e5b84b'; ctx.beginPath(); ctx.arc(bath.x - 46, bath.y - 4, 7, 0, Math.PI * 2); ctx.arc(bath.x + 46, bath.y - 4, 7, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
-    } else if (bather && level > 0.15) {
+    } else if (bather && bather.bathPhase === 'in_water' && level > 0.15) {
       ctx.save();
       ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
       ctx.strokeStyle = 'rgba(130, 195, 220, 0.5)'; ctx.lineWidth = 1.2;
@@ -3466,6 +3466,23 @@ function drawStationOverlays(ctx, state, venue, nowSec) {
         ctx.beginPath(); ctx.arc(bath.x - 38 + i * 13, bath.y - 40 - level * 12 + Math.sin(nowSec * 3.5 + i) * 2.5, 8.5 + (i % 3) * 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       }
       ctx.restore();
+    }
+  }
+  // Foreground pass: Bath/Shower Folding Changing Screen (runs in ANY venue, with or without a tub!)
+  const activeBathChar = state.characters.find(c => c.state === 'acting' && (c.bathPhase === 'screen_in' || c.bathPhase === 'towel_wrap') && (c.targetStationId === 'bath' || c.targetStationId === 'mosaicTub' || c.targetStationId === 'shower'));
+  if (activeBathChar) {
+    const bst = venue.stations.find(s => s.id === activeBathChar.targetStationId);
+    if (bst) {
+      const sx = bst.id === 'shower' ? (bst.x - 46) : (bst.x - 56);
+      drawFoldingChangingScreen(ctx, sx, bst.y, nowSec, activeBathChar.bathPhase === 'screen_in');
+    }
+  }
+  // Foreground pass for any player-placed Changing Screen when a character is actively changing behind it!
+  for (const c of state.characters) {
+    if (c.state === 'acting' && c.bathPhase === 'screen_change' && c.targetStationId?.startsWith('propst_')) {
+      const pid = c.targetStationId.slice(7);
+      const sp = state.props.find(p => p.id === pid && p.kind === 'furnScreen');
+      if (sp) drawFoldingChangingScreen(ctx, sp.x, getFloorY(sp.floor ?? 0), nowSec, true);
     }
   }
   // Soft frosted glass shower door anchored cleanly to wall with brass hinge bar + steam clipped INSIDE!
@@ -3725,31 +3742,197 @@ export function getCharacterSpriteKey(c) {
   return null;
 }
 
+function resolveTargetStation(state, venue, targetId) {
+  if (!targetId) return null;
+  const builtIn = venue.stations.find(s => s.id === targetId);
+  if (builtIn) return builtIn;
+  if (targetId.startsWith('propst_')) {
+    const pid = targetId.slice(7);
+    const p = state.props.find(x => x.id === pid);
+    if (!p) return null;
+    const KIND_TO_BASE = {
+      furnBed: 'bed', miniTent: 'bed', furnSofa: 'sofa', furnBauhaus: 'bauhausSofa',
+      beanbag: 'sofa', furnThrone: 'throne', furnPiano: 'piano', furnTv: 'tv',
+      furnPc: 'desk', furnVanity: 'vanity', furnEasel: 'easel', furnTable: 'table',
+      furnClaw: 'claw', furnArcade: 'arcade', furnBookcase: 'bookshelf', furnWardrobe: 'wardrobe',
+      furnCauldron: 'cauldron', furnCatTree: 'catTree', furnScreen: 'changingScreen',
+      hammock: 'hammock', pool: 'pool', fireplace: 'fireplace',
+    };
+    return { id: targetId, baseId: KIND_TO_BASE[p.kind] || p.kind, x: p.x, y: getFloorY(p.floor ?? 0), floor: p.floor ?? 0 };
+  }
+  return null;
+}
+
+function drawFoldingChangingScreen(ctx, x, y, nowSec, isChanging = false) {
+  ctx.save();
+  const wiggle = isChanging ? Math.sin(nowSec * 15) * 2.2 : 0;
+  ctx.translate(x + wiggle, y);
+  drawSoftShadow(ctx, 0, 3, 44, 8);
+  const panels = [
+    { px: -36, pw: 24, ph: 102, col: '#ffe8f1', skew: -4 },
+    { px: -12, pw: 24, ph: 106, col: '#fff7e8', skew: 0  },
+    { px:  12, pw: 24, ph: 102, col: '#e6faf4', skew: 4  },
+  ];
+  for (const pn of panels) {
+    // Oak wooden frame + arched scalloped top + pastel linen panel!
+    ctx.fillStyle = '#c89b6e'; ctx.strokeStyle = INK; ctx.lineWidth = 1.6;
+    roundRect(ctx, pn.px, -pn.ph, pn.pw, pn.ph, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = pn.col;
+    roundRect(ctx, pn.px + 3, -pn.ph + 4, pn.pw - 6, pn.ph - 10, 5); ctx.fill();
+    // Subtle decorative horizontal fabric pleats & tiny embroidered flower
+    ctx.strokeStyle = 'rgba(122, 89, 72, 0.16)'; ctx.lineWidth = 1;
+    for (let ly = -pn.ph + 22; ly < -14; ly += 16) {
+      ctx.beginPath(); ctx.moveTo(pn.px + 5, ly); ctx.lineTo(pn.px + pn.pw - 5, ly); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(255, 133, 179, 0.55)';
+    ctx.beginPath(); ctx.arc(pn.px + pn.pw / 2, -pn.ph + 28, 3.6, 0, Math.PI * 2); ctx.fill();
+  }
+  // Tiny golden brass folding hinges between panels
+  ctx.fillStyle = '#e5b84b';
+  [-12, 12].forEach(hx => {
+    ctx.fillRect(hx - 2, -84, 4, 9);
+    ctx.fillRect(hx - 2, -30, 4, 9);
+  });
+  // Animated Toca Boca comic clothes-change puff above the screen while changing (clean silhouette, no inner rings!)
+  if (isChanging) {
+    const puffY = -114 - Math.abs(Math.sin(nowSec * 6)) * 8;
+    ctx.fillStyle = '#ff85b3';
+    ctx.beginPath();
+    ctx.arc(-14, puffY, 11.8, 0, Math.PI * 2);
+    ctx.arc(0, puffY - 6, 14.8, 0, Math.PI * 2);
+    ctx.arc(15, puffY, 11.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 253, 248, 0.96)';
+    ctx.beginPath();
+    ctx.arc(-14, puffY, 9.6, 0, Math.PI * 2);
+    ctx.arc(0, puffY - 6, 12.6, 0, Math.PI * 2);
+    ctx.arc(15, puffY, 9.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.font = '14px "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(Math.floor(nowSec * 3) % 2 === 0 ? '👕' : '✨', 0, puffY - 3);
+  }
+  ctx.restore();
+}
+
+function drawTowelWrapAndTurban(ctx, c, nowSec, opts = {}) {
+  const { inTub = false, inShower = false, wearingTowel = false } = opts;
+  const towelCol = c.towelColor || '#ff9ec4';
+  const f = c.facing || 1;
+  ctx.save();
+  // 1. Plush Pastel Bath Towel Sarong Wrap (soft tapered wrap, diagonal fold, scalloped terrycloth cuff & tucked knot!)
+  if (wearingTowel || inShower) {
+    ctx.fillStyle = towelCol; ctx.strokeStyle = INK_DEEP; ctx.lineWidth = 1.7; ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-14, -46);
+    ctx.quadraticCurveTo(0, -49, 14, -46);
+    ctx.lineTo(18, -14);
+    ctx.quadraticCurveTo(0, -10, -18, -14);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    // Diagonal overlapping front wrap fold line + soft white terrycloth trim at top & bottom hem!
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(-13, -44); ctx.quadraticCurveTo(0, -46.5, 13, -44); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-16, -16); ctx.quadraticCurveTo(0, -13, 16, -16); ctx.stroke();
+    ctx.strokeStyle = 'rgba(90, 63, 52, 0.35)'; ctx.lineWidth = 1.4;
+    ctx.beginPath(); ctx.moveTo(f * 5, -45); ctx.quadraticCurveTo(f * 2, -30, f * 7, -14); ctx.stroke();
+    // Soft plush tucked towel fold knot at upper side!
+    ctx.fillStyle = towelCol; ctx.strokeStyle = INK_DEEP; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.ellipse(f * 8, -43, 5, 3.2, -0.25 * f, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  }
+  // 2. Fluffy Twisted Spa Head Towel Turban (worn in the bath, towel-dry, & cozy walk-around!)
+  if (wearingTowel || inTub) {
+    ctx.fillStyle = towelCol; ctx.strokeStyle = INK_DEEP; ctx.lineWidth = 1.7;
+    ctx.beginPath();
+    ctx.ellipse(0, -88, 22, 13, 0, Math.PI, 0);
+    ctx.quadraticCurveTo(23, -84, 17, -77);
+    ctx.quadraticCurveTo(0, -83, -17, -77);
+    ctx.quadraticCurveTo(-23, -84, -22, -88);
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+    // Twisted top swirl dome
+    ctx.beginPath(); ctx.ellipse(0, -98, 13, 8, -0.15, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    // Soft front twist fold highlight
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.36)';
+    ctx.beginPath(); ctx.ellipse(0, -86, 8, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  // 3. Spa Joy Details: Shampoo Lather Foam + Happy Closed Spa Eyes + Bobbing Rubber Ducky!
+  if (inShower) {
+    // Frothy shampoo bubbles foaming on top of head!
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.94)'; ctx.strokeStyle = 'rgba(130, 200, 232, 0.6)'; ctx.lineWidth = 1.2;
+    [[-14, -90, 7], [-4, -96, 9], [7, -94, 8.5], [15, -88, 6.5], [0, -87, 7]].forEach(([bx, by, br], idx) => {
+      const b = Math.sin(nowSec * 5 + idx) * 1.4;
+      ctx.beginPath(); ctx.arc(bx, by + b, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+  }
+  if (inTub) {
+    // Cozy soapy foam bubbles across shoulders + bobbing yellow Rubber Ducky right beside them!
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.92)'; ctx.strokeStyle = 'rgba(140, 208, 236, 0.55)'; ctx.lineWidth = 1.2;
+    [[-22, -32, 8], [-10, -34, 9.5], [4, -33, 9], [18, -31, 8.5]].forEach(([bx, by, br], idx) => {
+      ctx.beginPath(); ctx.arc(bx, by + Math.sin(nowSec * 3.5 + idx) * 1.8, br, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    });
+    const dy = -34 + Math.sin(nowSec * 4.2) * 2.5;
+    ctx.fillStyle = '#ffd942'; ctx.strokeStyle = INK_DEEP; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.ellipse(24, dy, 8.5, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.beginPath(); ctx.arc(28, dy - 7, 5.2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#ff8a3d'; ctx.beginPath(); ctx.ellipse(33, dy - 6.5, 3, 1.8, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#251a38'; ctx.beginPath(); ctx.arc(29.5, dy - 8, 1.2, 0, Math.PI * 2); ctx.fill();
+  }
+  if (inTub || inShower) {
+    // Blissful happy shut spa eyes (^ ^) + rosy warm-water blush!
+    const skin = c.look?.skin || '#fce0c8';
+    ctx.fillStyle = skin;
+    ctx.beginPath(); ctx.ellipse(-10 + f * 2, -68, 7.5, 6.2, 0, 0, Math.PI * 2); ctx.ellipse(10 + f * 2, -68, 7.5, 6.2, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = INK_DEEP; ctx.lineWidth = 2.1; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(-10 + f * 2, -66, 4.8, Math.PI + 0.3, -0.3); ctx.stroke();
+    ctx.beginPath(); ctx.arc(10 + f * 2, -66, 4.8, Math.PI + 0.3, -0.3); ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 118, 162, 0.45)';
+    ctx.beginPath(); ctx.ellipse(-14 + f * 2, -61, 5.5, 3.2, 0, 0, Math.PI * 2); ctx.ellipse(14 + f * 2, -61, 5.5, 3.2, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 function drawCharacter(ctx, c, state, venue, nowSec) {
   if (c.isPet) { drawPet(ctx, c, venue, nowSec); return; }
 
-  const st = c.targetStationId ? venue.stations.find(s => s.id === c.targetStationId) : null;
+  const st = resolveTargetStation(state, venue, c.targetStationId);
+  const stKind = st ? (st.baseId || st.id) : null;
   let drawX = c.x, drawY = c.y, rot = 0, scaleX = 1, scaleY = 1;
 
   const isNightNow = state.timeHours >= 21.5 || state.timeHours < 6.5;
-  const isSleeping = c.state === 'acting' && (st?.id === 'bed' || st?.id === 'examBed');
-  const isHammock  = c.state === 'acting' && st?.id === 'hammock';
-  const isNightLounger = isNightNow && c.state === 'acting' && st?.id === 'lounger';
-  const isDozing   = isSleeping || isHammock || isNightLounger || (isNightNow && c.state === 'acting' && (st?.id === 'sofa' || st?.id === 'bauhausSofa'));
-  const isPunting  = c.state === 'acting' && st?.id === 'punt';
-  const isSkiing   = c.state === 'acting' && st?.id === 'skiSlope';
-  const isBathing  = c.state === 'acting' && (st?.id === 'bath' || st?.id === 'mosaicTub' || st?.id === 'pool' || st?.id === 'shower');
-  const isShowering = c.state === 'acting' && st?.id === 'shower';
-  const isSwimming = c.state === 'acting' && st?.id === 'pool';
-  const isSwinging = c.state === 'acting' && st?.id === 'swing';
-  const isFerris   = c.state === 'acting' && st?.id === 'ferris';
-  const isCoaster  = c.state === 'acting' && st?.id === 'coaster';
-  const isDancing  = (c.state === 'acting' && (st?.id === 'radio' || st?.id === 'stageMic' || st?.id === 'skeletonStage'))
+  const isSleeping = c.state === 'acting' && (stKind === 'bed' || stKind === 'examBed');
+  const isHammock  = c.state === 'acting' && stKind === 'hammock';
+  const isNightLounger = isNightNow && c.state === 'acting' && stKind === 'lounger';
+  const isDozing   = isSleeping || isHammock || isNightLounger || (isNightNow && c.state === 'acting' && (stKind === 'sofa' || stKind === 'bauhausSofa'));
+  const isPunting  = c.state === 'acting' && stKind === 'punt';
+  const isSkiing   = c.state === 'acting' && stKind === 'skiSlope';
+  const isBehindScreen = c.state === 'acting' && (c.bathPhase === 'screen_in' || c.bathPhase === 'screen_change');
+  const isTowelWrapStage = c.state === 'acting' && c.bathPhase === 'towel_wrap';
+  const isInTub    = c.state === 'acting' && (stKind === 'bath' || stKind === 'mosaicTub') && c.bathPhase === 'in_water';
+  const isInShower = c.state === 'acting' && stKind === 'shower' && c.bathPhase === 'in_water';
+  const isBathing  = isInTub || isInShower || (c.state === 'acting' && stKind === 'pool');
+  const isShowering = isInShower;
+  const isSwimming = c.state === 'acting' && stKind === 'pool';
+  const isSwinging = c.state === 'acting' && stKind === 'swing';
+  const isFerris   = c.state === 'acting' && stKind === 'ferris';
+  const isCoaster  = c.state === 'acting' && stKind === 'coaster';
+  const isDancing  = (c.state === 'acting' && (stKind === 'radio' || stKind === 'stageMic' || stKind === 'skeletonStage' || stKind === 'piano'))
     || (c.look?.spriteKey === 'char_skeleton' && (state.worldFlags.skeletonDance || 0) > 0);
-  const isSitting  = c.state === 'acting' && (st?.id === 'sofa' || st?.id === 'bauhausSofa' || st?.id === 'throne' || st?.id === 'altarPews' || st?.id === 'pewBench' || st?.id === 'pewBench2' || st?.id === 'table' || st?.id === 'palladianTable' || st?.id === 'bistro' || st?.id === 'lounger' || st?.id === 'toilet');
+  const isSitting  = c.state === 'acting' && (stKind === 'sofa' || stKind === 'bauhausSofa' || stKind === 'throne' || stKind === 'altarPews' || stKind === 'pewBench' || stKind === 'pewBench2' || stKind === 'table' || stKind === 'palladianTable' || stKind === 'bistro' || stKind === 'lounger' || stKind === 'toilet');
   const isEating   = (c.eatingTimer || 0) > 0 || (c.state === 'acting' && (st?.action === 'eat' || st?.action === 'snack' || st?.action === 'pastry' || st?.action === 'cafeChat'));
 
   if (c.state === 'dangling') { rot = c.dangleAngle; scaleY = 1.07; scaleX = 0.94; }
+  else if (isBehindScreen && st) {
+    // Stepping behind the folding changing screen — head playfully peeking just over the top edge!
+    const sx = stKind === 'changingScreen' ? st.x : (stKind === 'shower' ? st.x - 46 : st.x - 56);
+    drawX = sx + Math.sin(nowSec * 9) * 3;
+    drawY = st.y - 12 + Math.abs(Math.sin(nowSec * 7)) * 4;
+  }
+  else if (isTowelWrapStage && st) {
+    // Stepping freshly out clear to the side of the changing screen wrapped in a fluffy pastel towel & turban!
+    const sx = stKind === 'shower' ? (st.x - 96) : (st.x - 108);
+    drawX = sx;
+    drawY = st.y - Math.abs(Math.sin(nowSec * 5)) * 3;
+  }
   else if (isSleeping) {
     // Cozy head-on-pillow sleep alignment matching the real painted bed quilt (NO weird purple lozenge!)
     const breathe = Math.sin(nowSec * 1.9) * 1.6;
@@ -3779,8 +3962,8 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
     rot = -0.22 + Math.cos(t * Math.PI * 5) * 0.16;
   }
   else if (isSwimming) { drawX = st.x + Math.sin(nowSec * 1.5 + c.animPhase) * 38; drawY = st.y - 16 + Math.sin(nowSec * 4.5) * 4; }
-  else if (isShowering){ drawX = st.x + 2; drawY = st.y - 8 + Math.sin(nowSec * 5) * 1.5; }
-  else if (isBathing)  { drawX = st.x; drawY = st.y - 12; }
+  else if (isShowering){ drawX = st.x + 2 + Math.sin(nowSec * 6) * 2; drawY = st.y - 10 + Math.sin(nowSec * 5) * 2.2; rot = Math.sin(nowSec * 5) * 0.04; }
+  else if (isInTub)    { drawX = st.x + Math.sin(nowSec * 2.2) * 3; drawY = st.y - 26 + Math.sin(nowSec * 3.4) * 3; rot = Math.sin(nowSec * 2.4) * 0.04; }
   else if (isSwinging) {
     const swAngle = Math.sin(nowSec * 3.4) * 0.28, ropeLen = FLOOR_0_Y - 480 - 28;
     drawX = st.x - Math.sin(swAngle) * ropeLen; drawY = 480 + Math.cos(swAngle) * ropeLen + 8; rot = swAngle * 0.8;
@@ -3897,6 +4080,10 @@ function drawCharacter(ctx, c, state, venue, nowSec) {
   } else if (gag === 'pranked') {
     ctx.fillStyle = 'rgba(255, 84, 130, 0.55)';
     ctx.beginPath(); ctx.ellipse(-12, -62, 7, 4, 0, 0, Math.PI * 2); ctx.ellipse(12, -62, 7, 4, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  const wearingTowel = !isBehindScreen && !isInTub && !isInShower && ((c.towelTimer || 0) > 0 || isTowelWrapStage);
+  if (wearingTowel || isInTub || isInShower) {
+    drawTowelWrapAndTurban(ctx, c, nowSec, { inTub: isInTub, inShower: isInShower, wearingTowel });
   }
   drawCharacterMoodOverlay(ctx, c, isEating, isDozing, nowSec);
   if (isSkiing) {
@@ -4550,6 +4737,10 @@ function drawProp(ctx, p, nowSec, polterActive = false) {
       return;
     }
     switch (p.kind) {
+      case 'furnScreen': {
+        drawFoldingChangingScreen(ctx, 0, 4, nowSec, false);
+        break;
+      }
       case 'furnRug': {
         // Fluffy Pastel Scalloped Rainbow Floor Rug!
         const cols = ['#ff85b3', '#ffd166', '#80ed99', '#7ce5ff', '#c78cff'];

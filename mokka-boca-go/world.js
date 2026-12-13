@@ -296,6 +296,7 @@ export const PROP_CATALOG = [
   { kind: 'furnArcade',    cat: 'furniture', name: 'Arcade Cab',     emoji: '👾', customArt: true, isFurniture: true, toggleable: true, effects: { fun: 32 }, color: '#64d8f0', tapSound: 'cozyChord', tapQuip: 'PEW-PEW-PEW! New arcade record!' },
   { kind: 'furnChest',     cat: 'furniture', name: 'Treasure Chest', emoji: '💎', customArt: true, isFurniture: true, toggleable: true, effects: { fun: 28 }, color: '#ffd166', tapSound: 'sparkle', tapQuip: 'CREAK! Overflowing with gold coins and rubies!' },
   { kind: 'furnCauldron',  cat: 'furniture', name: 'Mini Cauldron',  emoji: '🧪', customArt: true, isFurniture: true, toggleable: true, effects: { fun: 28 }, color: '#c78cff', tapSound: 'bubble', tapQuip: 'BUBBLE-POP! Purple sparkle potion simmering away!' },
+  { kind: 'furnScreen',    cat: 'furniture', name: 'Changing Screen',emoji: '🪞', customArt: true, isFurniture: true, effects: { fun: 16, hygiene: 10 }, color: '#ffb6d9', tapSound: 'sparkle', tapQuip: 'Drag any friend behind the folding changing screen to wrap in a cosy bath towel & turban!' },
   { kind: 'furnRug',       cat: 'furniture', name: 'Rainbow Rug',    emoji: '🌈', customArt: true, isFurniture: true, effects: { energy: 10, fun: 12 },   color: '#ff85b3', tapSound: 'pop', tapQuip: 'Super fluffy tufted pastel rug!' },
 
   // --- Wall Art, Street Graffiti, Neon Signs & Posters (Stick ANYWHERE on room walls!) ---
