@@ -655,7 +655,8 @@ const P = {
   vx: 0, vy: 0, vz: 0,
   facing: 0,
   camYaw: 0,
-  camPitch: 0.34,
+  camPitch: 0.36,
+  camDist: window.innerWidth < 540 ? 12.2 : 9.2,
   onGround: false,
   coyote: 0,
   jumpBuf: 0,
@@ -947,23 +948,61 @@ joyBase.addEventListener('pointercancel', endJoy);
 
 $('jumpBtn').addEventListener('pointerdown', e => { e.stopPropagation(); audio(); P.jumpBuf = 0.14; });
 
-// Orbit camera drag anywhere on the canvas
-const camDrag = { id: null, x: 0, y: 0 };
+// Orbit camera (1 finger drag) + Roblox-style two-finger pinch zoom (in & out!)
+const camPointers = new Map();
+let pinchPrevDist = 0;
+
+function getPinchDist() {
+  const pts = [...camPointers.values()];
+  if (pts.length < 2) return 0;
+  return Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+}
+
 canvas.addEventListener('pointerdown', e => {
   if (!P.started) return;
   audio();
-  camDrag.id = e.pointerId; camDrag.x = e.clientX; camDrag.y = e.clientY;
+  camPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (camPointers.size === 2) {
+    pinchPrevDist = getPinchDist();
+  }
 });
 addEventListener('pointermove', e => {
-  if (camDrag.id !== e.pointerId) return;
-  const dx = e.clientX - camDrag.x, dy = e.clientY - camDrag.y;
-  camDrag.x = e.clientX; camDrag.y = e.clientY;
-  P.camYaw -= dx * 0.006;
-  P.camPitch = clamp(P.camPitch + dy * 0.0045, 0.12, 0.95);
+  const prev = camPointers.get(e.pointerId);
+  if (!prev) return;
+  const dx = e.clientX - prev.x, dy = e.clientY - prev.y;
+  prev.x = e.clientX; prev.y = e.clientY;
+  if (camPointers.size >= 2) {
+    const curDist = getPinchDist();
+    if (pinchPrevDist > 10 && curDist > 10) {
+      // Pinch fingers together -> zoom OUT (larger camDist); spread apart -> zoom IN
+      const ratio = pinchPrevDist / curDist;
+      P.camDist = clamp(P.camDist * ratio, 3.6, 22);
+    }
+    pinchPrevDist = curDist;
+  } else if (camPointers.size === 1) {
+    P.camYaw -= dx * 0.006;
+    P.camPitch = clamp(P.camPitch + dy * 0.0045, 0.12, 1.05);
+  }
 });
-const endCam = e => { if (camDrag.id === e.pointerId) camDrag.id = null; };
+const endCam = e => {
+  if (!camPointers.has(e.pointerId)) return;
+  camPointers.delete(e.pointerId);
+  pinchPrevDist = camPointers.size === 2 ? getPinchDist() : 0;
+};
 addEventListener('pointerup', endCam);
 addEventListener('pointercancel', endCam);
+
+// Prevent iOS Safari native pinch-zoom from stealing two-finger gestures on the canvas
+document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
+document.addEventListener('gesturechange', e => e.preventDefault(), { passive: false });
+canvas.addEventListener('touchmove', e => { if (e.touches.length >= 2) e.preventDefault(); }, { passive: false });
+
+// Mouse wheel / trackpad zoom on Mac
+canvas.addEventListener('wheel', e => {
+  if (!P.started) return;
+  e.preventDefault();
+  P.camDist = clamp(P.camDist + Math.sign(e.deltaY) * 1.1, 3.6, 22);
+}, { passive: false });
 
 /* -------- Portal Start -------- */
 $('pickGrid').querySelectorAll('.pickCard').forEach(btn => {
@@ -1291,8 +1330,8 @@ function animate(ms) {
 
   if (P.started) {
     stepGame(dt);
-    // Smooth third-person Roblox camera behind player
-    const dist = 7.6;
+    // Smooth third-person Roblox camera behind player (pinchable 3.6m..22m)
+    const dist = P.camDist;
     const cx = P.x + Math.sin(P.camYaw) * Math.cos(P.camPitch) * dist;
     const cy = P.y + 1.9 + Math.sin(P.camPitch) * dist;
     const cz = P.z + Math.cos(P.camYaw) * Math.cos(P.camPitch) * dist;
