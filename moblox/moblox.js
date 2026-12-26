@@ -122,36 +122,70 @@ const SFX = {
 /* -------- Three.js Renderer & Scene -------- */
 const canvas = $('view');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.6));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = false; // crisp bright Roblox look + rock-solid 60fps on iPad
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
+renderer.shadowMap.enabled = false;
 
 const scene = new THREE.Scene();
-const DAY_SKY = new THREE.Color(0x6ecbff);
-const NIGHT_SKY = new THREE.Color(0x130d29);
+const DAY_SKY = new THREE.Color(0x74d4ff);
+const NIGHT_SKY = new THREE.Color(0x160e30);
 scene.background = DAY_SKY.clone();
-scene.fog = new THREE.Fog(DAY_SKY.clone(), 42, 135);
+scene.fog = new THREE.Fog(DAY_SKY.clone(), 55, 165);
 
-const camera = new THREE.PerspectiveCamera(64, window.innerWidth / window.innerHeight, 0.1, 220);
+const makeFov = () => (window.innerWidth < window.innerHeight ? 78 : 64);
+const camera = new THREE.PerspectiveCamera(makeFov(), window.innerWidth / window.innerHeight, 0.1, 260);
 
-const hemiLight = new THREE.HemisphereLight(0xffffff, 0x5c68a8, 1.05);
+const hemiLight = new THREE.HemisphereLight(0xfffdf5, 0x6274c4, 1.15);
 scene.add(hemiLight);
-const sunLight = new THREE.DirectionalLight(0xfff9e6, 1.15);
-sunLight.position.set(28, 55, 22);
+const sunLight = new THREE.DirectionalLight(0xfff6dd, 1.35);
+sunLight.position.set(34, 62, 26);
 scene.add(sunLight);
+const rimLight = new THREE.DirectionalLight(0x9edcff, 0.45);
+rimLight.position.set(-28, 22, -32);
+scene.add(rimLight);
 
-// Procedural Roblox Stud Top Texture
+// Painted gradient sky dome (bright Roblox horizon glow -> starry gothic twilight)
+function makeSkyDome(topCol, midCol, botCol) {
+  const c = document.createElement('canvas');
+  c.width = 64; c.height = 256;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0, topCol);
+  gr.addColorStop(0.55, midCol);
+  gr.addColorStop(1, botCol);
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const daySkyMat = new THREE.MeshBasicMaterial({ map: makeSkyDome('#2d8cff', '#7ad9ff', '#ffe9d6'), side: THREE.BackSide, fog: false });
+const nightSkyMat = new THREE.MeshBasicMaterial({ map: makeSkyDome('#08061a', '#1b1140', '#3d1c5a'), side: THREE.BackSide, fog: false, transparent: true, opacity: 0 });
+const skyDomeDay = new THREE.Mesh(new THREE.SphereGeometry(190, 20, 14), daySkyMat);
+const skyDomeNight = new THREE.Mesh(new THREE.SphereGeometry(186, 20, 14), nightSkyMat);
+scene.add(skyDomeDay, skyDomeNight);
+
+// Crisp glossy bevelled Roblox block top texture (soft shaded studs + clean glossy rim)
 function makeStudTex() {
   const c = document.createElement('canvas');
-  c.width = 64; c.height = 64;
+  c.width = 128; c.height = 128;
   const g = c.getContext('2d');
-  g.fillStyle = '#ffffff'; g.fillRect(0, 0, 64, 64);
-  g.strokeStyle = 'rgba(0,0,0,0.08)'; g.lineWidth = 2; g.strokeRect(1, 1, 62, 62);
-  for (const [x, y] of [[16, 16], [48, 16], [16, 48], [48, 48]]) {
-    g.fillStyle = 'rgba(255,255,255,0.42)';
-    g.beginPath(); g.arc(x, y - 1, 9, 0, Math.PI * 2); g.fill();
-    g.strokeStyle = 'rgba(0,0,0,0.16)'; g.lineWidth = 2;
-    g.beginPath(); g.arc(x, y, 9, 0, Math.PI * 2); g.stroke();
+  const bg = g.createLinearGradient(0, 0, 128, 128);
+  bg.addColorStop(0, '#ffffff');
+  bg.addColorStop(1, '#e8eef8');
+  g.fillStyle = bg; g.fillRect(0, 0, 128, 128);
+  // Crisp bright bevel + soft outer seam
+  g.strokeStyle = 'rgba(255,255,255,0.65)'; g.lineWidth = 6; g.strokeRect(5, 5, 118, 118);
+  g.strokeStyle = 'rgba(20,30,60,0.16)'; g.lineWidth = 3; g.strokeRect(1.5, 1.5, 125, 125);
+  for (const [x, y] of [[34, 34], [94, 34], [34, 94], [94, 94]]) {
+    g.fillStyle = 'rgba(20,30,60,0.14)';
+    g.beginPath(); g.arc(x + 2, y + 3, 15, 0, Math.PI * 2); g.fill();
+    const sg = g.createRadialGradient(x - 4, y - 4, 2, x, y, 16);
+    sg.addColorStop(0, 'rgba(255,255,255,0.82)');
+    sg.addColorStop(1, 'rgba(220,230,248,0.35)');
+    g.fillStyle = sg;
+    g.beginPath(); g.arc(x, y, 14, 0, Math.PI * 2); g.fill();
   }
   const tex = new THREE.CanvasTexture(c);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
@@ -159,6 +193,36 @@ function makeStudTex() {
   return tex;
 }
 const STUD_TEX = makeStudTex();
+
+function makeBoostTex() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#0ea5e9'; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = '#e0faff'; g.lineWidth = 14; g.lineCap = 'round'; g.lineJoin = 'round';
+  for (const y of [40, 92]) {
+    g.beginPath(); g.moveTo(24, y + 20); g.lineTo(64, y - 16); g.lineTo(104, y + 20); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const BOOST_TEX = makeBoostTex();
+
+function makeBounceTex() {
+  const c = document.createElement('canvas');
+  c.width = 128; c.height = 128;
+  const g = c.getContext('2d');
+  g.fillStyle = '#3ef572'; g.fillRect(0, 0, 128, 128);
+  g.strokeStyle = '#d4ffe0'; g.lineWidth = 8;
+  g.beginPath(); g.arc(64, 64, 44, 0, Math.PI * 2); g.stroke();
+  g.beginPath(); g.arc(64, 64, 22, 0, Math.PI * 2); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const BOUNCE_TEX = makeBounceTex();
 
 function makeSignTex(title, sub, bg = '#151c38', border = '#5ef3a0') {
   const c = document.createElement('canvas');
@@ -364,12 +428,18 @@ const checkpoints = []; // { stage, x, y, z, padMesh, ringMesh, reached }
 const particles = [];
 
 function makeBlockMat(hex, opts = {}) {
-  const tex = STUD_TEX.clone();
-  tex.needsUpdate = true;
-  tex.repeat.set(Math.max(1, Math.round(opts.w || 2)), Math.max(1, Math.round(opts.d || 2)));
-  return new THREE.MeshLambertMaterial({
-    color: hex,
+  const isBoost = opts.type === 'boost';
+  const isBounce = opts.type === 'bounce';
+  const tex = isBoost ? BOOST_TEX : isBounce ? BOUNCE_TEX : STUD_TEX.clone();
+  if (!isBoost && !isBounce) {
+    tex.needsUpdate = true;
+    tex.repeat.set(Math.max(1, Math.round((opts.w || 2) * 0.5)), Math.max(1, Math.round((opts.d || 2) * 0.5)));
+  }
+  return new THREE.MeshStandardMaterial({
+    color: isBoost || isBounce ? 0xffffff : hex,
     map: opts.noStud ? null : tex,
+    roughness: opts.transparent ? 0.15 : 0.38,
+    metalness: opts.transparent ? 0.12 : 0.08,
     emissive: opts.emissive || 0x000000,
     emissiveIntensity: opts.emissiveIntensity || 0,
     transparent: !!opts.transparent,
@@ -381,6 +451,15 @@ function addPlat(x, y, z, w, h, d, color, extra = {}) {
   const mat = makeBlockMat(color, { w, d, ...extra });
   const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
   mesh.position.set(x, y, z);
+  // Crisp neon/white edge trim around special & pastel platforms so geometry pops cleanly
+  if (extra.type !== 'fakeGlass') {
+    const edgeCol = extra.type === 'bounce' ? 0xd0ffdc : extra.type === 'boost' ? 0xb8f4ff : extra.emissive ? 0xc278ff : 0xffffff;
+    const edges = new THREE.LineSegments(
+      new THREE.EdgesGeometry(mesh.geometry),
+      new THREE.LineBasicMaterial({ color: edgeCol, transparent: true, opacity: extra.transparent ? 0.75 : 0.36 })
+    );
+    mesh.add(edges);
+  }
   world.add(mesh);
   const p = {
     mesh, x, y, z, w, h, d,
@@ -392,6 +471,19 @@ function addPlat(x, y, z, w, h, d, color, extra = {}) {
   };
   platforms.push(p);
   return p;
+}
+
+function addDecorTree(x, y, z, leafCol = 0xff9ad5) {
+  const g = new THREE.Group();
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 2.2, 7), new THREE.MeshStandardMaterial({ color: 0x7c5032, roughness: 0.85 }));
+  trunk.position.y = 1.1; g.add(trunk);
+  const lm = new THREE.MeshStandardMaterial({ color: leafCol, roughness: 0.55 });
+  const c1 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 1), lm);
+  c1.position.y = 2.6; g.add(c1);
+  const c2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 1), lm);
+  c2.position.set(0.65, 3.1, 0.25); g.add(c2);
+  g.position.set(x, y, z);
+  world.add(g);
 }
 
 function addCoin(x, y, z, value = 5) {
@@ -496,6 +588,17 @@ function buildCourse() {
   // ---- Stage 1 (z = 0): Pet Plaza & Start Island ----
   addPlat(0, -0.5, 2, 16, 1, 14, 0x5be082);
   addCheckpoint(0, 'Pet Plaza', 0, 0, 2, false);
+  // Stylized pastel plaza trees & welcome rainbow arch!
+  addDecorTree(-6.8, 0, 7.6, 0xff9ad5);
+  addDecorTree(6.8, 0, 7.6, 0x7ef2c2);
+  addDecorTree(-6.8, 0, -3.6, 0xc39bff);
+  addDecorTree(6.8, 0, -3.6, 0xffe46b);
+  const archCols = [0xff6b8b, 0xffd44d, 0x62f295, 0x6ecbff];
+  archCols.forEach((col, i) => {
+    const arc = new THREE.Mesh(new THREE.TorusGeometry(4.4 - i * 0.28, 0.16, 8, 24, Math.PI), new THREE.MeshBasicMaterial({ color: col }));
+    arc.position.set(0, 0.2, -4.6);
+    world.add(arc);
+  });
   // 4 Neon Green Tycoon Step-to-Buy Pads right on the Start Plaza!
   addTycoonPad(-5.6, 0, 5.2, 'pets', 'ghost', '👻 Ghost Pet', 30);
   addTycoonPad(5.6, 0, 5.2, 'wings', 'bat', '🦇 Bat Wings', 50);
@@ -670,6 +773,14 @@ const P = {
   avatar: null,
 };
 
+// Ground contact shadow right under the player so every jump landing reads cleanly!
+const dropShadow = new THREE.Mesh(
+  new THREE.CircleGeometry(0.62, 18),
+  new THREE.MeshBasicMaterial({ color: 0x0b1024, transparent: true, opacity: 0.42, depthWrite: false })
+);
+dropShadow.rotation.x = -Math.PI / 2;
+scene.add(dropShadow);
+
 function rebuildMyAvatar() {
   if (P.avatar) scene.remove(P.avatar.root);
   P.avatar = buildRobloxAvatar(SAVE.style, SAVE.eq);
@@ -816,6 +927,13 @@ $('shopBtn').onclick = () => { renderShop(); $('shopModal').classList.remove('hi
 $('closeShop').onclick = () => $('shopModal').classList.add('hidden');
 $('plazaBtn').onclick = () => warpToStage(0, true);
 $('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = muted ? '🔇' : '🔊'; };
+const zoomLevels = [7.5, 11.5, 16.5];
+let zoomIdx = window.innerWidth < 540 ? 1 : 0;
+$('zoomBtn').onclick = () => {
+  zoomIdx = (zoomIdx + 1) % zoomLevels.length;
+  P.camDist = zoomLevels[zoomIdx];
+  showBanner(['Camera: Close', 'Camera: Wide', 'Camera: Far View'][zoomIdx], 1.3);
+};
 
 /* -------- Live Two-Sister Co-op (Eurostar-resilient Firebase RTDB) -------- */
 const myId = localStorage.getItem('moblox.cid') || (() => {
@@ -1030,6 +1148,7 @@ $('playBtn').onclick = () => {
 };
 
 addEventListener('resize', () => {
+  camera.fov = makeFov();
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -1306,13 +1425,36 @@ function stepGame(dt) {
     }
   }
 
+  // Update landing shadow directly onto the nearest platform beneath the player
+  let shadowY = null;
+  for (const p of platforms) {
+    if (p.state === 'gone') continue;
+    const top = p.y + p.h / 2;
+    if (top <= P.y + 0.15 && Math.abs(P.x - p.x) <= p.w / 2 + 0.4 && Math.abs(P.z - p.z) <= p.d / 2 + 0.4) {
+      if (shadowY === null || top > shadowY) shadowY = top;
+    }
+  }
+  if (shadowY !== null) {
+    dropShadow.visible = true;
+    const hDiff = Math.max(0, P.y - shadowY);
+    const sc = clamp(1 - hDiff * 0.08, 0.35, 1.0);
+    dropShadow.position.set(P.x, shadowY + 0.03, P.z);
+    dropShadow.scale.set(sc, sc, 1);
+    dropShadow.material.opacity = clamp(0.46 - hDiff * 0.04, 0.1, 0.46);
+  } else {
+    dropShadow.visible = false;
+  }
+
   // Smooth Day -> Gothic Midnight sky transition past Stage 10 (z < -238)
   const nightMix = clamp((-P.z - 228) / 30, 0, 1);
   scene.background.lerpColors(DAY_SKY, NIGHT_SKY, nightMix);
   scene.fog.color.copy(scene.background);
+  nightSkyMat.opacity = nightMix;
+  skyDomeDay.position.set(P.x, P.y, P.z);
+  skyDomeNight.position.set(P.x, P.y, P.z);
   starMat.opacity = nightMix * 0.95;
-  sunLight.intensity = 1.15 - nightMix * 0.58;
-  hemiLight.intensity = 1.05 - nightMix * 0.35;
+  sunLight.intensity = 1.35 - nightMix * 0.65;
+  hemiLight.intensity = 1.15 - nightMix * 0.38;
 
   if (bannerTimer > 0) {
     bannerTimer -= dt;
