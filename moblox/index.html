@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex, nofollow">
+<title>Moblox — Sky Obby &amp; Pet Plaza</title>
+<style>
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: #1b2448; color: #fff;
+    font-family: "Avenir Next", "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+    touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+  }
+  #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+  /* HUD */
+  #hud { position: fixed; inset: 0; pointer-events: none; z-index: 10; display: none; }
+  #hud.on { display: block; }
+
+  #topHud {
+    position: absolute; top: max(10px, env(safe-area-inset-top));
+    left: max(12px, env(safe-area-inset-left));
+    right: max(12px, env(safe-area-inset-right));
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+  }
+  .hudCluster { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .pill {
+    pointer-events: auto;
+    display: inline-flex; align-items: center; gap: 6px;
+    background: rgba(16, 20, 38, .82);
+    border: 2px solid rgba(255, 255, 255, .24);
+    border-radius: 999px; padding: 6px 13px;
+    font-weight: 800; font-size: clamp(13px, 1.9vw, 17px);
+    color: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, .35);
+    backdrop-filter: blur(8px);
+  }
+  .pill.gold { border-color: #ffd44d; color: #ffe57f; }
+  .pill.stage { border-color: #82e6ff; color: #e2f9ff; }
+  .pillBtn {
+    cursor: pointer; font-family: inherit;
+    transition: transform .1s, background .15s;
+    touch-action: manipulation;
+  }
+  .pillBtn:active { transform: scale(.93); }
+  .pillBtn.shop { background: linear-gradient(135deg, #ff6ab5, #b45cff); border-color: #ffe2f4; }
+  .pillBtn.coop { background: linear-gradient(135deg, #32d583, #17a398); border-color: #c8ffe4; }
+  .pillBtn.plaza { background: rgba(40, 52, 92, .9); border-color: #a9c6ff; }
+
+  #stageBanner {
+    position: absolute; top: max(62px, calc(env(safe-area-inset-top) + 54px)); left: 50%;
+    transform: translateX(-50%);
+    background: rgba(16, 20, 42, .88); border: 2px solid #ffd44d;
+    border-radius: 999px; padding: 7px 20px;
+    font-weight: 900; font-size: clamp(15px, 2.3vw, 22px);
+    color: #fff7d4; text-shadow: 0 2px 8px rgba(0, 0, 0, .7);
+    opacity: 0; transition: opacity .25s, transform .25s;
+    white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis;
+  }
+  #stageBanner.on { opacity: 1; }
+
+  /* Floating callouts */
+  .pop {
+    position: absolute; left: 50%; top: 38%;
+    transform: translate(-50%, -50%);
+    font-weight: 900; font-size: clamp(24px, 4.5vw, 44px);
+    color: #ffe26a; -webkit-text-stroke: 2px #261436;
+    animation: popRise 1.0s ease-out forwards; white-space: nowrap;
+  }
+  .pop.bad { color: #ff7a8a; }
+  @keyframes popRise {
+    0% { opacity: 0; transform: translate(-50%, 10px) scale(.5); }
+    20% { opacity: 1; transform: translate(-50%, -22px) scale(1.15); }
+    100% { opacity: 0; transform: translate(-50%, -95px) scale(1); }
+  }
+
+  /* Touch Controls (Roblox style: left joystick, right big Jump) */
+  #touchWrap {
+    position: fixed; inset: 0; pointer-events: none; z-index: 12; display: none;
+  }
+  #touchWrap.on { display: block; }
+
+  #joyBase {
+    pointer-events: auto; position: absolute;
+    left: max(22px, env(safe-area-inset-left));
+    bottom: max(22px, env(safe-area-inset-bottom));
+    width: clamp(118px, 18vw, 150px); height: clamp(118px, 18vw, 150px);
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,255,255,.16), rgba(14,18,36,.52));
+    border: 3px solid rgba(255, 255, 255, .45);
+    box-shadow: 0 6px 22px rgba(0, 0, 0, .4);
+    display: flex; align-items: center; justify-content: center;
+    touch-action: none;
+  }
+  #joyKnob {
+    width: 46%; height: 46%; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #ffffff, #c8d8ff);
+    border: 3px solid #2b3a70;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, .45);
+    pointer-events: none; transform: translate(0, 0);
+  }
+
+  #jumpBtn {
+    pointer-events: auto; position: absolute;
+    right: max(24px, env(safe-area-inset-right));
+    bottom: max(26px, env(safe-area-inset-bottom));
+    width: clamp(98px, 16vw, 128px); height: clamp(98px, 16vw, 128px);
+    border-radius: 50%; border: 4px solid #ffffff;
+    background: radial-gradient(circle at 35% 28%, #6ef3a5, #18b86a 75%);
+    color: #072d1b; font-family: inherit; font-weight: 900;
+    font-size: clamp(17px, 2.5vw, 23px);
+    box-shadow: 0 7px 0 #0d6e40, 0 10px 26px rgba(0, 0, 0, .45);
+    cursor: pointer; touch-action: none;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  #jumpBtn:active { transform: translateY(4px); box-shadow: 0 3px 0 #0d6e40; }
+  #jumpBtn small { font-size: .56em; font-weight: 800; opacity: .82; }
+
+  /* Start Portal & Summit Modal */
+  #portal {
+    position: fixed; inset: 0; z-index: 30;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    padding: 20px; box-sizing: border-box; overflow-y: auto; text-align: center;
+    background: radial-gradient(circle at 50% 22%, rgba(92, 58, 178, .55), rgba(14, 18, 40, .92) 76%);
+    backdrop-filter: blur(6px);
+  }
+  #portal.hidden { display: none; }
+  .logo {
+    font-size: clamp(44px, 9vw, 88px); font-weight: 900; letter-spacing: .04em;
+    margin: 0; line-height: 1;
+    background: linear-gradient(180deg, #fff9d6, #ffd44d 55%, #ff78b8);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 6px 0 rgba(36, 16, 62, .9));
+  }
+  .tag { font-size: clamp(16px, 2.3vw, 22px); color: #e8e6ff; margin: 8px 0 18px; max-width: 34em; }
+
+  .avatarPickGrid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px; width: min(680px, 94vw); margin-bottom: 18px;
+  }
+  @media (max-width: 580px) { .avatarPickGrid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .pickCard {
+    cursor: pointer; font-family: inherit; text-align: center;
+    background: rgba(24, 28, 56, .88); border: 3px solid rgba(255, 255, 255, .24);
+    border-radius: 18px; padding: 12px 10px; color: #fff;
+    transition: transform .15s, border-color .15s;
+  }
+  .pickCard.sel { border-color: #ffd44d; background: rgba(58, 44, 112, .94); transform: translateY(-3px); box-shadow: 0 0 22px rgba(255, 212, 77, .35); }
+  .pickEmoji { font-size: 36px; display: block; margin-bottom: 4px; }
+  .pickName { font-weight: 900; font-size: 16px; display: block; }
+  .pickSub { font-size: 12px; color: #c9d2ff; }
+
+  .bigBtn {
+    font-family: inherit; font-weight: 900; font-size: clamp(20px, 3vw, 30px);
+    color: #1c1406; background: linear-gradient(180deg, #fff099, #ffbf2e);
+    border: 0; border-radius: 999px; padding: .48em 1.7em; cursor: pointer;
+    box-shadow: 0 7px 0 #945d06, 0 12px 28px rgba(0, 0, 0, .45);
+  }
+  .bigBtn:active { transform: translateY(4px); box-shadow: 0 3px 0 #945d06; }
+
+  /* Shop & Dress-Up Drawer */
+  #shopModal {
+    position: fixed; inset: 0; z-index: 40;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(10, 12, 26, .72); backdrop-filter: blur(6px);
+    padding: 16px; box-sizing: border-box;
+  }
+  #shopModal.hidden { display: none; }
+  .shopPanel {
+    width: min(680px, 95vw); max-height: 88vh; overflow-y: auto;
+    background: linear-gradient(180deg, #21264a, #141832);
+    border: 3px solid #ffd44d; border-radius: 22px; padding: 18px;
+    box-shadow: 0 16px 46px rgba(0, 0, 0, .7);
+  }
+  .shopHead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .shopHead h2 { margin: 0; font-size: clamp(20px, 3vw, 28px); color: #ffe57f; }
+  .closeBtn {
+    background: rgba(255,255,255,.14); border: 2px solid rgba(255,255,255,.3);
+    color: #fff; border-radius: 10px; width: 38px; height: 38px; font-size: 18px; font-weight: 900; cursor: pointer;
+  }
+  .shopTabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tabBtn {
+    font-family: inherit; font-weight: 800; font-size: 14px;
+    padding: 7px 14px; border-radius: 999px; cursor: pointer;
+    background: rgba(255,255,255,.1); color: #dce4ff; border: 2px solid transparent;
+  }
+  .tabBtn.on { background: #ffd44d; color: #201504; }
+  .shopGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 10px; }
+  .itemCard {
+    background: rgba(255,255,255,.07); border: 2px solid rgba(255,255,255,.16);
+    border-radius: 14px; padding: 12px 10px; text-align: center; cursor: pointer;
+    font-family: inherit; color: #fff;
+  }
+  .itemCard.eq { border-color: #5ef3a0; background: rgba(46, 213, 131, .18); }
+  .itemCard.owned { border-color: #9bb8ff; }
+  .itemEmoji { font-size: 32px; display: block; margin-bottom: 4px; }
+  .itemTitle { font-weight: 800; font-size: 14px; display: block; }
+  .itemPrice { display: inline-block; margin-top: 5px; font-size: 12px; font-weight: 800; color: #ffe26a; }
+  .itemCard.eq .itemPrice { color: #7dffb6; }
+
+  .swatchRow { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 14px; }
+  .swatch {
+    width: 34px; height: 34px; border-radius: 50%; cursor: pointer;
+    border: 3px solid rgba(255,255,255,.35);
+  }
+  .swatch.on { border-color: #ffd44d; transform: scale(1.14); }
+</style>
+</head>
+<body>
+<canvas id="view" aria-label="Moblox 3D Sky Obby and Pet Plaza"></canvas>
+
+<div id="hud">
+  <div id="topHud">
+    <div class="hudCluster">
+      <a class="pill pillBtn" href="../index.html" style="text-decoration:none">⌂</a>
+      <div class="pill stage" id="stagePill">Stage 1 / 15</div>
+      <div class="pill gold" id="coinPill">🪙 35</div>
+      <button class="pill pillBtn coop" id="sisterBtn" style="display:none" type="button">👯 Teleport</button>
+    </div>
+    <div class="hudCluster">
+      <button class="pill pillBtn plaza" id="plazaBtn" type="button">🏠 Plaza</button>
+      <button class="pill pillBtn shop" id="shopBtn" type="button">✨ Pets &amp; Wings</button>
+      <button class="pill pillBtn" id="muteBtn" type="button" aria-label="Toggle sound">🔊</button>
+    </div>
+  </div>
+  <div id="stageBanner"></div>
+</div>
+
+<div id="touchWrap">
+  <div id="joyBase"><div id="joyKnob"></div></div>
+  <button id="jumpBtn" type="button">JUMP<small id="jumpSub">double!</small></button>
+</div>
+
+<div id="portal">
+  <h1 class="logo">MOBLOX</h1>
+  <p class="tag">Sky Obby &amp; Pet Plaza. Leap across 15 floating worlds from Pastel Parkour to the Midnight Gothic Castle, collect coins, hatch floating pets, and race your sister!</p>
+  <div class="avatarPickGrid" id="pickGrid">
+    <button class="pickCard sel" data-preset="pink" type="button">
+      <span class="pickEmoji">🌸</span><span class="pickName">Starlight</span><span class="pickSub">Pastel Pink</span>
+    </button>
+    <button class="pickCard" data-preset="teal" type="button">
+      <span class="pickEmoji">🌊</span><span class="pickName">Ocean</span><span class="pickSub">Electric Teal</span>
+    </button>
+    <button class="pickCard" data-preset="goth" type="button">
+      <span class="pickEmoji">🦇</span><span class="pickName">Midnight</span><span class="pickSub">Gothic Violet</span>
+    </button>
+    <button class="pickCard" data-preset="gold" type="button">
+      <span class="pickEmoji">👑</span><span class="pickName">Royal</span><span class="pickSub">Gold &amp; Navy</span>
+    </button>
+  </div>
+  <button class="bigBtn" id="playBtn" type="button">PLAY OBBY ▶</button>
+  <p style="font-size:13px;color:#b8c4f2;margin-top:14px">iPad: Left stick to run · Drag screen to turn camera · Big green button to Jump. Mac: WASD + Space + Drag.</p>
+</div>
+
+<div id="shopModal" class="hidden">
+  <div class="shopPanel">
+    <div class="shopHead">
+      <h2>✨ Pet &amp; Avatar Shop <span id="shopCoins" style="font-size:.75em;color:#fff;margin-left:8px">🪙 35</span></h2>
+      <button class="closeBtn" id="closeShop" type="button">✕</button>
+    </div>
+    <div class="shopTabs" id="shopTabs">
+      <button class="tabBtn on" data-tab="pets" type="button">🐾 Pets</button>
+      <button class="tabBtn" data-tab="wings" type="button">🦋 Wings</button>
+      <button class="tabBtn" data-tab="hats" type="button">👑 Hats</button>
+      <button class="tabBtn" data-tab="trails" type="button">🌈 Trails</button>
+      <button class="tabBtn" data-tab="style" type="button">🎨 Colours</button>
+      <button class="tabBtn" data-tab="warp" type="button">🌀 Stages</button>
+    </div>
+    <div id="shopBody"></div>
+  </div>
+</div>
+
+<script type="module" src="./moblox.js"></script>
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+</script>
+</body>
+</html>
