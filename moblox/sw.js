@@ -1,6 +1,17 @@
 // Moblox offline Service Worker — caches the entire 3D game on first visit for Eurostar / offline iPad play.
-const CACHE = 'moblox-v3';
-const ASSETS = ['./', './index.html', './moblox.js', './three.module.js'];
+const CACHE = 'moblox-v4';
+const ASSETS = [
+  './',
+  './index.html',
+  './moblox.js',
+  './state.js',
+  './avatar.js',
+  './world.js',
+  './bots.js',
+  './coop.js',
+  './ui.js',
+  './three.module.js',
+];
 
 self.addEventListener('install', e => {
   e.waitUntil(

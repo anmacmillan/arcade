@@ -1,0 +1,256 @@
+// Moblox — Persistent Save State, Shop/Gear Catalogue & WebAudio SFX + Synth Music
+
+export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+export const rnd = (a, b) => a + Math.random() * (b - a);
+export const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+export const SAVE_KEY = 'moblox.save.v1';
+export const COOP_DB = 'https://wizard-chess-manon-default-rtdb.europe-west1.firebasedatabase.app/owlq/ARCADE2026/moblox/players';
+
+export const PRESETS = {
+  pink: { name: 'Starlight', shirt: '#ff6ab5', pants: '#6847b8', hair: '#ffd873', skin: '#ffe0c4' },
+  teal: { name: 'Ocean',     shirt: '#1ed2c5', pants: '#274c9c', hair: '#5a3826', skin: '#f7d5b8' },
+  goth: { name: 'Midnight',  shirt: '#341c54', pants: '#171224', hair: '#1d1828', skin: '#f5e1d5' },
+  gold: { name: 'Royal',     shirt: '#ffb830', pants: '#1f3566', hair: '#784624', skin: '#f0c8a4' },
+};
+
+export const CATALOG = {
+  gear: [
+    { id: 'speed',   slot: 1, name: 'Speed Coil',   short: 'Speed',   emoji: '⚡', price: 40, desc: 'Run 45% faster with red lightning sparks' },
+    { id: 'gravity', slot: 2, name: 'Gravity Coil', short: 'Gravity', emoji: '🌀', price: 50, desc: 'Floaty low-gravity super jumps' },
+    { id: 'cola',    slot: 3, name: 'Bloxy Cola',   short: 'Cola',    emoji: '🥤', price: 0,  desc: 'Sip for a fizzy 4s turbo burst!' },
+    { id: 'carpet',  slot: 4, name: 'Magic Carpet', short: 'Carpet',  emoji: '🪄', price: 75, desc: 'Hover-glide in mid-air across big gaps' },
+  ],
+  pets: [
+    { id: 'none',    name: 'No Pet',      emoji: '✖️', price: 0 },
+    { id: 'ghost',   name: 'Ghost Pet',   emoji: '👻', price: 30 },
+    { id: 'kitty',   name: 'Kitty Pet',   emoji: '🐱', price: 35 },
+    { id: 'bat',     name: 'Bat Pet',     emoji: '🦇', price: 40 },
+    { id: 'unicorn', name: 'Unicorn',     emoji: '🦄', price: 65 },
+    { id: 'dragon',  name: 'Baby Dragon', emoji: '🐉', price: 80 },
+  ],
+  wings: [
+    { id: 'none',   name: 'No Wings',     emoji: '✖️', price: 0 },
+    { id: 'fairy',  name: 'Fairy Wings',  emoji: '🦋', price: 45 },
+    { id: 'bat',    name: 'Bat Wings',    emoji: '🦇', price: 50 },
+    { id: 'angel',  name: 'Angel Wings',  emoji: '🪽', price: 60 },
+    { id: 'dragon', name: 'Dragon Wings', emoji: '🔥', price: 75 },
+  ],
+  hats: [
+    { id: 'none',  name: 'No Hat',    emoji: '✖️', price: 0 },
+    { id: 'ears',  name: 'Cat Ears',  emoji: '🐱', price: 25 },
+    { id: 'witch', name: 'Witch Hat', emoji: '🧙', price: 35 },
+    { id: 'crown', name: 'Crown',     emoji: '👑', price: 40 },
+    { id: 'halo',  name: 'Halo',      emoji: '😇', price: 45 },
+  ],
+  trails: [
+    { id: 'none',    name: 'No Trail',     emoji: '✖️', price: 0 },
+    { id: 'stars',   name: 'Starlight',    emoji: '✨', price: 40 },
+    { id: 'rainbow', name: 'Rainbow',      emoji: '🌈', price: 55 },
+    { id: 'fire',    name: 'Gothic Flame', emoji: '🔮', price: 65 },
+  ],
+};
+
+export const EMOTES = [
+  { id: 'dance', label: 'Dance', emoji: '💃', cmd: '/e dance' },
+  { id: 'wave',  label: 'Wave',  emoji: '👋', cmd: '/e wave' },
+  { id: 'cheer', label: 'Cheer', emoji: '🎉', cmd: '/e cheer' },
+  { id: 'sit',   label: 'Sit',   emoji: '🪑', cmd: '/e sit' },
+  { id: 'flip',  label: 'Flip',  emoji: '🤸', cmd: '/e flip' },
+];
+
+export const QUICK_CHATS = [
+  'Wait for me!',
+  'GG! 🎉',
+  'Oof! 💀',
+  'Cool pet! ✨',
+  'Dance party! 💃',
+  'Follow me!',
+];
+
+function loadSave() {
+  const def = {
+    username: 'Margot_Star',
+    coins: 45,
+    maxStage: 0,
+    rebirths: 0,
+    preset: 'pink',
+    style: { ...PRESETS.pink },
+    owned: {
+      gear: ['cola'],
+      pets: ['none'],
+      wings: ['none'],
+      hats: ['none'],
+      trails: ['none'],
+    },
+    eq: {
+      gear: 'none',
+      pet: 'none',
+      wings: 'none',
+      hat: 'none',
+      trail: 'none',
+    },
+    chestsFound: [],
+    summits: 0,
+    bestTime: null,
+    musicOn: true,
+    shiftLock: false,
+  };
+  try {
+    const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+    return {
+      ...def,
+      ...raw,
+      username: (typeof raw.username === 'string' && raw.username.trim()) ? raw.username.trim().slice(0, 18) : def.username,
+      rebirths: Number.isFinite(raw.rebirths) ? Math.max(0, Math.floor(raw.rebirths)) : 0,
+      style: { ...def.style, ...(raw.style || {}) },
+      owned: {
+        gear: [...new Set(['cola', ...(raw.owned?.gear || [])])],
+        pets: [...new Set(['none', ...(raw.owned?.pets || [])])],
+        wings: [...new Set(['none', ...(raw.owned?.wings || [])])],
+        hats: [...new Set(['none', ...(raw.owned?.hats || [])])],
+        trails: [...new Set(['none', ...(raw.owned?.trails || [])])],
+      },
+      eq: { ...def.eq, ...(raw.eq || {}) },
+      chestsFound: Array.isArray(raw.chestsFound) ? raw.chestsFound : [],
+      musicOn: raw.musicOn !== undefined ? !!raw.musicOn : true,
+      shiftLock: !!raw.shiftLock,
+    };
+  } catch {
+    return def;
+  }
+}
+
+export const SAVE = loadSave();
+
+export function persist() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); } catch { /* ignore */ }
+}
+
+export function coinMult() {
+  return 1 + (SAVE.rebirths || 0) * 0.5;
+}
+
+export function addCoins(baseAmount) {
+  const gained = Math.max(1, Math.round(baseAmount * coinMult()));
+  SAVE.coins += gained;
+  persist();
+  return gained;
+}
+
+/* -------- WebAudio SFX + Classic Upbeat Chiptune Background Music -------- */
+let AC = null;
+let muted = false;
+let musicTimer = null;
+let musicStep = 0;
+
+export function isMuted() { return muted; }
+export function toggleMute() {
+  muted = !muted;
+  if (muted) stopMusicLoop();
+  else if (SAVE.musicOn) startMusicIfEnabled();
+  return muted;
+}
+export function isMusicOn() { return !!SAVE.musicOn; }
+export function toggleMusic() {
+  SAVE.musicOn = !SAVE.musicOn;
+  persist();
+  if (SAVE.musicOn && !muted) startMusicIfEnabled();
+  else stopMusicLoop();
+  return SAVE.musicOn;
+}
+
+export function audio() {
+  if (muted) return null;
+  if (!AC) {
+    try { AC = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch { return null; }
+  }
+  if (AC.state === 'suspended') AC.resume?.().catch(() => {});
+  return AC;
+}
+
+function tone(f, v, d, ty = 'triangle', delay = 0, to = null) {
+  const ctx = audio();
+  if (!ctx) return;
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  const t = ctx.currentTime + delay;
+  o.type = ty;
+  o.frequency.setValueAtTime(f, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + d);
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(v, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  o.connect(g).connect(ctx.destination);
+  o.start(t);
+  o.stop(t + d + 0.03);
+}
+
+// Cheerful Roblox-obby-inspired C-major pentatonic synth groove
+const MELODY = [
+  523.25, 0, 659.25, 783.99, 880.0, 0, 783.99, 659.25,
+  587.33, 0, 659.25, 783.99, 1046.5, 0, 880.0, 783.99,
+  659.25, 0, 783.99, 880.0, 1046.5, 880.0, 783.99, 659.25,
+  587.33, 659.25, 523.25, 0, 392.0, 0, 523.25, 0,
+];
+const BASS = [
+  130.81, 0, 130.81, 0, 164.81, 0, 164.81, 0,
+  146.83, 0, 146.83, 0, 196.00, 0, 196.00, 0,
+  174.61, 0, 174.61, 0, 164.81, 0, 130.81, 0,
+  146.83, 0, 196.00, 0, 130.81, 0, 130.81, 0,
+];
+
+function stopMusicLoop() {
+  if (musicTimer) {
+    clearInterval(musicTimer);
+    musicTimer = null;
+  }
+}
+
+export function startMusicIfEnabled() {
+  if (muted || !SAVE.musicOn || musicTimer) return;
+  const ctx = audio();
+  if (!ctx) return;
+  musicTimer = setInterval(() => {
+    if (muted || !SAVE.musicOn || !AC || AC.state !== 'running') return;
+    const m = MELODY[musicStep % MELODY.length];
+    const b = BASS[musicStep % BASS.length];
+    if (m > 0) tone(m, 0.028, 0.14, 'triangle', 0);
+    if (b > 0) tone(b, 0.024, 0.18, 'sine', 0);
+    musicStep++;
+  }, 190);
+}
+
+export const SFX = {
+  jump() { tone(290, 0.14, 0.14, 'triangle', 0, 560); },
+  dblJump() { tone(440, 0.15, 0.16, 'sine', 0, 880); },
+  gravJump() { tone(360, 0.15, 0.24, 'sine', 0, 960); tone(540, 0.08, 0.22, 'triangle', 0.05, 1120); },
+  bounce() { tone(220, 0.2, 0.28, 'sine', 0, 780); tone(330, 0.1, 0.22, 'triangle', 0.04, 960); },
+  boost() { tone(360, 0.16, 0.26, 'sawtooth', 0, 920); },
+  coin() { tone(880, 0.12, 0.09, 'sine', 0); tone(1318, 0.13, 0.18, 'sine', 0.06); },
+  chest() { [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.15, 0.28, 'triangle', i * 0.055)); },
+  buy() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.15, 0.22, 'triangle', i * 0.065)); },
+  checkpoint() { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.14, 0.3, 'triangle', i * 0.06)); },
+  glass() { tone(1600, 0.14, 0.12, 'sawtooth', 0, 500); tone(1200, 0.1, 0.15, 'square', 0.04, 340); },
+  // Iconic comedic Roblox-inspired "OOF!" double-formant drop
+  oof() {
+    tone(310, 0.22, 0.14, 'sawtooth', 0, 145);
+    tone(220, 0.18, 0.22, 'triangle', 0.04, 88);
+    tone(140, 0.15, 0.18, 'square', 0.08, 62);
+  },
+  coil() { tone(320, 0.14, 0.18, 'sine', 0, 840); tone(620, 0.1, 0.14, 'triangle', 0.06, 1080); },
+  cola() {
+    // Fizzy pop + refresh glug
+    tone(980, 0.09, 0.06, 'sawtooth', 0, 1800);
+    tone(420, 0.14, 0.11, 'sine', 0.07, 680);
+    tone(520, 0.14, 0.14, 'sine', 0.17, 860);
+  },
+  carpet() { tone(440, 0.11, 0.26, 'sine', 0, 660); tone(660, 0.08, 0.26, 'triangle', 0.08, 990); },
+  emote() { tone(587, 0.1, 0.09, 'triangle', 0); tone(880, 0.11, 0.14, 'triangle', 0.07); },
+  chat() { tone(740, 0.07, 0.07, 'sine', 0, 920); },
+  win() { [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.18, 0.45, 'triangle', i * 0.085)); },
+  rebirth() {
+    [392, 523, 659, 784, 1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.17, 0.4, 'triangle', i * 0.075));
+  },
+};
