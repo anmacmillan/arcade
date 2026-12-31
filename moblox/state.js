@@ -1,4 +1,4 @@
-// Moblox — Persistent Save State, Pets/Eggs/Gear Catalogue & WebAudio SFX + Synth Music
+// Moblox — Persistent Save State, Pets/Eggs/Gear/Fashion Catalogue & WebAudio SFX + Synth Music
 
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const rnd = (a, b) => a + Math.random() * (b - a);
@@ -8,11 +8,34 @@ export const SAVE_KEY = 'moblox.save.v1';
 export const COOP_DB = 'https://wizard-chess-manon-default-rtdb.europe-west1.firebasedatabase.app/owlq/ARCADE2026/moblox/players';
 
 export const PRESETS = {
-  pink: { name: 'Starlight', shirt: '#ff6ab5', pants: '#6847b8', hair: '#ffd873', skin: '#ffe0c4' },
-  teal: { name: 'Ocean',     shirt: '#1ed2c5', pants: '#274c9c', hair: '#5a3826', skin: '#f7d5b8' },
-  goth: { name: 'Midnight',  shirt: '#341c54', pants: '#171224', hair: '#1d1828', skin: '#f5e1d5' },
-  gold: { name: 'Royal',     shirt: '#ffb830', pants: '#1f3566', hair: '#784624', skin: '#f0c8a4' },
+  pink: { name: 'Starlight', shirt: '#ff6ab5', pants: '#6847b8', hair: '#ffd873', skin: '#ffe0c4', hairstyle: 'ponytails', outfit: 'skirt',    wings: 'fairy', hat: 'none' },
+  teal: { name: 'Ocean',     shirt: '#1ed2c5', pants: '#274c9c', hair: '#6b4228', skin: '#f7d5b8', hairstyle: 'wavy',      outfit: 'hoodie',   wings: 'fairy', hat: 'none' },
+  goth: { name: 'Midnight',  shirt: '#4a1c78', pants: '#171224', hair: '#1d1828', skin: '#f5e1d5', hairstyle: 'wavy',      outfit: 'cape',     wings: 'bat',   hat: 'none' },
+  gold: { name: 'Royal',     shirt: '#ffb830', pants: '#1f3566', hair: '#874c24', skin: '#f0c8a4', hairstyle: 'bun',       outfit: 'ballgown', wings: 'angel', hat: 'crown' },
 };
+
+export const HAIRSTYLES = [
+  { id: 'ponytails', name: 'Twin Tails', emoji: '🎀' },
+  { id: 'wavy',      name: 'Long Wavy',  emoji: '🌊' },
+  { id: 'bob',       name: 'Cute Bob',   emoji: '✨' },
+  { id: 'bun',       name: 'Royal Bun',  emoji: '👑' },
+];
+
+export const OUTFITS = [
+  { id: 'skirt',    name: 'Pleated Skirt', emoji: '👗' },
+  { id: 'ballgown', name: 'Ballgown',      emoji: '💃' },
+  { id: 'hoodie',   name: 'Trendy Hoodie', emoji: '🧥' },
+  { id: 'cape',     name: 'Royal Cape',    emoji: '🦸' },
+];
+
+export const FABRICS = [
+  { id: 'satin',   name: 'Satin Silk',   emoji: '🎀' },
+  { id: 'sequins', name: 'Glitter Lace', emoji: '✨' },
+  { id: 'galaxy',  name: 'Starry Night', emoji: '🌌' },
+  { id: 'floral',  name: 'Pastel Floral',emoji: '🌸' },
+  { id: 'brocade', name: 'Royal Gold',   emoji: '👑' },
+  { id: 'rainbow', name: 'Rainbow Silk', emoji: '🌈' },
+];
 
 export const RARITY_META = {
   Common:    { color: '#b8c8e8', glow: 'rgba(184,200,232,0.35)' },
@@ -91,18 +114,20 @@ export const CATALOG = {
     { id: 'phoenix',  name: 'Rainbow Phoenix', emoji: '🔥', price: 180, rarity: 'Mythic',    perk: '+60% 🪙 +14% Jmp/Spd',coinBonus: 0.60, jumpBonus: 0.14, speedBonus: 0.14 },
   ],
   wings: [
-    { id: 'none',   name: 'No Wings',     emoji: '✖️', price: 0 },
-    { id: 'fairy',  name: 'Fairy Wings',  emoji: '🦋', price: 45 },
-    { id: 'bat',    name: 'Bat Wings',    emoji: '🦇', price: 50 },
-    { id: 'angel',  name: 'Angel Wings',  emoji: '🪽', price: 60 },
-    { id: 'dragon', name: 'Dragon Wings', emoji: '🔥', price: 75 },
+    { id: 'none',      name: 'No Wings',        emoji: '✖️', price: 0 },
+    { id: 'fairy',     name: 'Fairy Wings',     emoji: '🦋', price: 0 },
+    { id: 'bat',       name: 'Bat Wings',       emoji: '🦇', price: 45 },
+    { id: 'angel',     name: 'Angel Wings',     emoji: '🪽', price: 55 },
+    { id: 'butterfly', name: 'Rainbow Monarch', emoji: '🌈', price: 65 },
+    { id: 'dragon',    name: 'Dragon Wings',    emoji: '🔥', price: 75 },
   ],
   hats: [
-    { id: 'none',  name: 'No Hat',    emoji: '✖️', price: 0 },
-    { id: 'ears',  name: 'Cat Ears',  emoji: '🐱', price: 25 },
-    { id: 'witch', name: 'Witch Hat', emoji: '🧙', price: 35 },
-    { id: 'crown', name: 'Crown',     emoji: '👑', price: 40 },
-    { id: 'halo',  name: 'Halo',      emoji: '😇', price: 45 },
+    { id: 'none',    name: 'No Hat',       emoji: '✖️', price: 0 },
+    { id: 'flowers', name: 'Flower Crown', emoji: '🌸', price: 25 },
+    { id: 'ears',    name: 'Cat Ears',     emoji: '🐱', price: 25 },
+    { id: 'witch',   name: 'Witch Hat',    emoji: '🧙', price: 35 },
+    { id: 'crown',   name: 'Royal Crown',  emoji: '👑', price: 40 },
+    { id: 'halo',    name: 'Angel Halo',   emoji: '😇', price: 45 },
   ],
   trails: [
     { id: 'none',    name: 'No Trail',     emoji: '✖️', price: 0 },
@@ -113,20 +138,21 @@ export const CATALOG = {
 };
 
 export const EMOTES = [
-  { id: 'dance', label: 'Dance', emoji: '💃', cmd: '/e dance' },
-  { id: 'wave',  label: 'Wave',  emoji: '👋', cmd: '/e wave' },
-  { id: 'cheer', label: 'Cheer', emoji: '🎉', cmd: '/e cheer' },
-  { id: 'sit',   label: 'Sit',   emoji: '🪑', cmd: '/e sit' },
-  { id: 'flip',  label: 'Flip',  emoji: '🤸', cmd: '/e flip' },
+  { id: 'dance',    label: 'Dance',     emoji: '💃', cmd: '/e dance' },
+  { id: 'wave',     label: 'Wave',      emoji: '👋', cmd: '/e wave' },
+  { id: 'cheer',    label: 'Cheer',     emoji: '🎉', cmd: '/e cheer' },
+  { id: 'starPose', label: 'Star Pose', emoji: '✨', cmd: '/e pose' },
+  { id: 'sit',      label: 'Sit',       emoji: '🪑', cmd: '/e sit' },
+  { id: 'flip',     label: 'Flip',      emoji: '🤸', cmd: '/e flip' },
 ];
 
 export const QUICK_CHATS = [
   'Wait for me!',
   'GG! 🎉',
-  'Oof! 💀',
+  'Fashion show! 👗',
   'Tower time! 🗼',
   'Hatch an egg! 🥚',
-  'Dance party! 💃',
+  'Slay!! ✨',
 ];
 
 function loadSave() {
@@ -136,19 +162,20 @@ function loadSave() {
     maxStage: 0,
     rebirths: 0,
     towerWins: 0,
+    fashionWins: 0,
     preset: 'pink',
     style: { ...PRESETS.pink },
     owned: {
       gear: ['cola'],
       pets: ['none'],
-      wings: ['none'],
+      wings: ['none', 'fairy'],
       hats: ['none'],
       trails: ['none'],
     },
     eq: {
       gear: 'none',
       pet: 'none',
-      wings: 'none',
+      wings: 'fairy',
       hat: 'none',
       trail: 'none',
     },
@@ -160,21 +187,27 @@ function loadSave() {
   };
   try {
     const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+    const mergedEq = { ...def.eq, ...(raw.eq || {}) };
+    // Ensure players upgrading from older saves get starter Fairy Wings equipped if they had none!
+    if (!raw.owned?.wings?.includes('fairy') && mergedEq.wings === 'none') {
+      mergedEq.wings = 'fairy';
+    }
     return {
       ...def,
       ...raw,
       username: (typeof raw.username === 'string' && raw.username.trim()) ? raw.username.trim().slice(0, 18) : def.username,
       rebirths: Number.isFinite(raw.rebirths) ? Math.max(0, Math.floor(raw.rebirths)) : 0,
       towerWins: Number.isFinite(raw.towerWins) ? Math.max(0, Math.floor(raw.towerWins)) : 0,
+      fashionWins: Number.isFinite(raw.fashionWins) ? Math.max(0, Math.floor(raw.fashionWins)) : 0,
       style: { ...def.style, ...(raw.style || {}) },
       owned: {
         gear: [...new Set(['cola', ...(raw.owned?.gear || [])])],
         pets: [...new Set(['none', ...(raw.owned?.pets || [])])],
-        wings: [...new Set(['none', ...(raw.owned?.wings || [])])],
+        wings: [...new Set(['none', 'fairy', ...(raw.owned?.wings || [])])],
         hats: [...new Set(['none', ...(raw.owned?.hats || [])])],
         trails: [...new Set(['none', ...(raw.owned?.trails || [])])],
       },
-      eq: { ...def.eq, ...(raw.eq || {}) },
+      eq: mergedEq,
       chestsFound: Array.isArray(raw.chestsFound) ? raw.chestsFound : [],
       musicOn: raw.musicOn !== undefined ? !!raw.musicOn : true,
       shiftLock: !!raw.shiftLock,
@@ -219,7 +252,7 @@ export function rollEgg(eggId) {
   return CATALOG.pets.find(p => p.id === pickedId) || CATALOG.pets[1];
 }
 
-/* -------- WebAudio SFX + Classic Upbeat Chiptune Background Music -------- */
+/* -------- WebAudio SFX + Upbeat Synth Music -------- */
 let AC = null;
 let muted = false;
 let musicTimer = null;
@@ -282,10 +315,7 @@ const BASS = [
 ];
 
 function stopMusicLoop() {
-  if (musicTimer) {
-    clearInterval(musicTimer);
-    musicTimer = null;
-  }
+  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
 }
 
 export function startMusicIfEnabled() {
@@ -296,8 +326,8 @@ export function startMusicIfEnabled() {
     if (muted || !SAVE.musicOn || !AC || AC.state !== 'running') return;
     const m = MELODY[musicStep % MELODY.length];
     const b = BASS[musicStep % BASS.length];
-    if (m > 0) tone(m, 0.026, 0.14, 'triangle', 0);
-    if (b > 0) tone(b, 0.022, 0.18, 'sine', 0);
+    if (m > 0) tone(m, 0.024, 0.14, 'triangle', 0);
+    if (b > 0) tone(b, 0.02, 0.18, 'sine', 0);
     musicStep++;
   }, 190);
 }
@@ -335,10 +365,10 @@ export const SFX = {
     tone(880, 0.14, 0.16, 'sawtooth', 0.18, 660);
     tone(988, 0.16, 0.26, 'triangle', 0.36, 1318);
   },
+  cameraFlash() { tone(1400, 0.09, 0.05, 'sine', 0, 2200); tone(900, 0.08, 0.08, 'triangle', 0.04, 1500); },
+  podium() { [523, 659, 784, 1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.16, 0.38, 'triangle', i * 0.07)); },
   emote() { tone(587, 0.1, 0.09, 'triangle', 0); tone(880, 0.11, 0.14, 'triangle', 0.07); },
   chat() { tone(740, 0.07, 0.07, 'sine', 0, 920); },
   win() { [523, 659, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.18, 0.45, 'triangle', i * 0.085)); },
-  rebirth() {
-    [392, 523, 659, 784, 1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.17, 0.4, 'triangle', i * 0.075));
-  },
+  rebirth() { [392, 523, 659, 784, 1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.17, 0.4, 'triangle', i * 0.075)); },
 };

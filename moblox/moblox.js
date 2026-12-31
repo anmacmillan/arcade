@@ -9,6 +9,7 @@ import {
 } from './avatar.js';
 import { buildWorld } from './world.js';
 import { createTowerManager, TOWER_MUTATORS } from './tower.js';
+import { createFashionManager } from './fashion.js';
 import { createEventManager } from './events.js';
 import { createBotManager } from './bots.js';
 import { createCoopManager } from './coop.js';
@@ -142,9 +143,29 @@ starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
 const starMat = new THREE.PointsMaterial({ color: 0xfff3c4, size: 1.35, transparent: true, opacity: 0, fog: false });
 scene.add(new THREE.Points(starGeo, starMat));
 
-/* -------- Build Obby World + Tower of Hell + Events -------- */
+/* -------- Build Obby World + Tower of Hell + Fashion Show + Events -------- */
 const W = buildWorld(scene);
 const tower = createTowerManager(scene);
+let fashionTempStyle = null;
+let fashionTempEq = null;
+let lastPodiumInfo = null;
+const fashion = createFashionManager(scene, {
+  onPhaseChange(fState) {
+    ui.renderFashionUI(fState, fashionTempStyle || SAVE.style, fashionTempEq || SAVE.eq, lastPodiumInfo);
+  },
+  onPodium(info) {
+    lastPodiumInfo = info;
+    const rewards = [80, 55, 35, 20];
+    const baseCoin = rewards[Math.min(info.myPlace - 1, 3)] || 20;
+    const gained = addCoins(baseCoin);
+    if (info.myPlace === 1) { SAVE.fashionWins++; persist(); }
+    const placeTxt = ['🥇 1ST PLACE!', '🥈 2ND PLACE!', '🥉 3RD PLACE!', '🎀 GREAT STYLE!'][Math.min(info.myPlace - 1, 3)];
+    ui.popText(`${placeTxt} +${gained} 🪙`);
+    ui.showBanner(`👗 ${placeTxt} (${SAVE.username} won +${gained} 🪙!)`, 4.5);
+    ui.appendChat('', `👗 ${SAVE.username} placed #${info.myPlace} in "${info.theme.name}"! (+${gained} 🪙)`, 'sys');
+    ui.updateHud(P.stage, W.checkpoints.length, 'fashion', 1);
+  },
+});
 
 // 3D Neon Grapple Hook Rope Line
 const ropeGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
@@ -266,7 +287,42 @@ const ui = createUI({
     ui.popText('⏭️ FREE STAGE SKIP!');
   },
   onToggleMode() {
-    enterMode(P.mode === 'obby' ? 'tower' : 'obby');
+    enterMode(P.mode === 'tower' ? 'obby' : 'tower');
+  },
+  onToggleFashion() {
+    enterMode(P.mode === 'fashion' ? 'obby' : 'fashion');
+  },
+  onFashionPick(kind, val) {
+    if (!fashionTempStyle) fashionTempStyle = { ...SAVE.style };
+    if (!fashionTempEq) fashionTempEq = { ...SAVE.eq, gear: 'none' };
+    if (kind === 'outfit' || kind === 'fabric' || kind === 'shirt' || kind === 'hairstyle' || kind === 'hair') {
+      fashionTempStyle[kind] = val;
+    } else if (kind === 'wings' || kind === 'hat' || kind === 'pet') {
+      fashionTempEq[kind] = val;
+    }
+    SFX.coin();
+    rebuildMyAvatar(fashionTempStyle, fashionTempEq);
+    ui.renderFashionUI(fashion.state, fashionTempStyle, fashionTempEq, lastPodiumInfo);
+  },
+  onFashionWalk() {
+    fashion.beginRunway(SAVE.username, fashionTempStyle || SAVE.style, fashionTempEq || SAVE.eq);
+  },
+  onFashionPose(emoteId) {
+    P.emote = emoteId; P.emoteT = 0;
+    fashion.recordMyPose();
+    SFX.cameraFlash();
+    spawnBurst(P.x, P.y + 1.8, P.z, [0xffd44d, 0xff78d4, 0xffffff], 14, 5.5);
+    ui.popText('📸 SLAY! +⭐');
+  },
+  onFashionVote(stars) {
+    fashion.rateCurrentContestant(stars);
+  },
+  onFashionNextRound() {
+    lastPodiumInfo = null;
+    fashionTempStyle = { ...SAVE.style };
+    fashionTempEq = { ...SAVE.eq, gear: 'none' };
+    rebuildMyAvatar(fashionTempStyle, fashionTempEq);
+    fashion.startNewRound(SAVE.username, fashionTempStyle, fashionTempEq);
   },
   onBuyOrEquip(cat, itemId) { buyOrEquip(cat, itemId); },
   onHotbarPress(gearId) { handleHotbarPress(gearId); },
@@ -339,9 +395,9 @@ const coop = createCoopManager(scene, {
   },
 });
 
-function rebuildMyAvatar() {
+function rebuildMyAvatar(overrideStyle = null, overrideEq = null) {
   if (P.avatar) scene.remove(P.avatar.root);
-  P.avatar = buildRobloxAvatar(SAVE.style, SAVE.eq, {
+  P.avatar = buildRobloxAvatar(overrideStyle || SAVE.style, overrideEq || SAVE.eq, {
     name: SAVE.username,
     rebirths: SAVE.rebirths,
     showNametag: true,
@@ -384,14 +440,31 @@ function enterMode(mode) {
   ropeLine.visible = false;
   if (mode === 'tower') {
     W.world.visible = false;
+    fashion.setVisible(false);
     tower.setVisible(true);
+    rebuildMyAvatar();
     spawnInTower();
     ui.showBanner(`🗼 TOWER OF HELL #${tower.state.roundNum} — Reach the Golden Halo!`, 3.4);
     SFX.checkpoint();
+  } else if (mode === 'fashion') {
+    W.world.visible = false;
+    tower.setVisible(false);
+    fashion.setVisible(true);
+    bots.bots.forEach(b => { b.av.root.visible = false; });
+    lastPodiumInfo = null;
+    fashionTempStyle = { ...SAVE.style };
+    fashionTempEq = { ...SAVE.eq, gear: 'none' };
+    rebuildMyAvatar(fashionTempStyle, fashionTempEq);
+    fashion.startNewRound(SAVE.username, fashionTempStyle, fashionTempEq);
+    ui.updateHud(P.stage, W.checkpoints.length, 'fashion', 1);
+    ui.showBanner(`👗 FASHION SHOW! Theme: ${fashion.state.theme.name}`, 3.6);
+    SFX.checkpoint();
   } else {
     tower.setVisible(false);
+    fashion.setVisible(false);
     W.world.visible = true;
     bots.restoreToObby();
+    rebuildMyAvatar();
     warpToStage(P.stage, true);
   }
   refreshLeaderboard();
@@ -436,8 +509,12 @@ function triggerRespawn(label = 'OOF!') {
 function triggerEmote(emoteId) {
   P.emote = emoteId;
   P.emoteT = 0;
+  // Turn avatar to face the camera during social emotes so you see her cute kawaii face & outfit!
+  if (emoteId === 'wave' || emoteId === 'dance' || emoteId === 'cheer' || emoteId === 'starPose') {
+    P.facing = P.camYaw + Math.PI;
+  }
   SFX.emote();
-  const labels = { dance: '💃 Dancing!', wave: '👋 Hello!', cheer: '🎉 Woohoo!', sit: '🪑 Chilling', flip: '🤸 Backflip!' };
+  const labels = { dance: '💃 Dancing!', wave: '👋 Hello!', cheer: '🎉 Woohoo!', starPose: '✨ Slay!', sit: '🪑 Chilling', flip: '🤸 Backflip!' };
   P.avatar?.setSpeech(labels[emoteId] || '✨', 2.4);
 }
 
@@ -733,8 +810,12 @@ addEventListener('pointermove', e => {
     if (pinchPrevDist > 10 && curDist > 10) P.camDist = clamp(P.camDist * (pinchPrevDist / curDist), 1.2, 22);
     pinchPrevDist = curDist;
   } else if (camPointers.size === 1) {
-    P.camYaw -= dx * 0.006;
-    P.camPitch = clamp(P.camPitch + dy * 0.0045, 0.08, 1.05);
+    if (P.mode === 'fashion' && fashion.state.phase === 'dress') {
+      fashion.state.spinYaw += dx * 0.012;
+    } else {
+      P.camYaw -= dx * 0.006;
+      P.camPitch = clamp(P.camPitch + dy * 0.0045, 0.08, 1.05);
+    }
   }
 });
 const endCam = e => {
@@ -786,6 +867,10 @@ function stepGame(dt) {
     if (W.towerPortal) {
       W.towerPortal.ring.rotation.x = clock * 2.2;
       if (W.towerPortal.cool > 0) W.towerPortal.cool -= dt;
+    }
+    if (W.fashionPortal) {
+      W.fashionPortal.ring.rotation.x = -clock * 2.1;
+      if (W.fashionPortal.cool > 0) W.fashionPortal.cool -= dt;
     }
     if (W.eggStand) {
       W.eggStand.mesh.rotation.y = clock * 1.6;
@@ -916,6 +1001,12 @@ function stepGame(dt) {
       enterMode('tower');
       return;
     }
+    // Plaza Fashion Show Portal
+    if (W.fashionPortal && W.fashionPortal.cool <= 0 && Math.hypot(P.x - W.fashionPortal.x, P.z - W.fashionPortal.z) < 1.75 && Math.abs(P.y) < 1.6) {
+      W.fashionPortal.cool = 3.0;
+      enterMode('fashion');
+      return;
+    }
     // Plaza Egg Stand
     if (W.eggStand && W.eggStand.cool <= 0 && Math.hypot(P.x - W.eggStand.x, P.z - W.eggStand.z) < 2.0 && Math.abs(P.y) < 1.6) {
       W.eggStand.cool = 3.5;
@@ -986,7 +1077,7 @@ function stepGame(dt) {
   const camTurn = ((keys.KeyQ || keys.Comma) ? 1 : 0) - ((keys.KeyE || keys.Period) ? 1 : 0);
   if (camTurn !== 0) P.camYaw += camTurn * dt * 2.15;
 
-  // Movement input
+  // Movement input (no forced auto-follow on A/D/S so you naturally see your 3D character's side & smiling front!)
   let ix = joy.dx, iz = joy.dy;
   if (keys.KeyW || keys.ArrowUp) iz -= 1;
   if (keys.KeyS || keys.ArrowDown) iz += 1;
@@ -994,11 +1085,6 @@ function stepGame(dt) {
   if (keys.KeyD || keys.ArrowRight) ix += 1;
   const mag = Math.hypot(ix, iz);
   if (mag > 1) { ix /= mag; iz /= mag; }
-
-  // Gentle auto-follow camera when steering sideways without dragging (super comfy in Tower & laptop!)
-  if (camPointers.size === 0 && camTurn === 0 && !SAVE.shiftLock && Math.abs(ix) > 0.25 && iz <= 0.2) {
-    P.camYaw -= ix * dt * 0.72;
-  }
 
   if (P.emote) {
     P.emoteT += dt;
@@ -1390,31 +1476,68 @@ function animate(ms) {
   clock += dt;
 
   if (P.started) {
-    stepGame(dt);
-    const dist = P.camDist;
-    if (dist < 2.4) {
-      camera.position.set(P.x, P.y + 1.98, P.z);
-      camera.lookAt(P.x - Math.sin(P.camYaw) * 8, P.y + 1.98 - Math.sin(P.camPitch - 0.25) * 6, P.z - Math.cos(P.camYaw) * 8);
+    if (P.mode === 'fashion') {
+      const fCam = fashion.update(dt, clock, P, spawnBurst);
+      ui.updateFashionTimer(fashion.state);
+      ui.tickBanner(dt);
+      scene.background.setHex(0x281242);
+      scene.fog.color.setHex(0x281242);
+      nightSkyMat.opacity = 0.85;
+      starMat.opacity = 0.9;
+      dropShadow.visible = false;
+      if (P.avatar) {
+        P.avatar.root.visible = fashion.state.phase !== 'podium';
+        P.avatar.body.visible = true;
+        P.avatar.root.position.set(P.x, P.y, P.z);
+        P.avatar.root.rotation.y = P.facing;
+        animateAvatar(P.avatar, {
+          onGround: true,
+          moving: fashion.state.phase === 'runway' && fashion.state.walkT < 2.7 && fashion.state.contestants[fashion.state.walkIdx]?.isMe,
+          walkPh: P.walkPh,
+          emote: P.emote,
+          emoteT: P.emoteT,
+        }, dt, clock);
+        if (P.emote) {
+          P.emoteT += dt;
+          if (P.emote === 'flip' && P.emoteT >= 0.72) P.emote = 'starPose';
+        }
+      }
+      sunLight.position.set(6, 14, 10);
+      sunLight.target.position.set(0, 1, 0);
+      sunLight.target.updateMatrixWorld();
+      if (fCam) {
+        camera.position.lerp(fCam.camPos, Math.min(1, dt * 8));
+        camera.lookAt(fCam.camLook);
+      }
     } else {
-      const shOff = SAVE.shiftLock ? 0.85 : 0;
-      const rx = Math.cos(P.camYaw) * shOff;
-      const rz = -Math.sin(P.camYaw) * shOff;
-      const cx = P.x + rx + Math.sin(P.camYaw) * Math.cos(P.camPitch) * dist;
-      const cy = P.y + 1.9 + Math.sin(P.camPitch) * dist;
-      const cz = P.z + rz + Math.cos(P.camYaw) * Math.cos(P.camPitch) * dist;
-      camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 13));
-      camera.lookAt(P.x + rx * 0.55, P.y + 1.48, P.z + rz * 0.55);
+      stepGame(dt);
+      const dist = P.camDist;
+      if (dist < 2.4) {
+        camera.position.set(P.x, P.y + 1.98, P.z);
+        camera.lookAt(P.x - Math.sin(P.camYaw) * 8, P.y + 1.98 - Math.sin(P.camPitch - 0.25) * 6, P.z - Math.cos(P.camYaw) * 8);
+      } else {
+        const shOff = SAVE.shiftLock ? 0.85 : 0;
+        const rx = Math.cos(P.camYaw) * shOff;
+        const rz = -Math.sin(P.camYaw) * shOff;
+        const cx = P.x + rx + Math.sin(P.camYaw) * Math.cos(P.camPitch) * dist;
+        const cy = P.y + 1.9 + Math.sin(P.camPitch) * dist;
+        const cz = P.z + rz + Math.cos(P.camYaw) * Math.cos(P.camPitch) * dist;
+        camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 13));
+        camera.lookAt(P.x + rx * 0.55, P.y + 1.48, P.z + rz * 0.55);
+      }
     }
   } else {
     camera.position.set(Math.sin(clock * 0.28) * 16, 8.2, 2 + Math.cos(clock * 0.28) * 16);
     camera.lookAt(0, 1.4, -3);
   }
 
-  bots.update(dt, clock, P.started ? P : null, {
-    mode: P.mode,
-    bigHead: events.isBigHead(),
-    towerTargets: tower.state.botTargets,
-  });
+  if (P.mode !== 'fashion') {
+    bots.update(dt, clock, P.started ? P : null, {
+      mode: P.mode,
+      bigHead: events.isBigHead(),
+      towerTargets: tower.state.botTargets,
+    });
+  }
   coop.update(dt, clock);
   updateOofRagdolls(scene, dt);
 
@@ -1444,7 +1567,7 @@ refreshLeaderboard();
 requestAnimationFrame(animate);
 
 window.__moblox = {
-  P, SAVE, W, tower, events, bots,
+  P, SAVE, W, tower, fashion, events, bots,
   enterMode, warpToStage, buyOrEquip, handleHotbarPress,
   hatchEgg, buyTowerMutator, triggerEmote, triggerRespawn, triggerRebirth,
 };

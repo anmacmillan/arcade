@@ -342,9 +342,15 @@ export function buildWorld(scene) {
     const base = stageIdx === 0 ? null : addPlat(x, y - 0.5, z, 8.2, 1, 8.2, gothic ? 0x3b2459 : 0xffffff);
     if (stageIdx > 0) addIslandBase(x, y, z, 8.2, 8.2, gothic);
     const reached = stageIdx <= SAVE.maxStage;
-    const padMat = new THREE.MeshBasicMaterial({ color: stageIdx === 0 || reached ? 0x32e088 : 0xffd44d });
-    const padMesh = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.18, 3.2), padMat);
+    const padMat = new THREE.MeshStandardMaterial({
+      color: stageIdx === 0 || reached ? 0x32e088 : 0xffd44d,
+      emissive: stageIdx === 0 || reached ? 0x107040 : 0x664400,
+      emissiveIntensity: 0.35,
+      roughness: 0.25,
+    });
+    const padMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.85, 0.18, 24), padMat);
     padMesh.position.set(x, y + 0.09, z);
+    padMesh.receiveShadow = true;
     world.add(padMesh);
 
     const ringMesh = new THREE.Mesh(
@@ -366,11 +372,12 @@ export function buildWorld(scene) {
 
     if (gothic) {
       for (const sx of [-3.3, 3.3]) {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.26, 2.6, 0.26), new THREE.MeshLambertMaterial({ color: 0x1c1428 }));
-        post.position.set(x + sx, y + 1.3, z + 3.0);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.18, 2.7, 10), new THREE.MeshStandardMaterial({ color: 0x241936, metalness: 0.4, roughness: 0.4 }));
+        post.position.set(x + sx, y + 1.35, z + 3.0);
+        post.castShadow = true;
         world.add(post);
-        const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.6, 0.6), new THREE.MeshBasicMaterial({ color: 0xffaa33 }));
-        lamp.position.set(x + sx, y + 2.75, z + 3.0);
+        const lamp = new THREE.Mesh(new THREE.OctahedronGeometry(0.42, 1), new THREE.MeshStandardMaterial({ color: 0xffc857, emissive: 0xff9922, emissiveIntensity: 0.85, roughness: 0.15 }));
+        lamp.position.set(x + sx, y + 2.85, z + 3.0);
         world.add(lamp);
       }
     }
@@ -395,14 +402,33 @@ export function buildWorld(scene) {
     hazards.push({ type: 'spinner', grp, x, y: y + 0.2, z, halfLen: len / 2, speed, blades, angle: rnd(0, 6) });
   }
 
+  // Smooth spooky billowing rounded Ghost Hazard (no cubes!)
   function addGhostHazard(x, y, z, span = 2.6, speed = 2.1) {
     const grp = new THREE.Group();
-    const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.35, 0.9), new THREE.MeshBasicMaterial({ color: 0xe6f8ff, transparent: true, opacity: 0.9 }));
-    body.position.y = 0.85; grp.add(body);
-    for (const ex of [-0.22, 0.22]) {
-      const eye = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.24, 0.08), new THREE.MeshBasicMaterial({ color: 0xff3b2f }));
-      eye.position.set(ex, 1.05, 0.46); grp.add(eye);
+    const gMat = new THREE.MeshStandardMaterial({
+      color: 0xeaf8ff, emissive: 0x6ecbff, emissiveIntensity: 0.45,
+      transparent: true, opacity: 0.88, roughness: 0.18,
+    });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.56, 16, 12), gMat);
+    dome.position.y = 1.18; grp.add(dome);
+    const cloak = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.72, 0.95, 16), gMat);
+    cloak.position.y = 0.72; grp.add(cloak);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI * 2) / 6;
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), gMat);
+      puff.position.set(Math.cos(a) * 0.52, 0.28, Math.sin(a) * 0.52);
+      grp.add(puff);
     }
+    const eyeM = new THREE.MeshBasicMaterial({ color: 0xff3b52 });
+    const shineM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    for (const ex of [-0.2, 0.2]) {
+      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), eyeM);
+      eye.position.set(ex, 1.22, 0.48); grp.add(eye);
+      const sh = new THREE.Mesh(new THREE.SphereGeometry(0.04, 6, 6), shineM);
+      sh.position.set(ex - 0.03, 1.26, 0.56); grp.add(sh);
+    }
+    const aura = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.05, 8, 22), new THREE.MeshBasicMaterial({ color: 0xc278ff, transparent: true, opacity: 0.6 }));
+    aura.rotation.x = Math.PI / 2; aura.position.y = 0.18; grp.add(aura);
     grp.position.set(x, y, z);
     world.add(grp);
     hazards.push({ type: 'ghost', grp, baseX: x, x, y, z, span, speed, ph: rnd(0, 6) });
@@ -420,10 +446,11 @@ export function buildWorld(scene) {
 
   function addTycoonPad(x, y, z, cat, itemId, label, price) {
     const pad = new THREE.Mesh(
-      new THREE.BoxGeometry(2.5, 0.16, 2.5),
-      new THREE.MeshBasicMaterial({ color: 0x2de87c })
+      makeRoundedBlockGeo(2.5, 0.18, 2.5, 0.42),
+      new THREE.MeshStandardMaterial({ color: 0x2de87c, emissive: 0x106834, emissiveIntensity: 0.35, roughness: 0.25 })
     );
-    pad.position.set(x, y + 0.08, z);
+    pad.position.set(x, y + 0.09, z);
+    pad.receiveShadow = true;
     world.add(pad);
     const sign = new THREE.Sprite(new THREE.SpriteMaterial({
       map: makeSignTex(label, `🪙 ${price}`, '#10261e', '#4bff9b'),
@@ -550,6 +577,21 @@ export function buildWorld(scene) {
   }));
   abSign.position.set(-4.6, 2.05, 7.2); abSign.scale.set(2.9, 1.18, 1); world.add(abSign);
   const adminBtn = { x: -4.6, y: 0, z: 7.2, cool: 0 };
+
+  // 👗 Fashion Show ("Dress to Impress") Portal on right side of Pet Plaza!
+  const fpGrp = new THREE.Group();
+  fpGrp.position.set(9.6, 0, -4.6);
+  const fpRing = new THREE.Mesh(new THREE.TorusGeometry(1.7, 0.22, 10, 24), new THREE.MeshBasicMaterial({ color: 0xffd44d }));
+  fpRing.position.y = 2.0; fpRing.rotation.y = Math.PI / 2; fpGrp.add(fpRing);
+  const fpCore = new THREE.Mesh(new THREE.CircleGeometry(1.5, 20), new THREE.MeshBasicMaterial({ color: 0xff6ab5, transparent: true, opacity: 0.78, side: THREE.DoubleSide }));
+  fpCore.position.y = 2.0; fpCore.rotation.y = Math.PI / 2; fpGrp.add(fpCore);
+  const fpSign = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeSignTex('👗 FASHION SHOW', 'Dress to Impress!', '#3b0c3d', '#ffd44d'),
+    transparent: true,
+  }));
+  fpSign.position.set(0, 4.35, 0); fpSign.scale.set(3.4, 1.4, 1); fpGrp.add(fpSign);
+  world.add(fpGrp);
+  const fashionPortal = { x: 9.6, y: 0, z: -4.6, ring: fpRing, cool: 0 };
 
   addCoin(0, 1.2, -5.0); addCoin(0, 1.2, -7.2);
 
@@ -726,10 +768,12 @@ export function buildWorld(scene) {
   addCheckpoint(19, 'Crown Summit!', 0, 23.3, -579.5, true);
 
   for (const [tx, tz] of [[-7.6, -591.6], [7.6, -591.6], [-7.6, -576.4], [7.6, -576.4]]) {
-    const tower = new THREE.Mesh(new THREE.BoxGeometry(2.5, 8.0, 2.5), new THREE.MeshLambertMaterial({ color: 0x25143d }));
-    tower.position.set(tx, 27.0, tz); world.add(tower);
-    const roof = new THREE.Mesh(new THREE.ConeGeometry(2.1, 3.4, 4), new THREE.MeshLambertMaterial({ color: 0xffc83c }));
-    roof.position.set(tx, 32.6, tz); roof.rotation.y = Math.PI / 4; world.add(roof);
+    const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.55, 8.2, 16), new THREE.MeshStandardMaterial({ color: 0x2c184a, roughness: 0.45 }));
+    tower.position.set(tx, 27.1, tz); tower.castShadow = true; world.add(tower);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(1.42, 0.18, 8, 18), new THREE.MeshStandardMaterial({ color: 0xffd44d, metalness: 0.45, roughness: 0.25 }));
+    rim.rotation.x = Math.PI / 2; rim.position.set(tx, 31.1, tz); world.add(rim);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(1.75, 3.6, 16), new THREE.MeshStandardMaterial({ color: 0xffc83c, metalness: 0.4, roughness: 0.25 }));
+    roof.position.set(tx, 32.9, tz); world.add(roof);
   }
 
   const summitTrophy = new THREE.Mesh(
@@ -776,6 +820,7 @@ export function buildWorld(scene) {
     summitTrophy,
     rebirthPortal,
     towerPortal,
+    fashionPortal,
     eggStand,
     adminBtn,
     animatedTextures,

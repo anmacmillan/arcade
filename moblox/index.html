@@ -44,7 +44,8 @@
   .pillBtn:active { transform: scale(.93); }
   .pillBtn.shop { background: linear-gradient(135deg, #ff6ab5, #b45cff); border-color: #ffe2f4; }
   .pillBtn.tower { background: linear-gradient(135deg, #ff4d8d, #ff9933); border-color: #ffe0b5; }
-  .pillBtn.tower.towerActive { background: linear-gradient(135deg, #38d6ff, #6366f1); border-color: #d0f4ff; }
+  .pillBtn.fashion { background: linear-gradient(135deg, #ec4899, #f59e0b); border-color: #ffe8a3; }
+  .pillBtn.tower.towerActive, .pillBtn.fashion.towerActive { background: linear-gradient(135deg, #38d6ff, #6366f1); border-color: #d0f4ff; }
   .pillBtn.chaos { background: linear-gradient(135deg, #ef4444, #f59e0b); border-color: #ffe29a; }
   .pillBtn.eggs { background: linear-gradient(135deg, #f472b6, #facc15); color: #1f1408; border-color: #fff5c0; }
   .pillBtn.coop { background: linear-gradient(135deg, #32d583, #17a398); border-color: #c8ffe4; }
@@ -370,6 +371,69 @@
     color: #fff; background: linear-gradient(180deg, #ff6ab5, #b43cff);
     box-shadow: 0 7px 0 #5b148a, 0 12px 28px rgba(0, 0, 0, .45);
   }
+  .bigBtn.fashionBtn {
+    color: #fff; background: linear-gradient(180deg, #ff5fa2, #f59e0b);
+    box-shadow: 0 7px 0 #8a2c5a, 0 12px 28px rgba(0, 0, 0, .45);
+  }
+
+  /* Dress to Impress Fashion Show HUD */
+  #fashionHud.hidden { display: none; }
+  #fashionThemeBar {
+    position: absolute; top: max(54px, calc(env(safe-area-inset-top) + 46px)); left: 50%;
+    transform: translateX(-50%);
+    background: rgba(42, 12, 58, .92); border: 2.5px solid #ffd44d;
+    border-radius: 18px; padding: 7px 16px; text-align: center;
+    max-width: 90vw; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,.5);
+  }
+  #fashionThemeBar strong { display: block; font-size: clamp(14px, 2vw, 19px); color: #ffe57f; }
+  .fHint { font-size: 12px; color: #f5d8ff; font-weight: 700; }
+  #fashionWardrobe {
+    pointer-events: auto;
+    position: absolute; right: max(12px, env(safe-area-inset-right));
+    top: max(118px, calc(env(safe-area-inset-top) + 110px));
+    bottom: max(14px, env(safe-area-inset-bottom));
+    width: min(320px, 46vw); overflow-y: auto;
+    background: rgba(24, 14, 48, .88); border: 2.5px solid #ff9ef0;
+    border-radius: 20px; padding: 12px; backdrop-filter: blur(8px);
+    box-shadow: 0 12px 32px rgba(0,0,0,.6); z-index: 18;
+  }
+  @media (max-width: 640px) {
+    #fashionWardrobe { width: calc(100vw - 24px); top: auto; max-height: 44vh; }
+  }
+  #fashionWardrobe.hidden, #fashionRunwayBar.hidden, #fashionPodiumBox.hidden { display: none; }
+  .fTitle { font-weight: 900; font-size: 14.5px; color: #ffe57f; margin-bottom: 6px; }
+  .fTitle small { font-weight: 700; color: #d8c8ff; font-size: 11px; }
+  .fSec { font-weight: 800; font-size: 12px; color: #ffc8f0; margin: 7px 0 4px; }
+  .fRow { display: flex; flex-wrap: wrap; gap: 5px; }
+  .fChip {
+    font-family: inherit; font-weight: 800; font-size: 11.5px;
+    background: rgba(255,255,255,.11); color: #fff;
+    border: 1.5px solid rgba(255,255,255,.22); border-radius: 999px;
+    padding: 4px 9px; cursor: pointer; touch-action: manipulation;
+  }
+  .fChip.on { background: #ffd44d; color: #201204; border-color: #fff6c4; }
+  .fSw { width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.35); cursor: pointer; }
+  .fSw.on { border-color: #ffd44d; transform: scale(1.16); }
+
+  #fashionRunwayBar, #fashionPodiumBox {
+    pointer-events: auto;
+    position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom));
+    transform: translateX(-50%); width: min(560px, 92vw);
+    background: rgba(26, 12, 50, .92); border: 2.5px solid #ffd44d;
+    border-radius: 20px; padding: 12px 14px; text-align: center;
+    box-shadow: 0 12px 34px rgba(0,0,0,.65); z-index: 20;
+  }
+  .fWalkLbl { font-weight: 900; font-size: 14.5px; color: #ffe57f; margin-bottom: 8px; }
+  .fPoseRow { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+  .starVoteBtn {
+    font-family: inherit; font-weight: 900; font-size: 13px;
+    background: linear-gradient(180deg, #fff099, #ffbf2e); color: #241404;
+    border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer;
+  }
+  .starVoteBtn:active { transform: scale(.93); }
+  .fRankList { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
+  .fRankRow { display: flex; justify-content: space-between; padding: 5px 10px; border-radius: 10px; background: rgba(255,255,255,.08); font-weight: 800; font-size: 13.5px; }
+  .fRankRow.me { background: rgba(255,212,77,.24); color: #fff2a6; border: 1.5px solid #ffd44d; }
   .bigBtn:active { transform: translateY(4px); }
 
   /* Shop & Egg Hatching Modal */
@@ -444,6 +508,16 @@
   .swatchRow { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 14px; }
   .swatch { width: 34px; height: 34px; border-radius: 50%; cursor: pointer; border: 3px solid rgba(255,255,255,.35); }
   .swatch.on { border-color: #ffd44d; transform: scale(1.14); }
+
+  /* Responsive cascade placed last so 2-row top HUD never overlaps Chat, Leaderboard, or Fashion Theme bar */
+  @media (max-width: 1260px) {
+    #chatBox, #lbBox, #towerTopPill, #fashionThemeBar { top: max(92px, calc(env(safe-area-inset-top) + 84px)); }
+    #fashionWardrobe { top: max(154px, calc(env(safe-area-inset-top) + 146px)); }
+  }
+  @media (max-width: 900px) {
+    #stageBanner { top: max(94px, calc(env(safe-area-inset-top) + 86px)); }
+    #eventBar { top: max(130px, calc(env(safe-area-inset-top) + 122px)); }
+  }
 </style>
 </head>
 <body>
@@ -462,6 +536,7 @@
     </div>
     <div class="hudCluster">
       <button class="pill pillBtn tower" id="modeBtn" type="button">🗼 Tower</button>
+      <button class="pill pillBtn fashion" id="fashionBtn" type="button">👗 Fashion</button>
       <button class="pill pillBtn eggs" id="eggQuickBtn" type="button">🥚 Eggs</button>
       <button class="pill pillBtn chaos" id="eventTriggerBtn" type="button" title="Trigger Admin Chaos Event!">🎪 Chaos</button>
       <button class="pill pillBtn" id="emoteToggle" type="button" title="Emotes &amp; Reset">💃</button>
@@ -487,6 +562,14 @@
     </div>
     <div id="towerHeightBar"><div id="towerMarkers"></div></div>
     <div id="towerMutators"></div>
+  </div>
+
+  <!-- Dress to Impress Fashion Show HUD -->
+  <div id="fashionHud" class="hidden">
+    <div id="fashionThemeBar"></div>
+    <div id="fashionWardrobe" class="hidden"></div>
+    <div id="fashionRunwayBar" class="hidden"></div>
+    <div id="fashionPodiumBox" class="hidden"></div>
   </div>
 
   <!-- Classic Roblox Chat Box -->
@@ -545,6 +628,7 @@
   <div class="portalBtns">
     <button class="bigBtn" id="playBtn" type="button">🌈 PLAY OBBY ▶</button>
     <button class="bigBtn towerBtn" id="playTowerBtn" type="button">🗼 TOWER OF HELL ▶</button>
+    <button class="bigBtn fashionBtn" id="playFashionBtn" type="button">👗 FASHION SHOW ▶</button>
   </div>
   <p style="font-size:12.5px;color:#b8c4f2;margin-top:12px">iPad: Left stick · Drag to look · Pinch to First-Person · 1–6 Gear. Mac/Laptop: WASD + Space + Q/E turn camera + C recenter + 1–6.</p>
 </div>
