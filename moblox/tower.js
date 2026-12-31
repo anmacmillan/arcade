@@ -2,6 +2,7 @@
 import * as THREE from './three.module.js';
 import { rnd } from './state.js';
 import { makeSignTex } from './world.js';
+import { makeRoundedBlockGeo } from './geom.js';
 
 export const TOWER_MUTATORS = [
   { id: 'lowGrav',    label: '🌙 Low Grav',   price: 25 },
@@ -120,15 +121,11 @@ export function createTowerManager(scene) {
       transparent: !!extra.transparent,
       opacity: extra.opacity ?? 1,
     });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    const geo = isLava ? new THREE.BoxGeometry(w, h, d) : makeRoundedBlockGeo(w, h, d, Math.min(0.4, Math.min(w, d) * 0.16));
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(x, y, z);
-    if (!isLava) {
-      const edges = new THREE.LineSegments(
-        new THREE.EdgesGeometry(mesh.geometry),
-        new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.42 })
-      );
-      mesh.add(edges);
-    }
+    mesh.receiveShadow = true;
+    mesh.castShadow = !isLava && !extra.transparent;
     root.add(mesh);
     const p = {
       mesh, x, y, z, w, h, d,
@@ -437,6 +434,17 @@ export function createTowerManager(scene) {
     root.add(winSign);
 
     state.botTargets.push({ x: 0, y: topY + 0.3, z: 0 });
+
+    // Glowing floating directional neon chevrons pointing along the climb path so you always know the next jump!
+    const arrowMat = new THREE.MeshBasicMaterial({ color: 0xffe878, transparent: true, opacity: 0.85 });
+    for (let i = 0; i < state.botTargets.length - 1; i += 2) {
+      const a = state.botTargets[i], b = state.botTargets[i + 1];
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.56, 6), arrowMat);
+      cone.position.set((a.x + b.x) * 0.5, (a.y + b.y) * 0.5 + 1.15, (a.z + b.z) * 0.5);
+      const dir = new THREE.Vector3(b.x - a.x, b.y - a.y, b.z - a.z).normalize();
+      cone.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir);
+      root.add(cone);
+    }
   }
 
   generateNewTower(true);

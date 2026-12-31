@@ -469,6 +469,7 @@ export function createUI(actions) {
 
     $('zoomBtn').onclick = () => { audio(); actions.onZoomCycle(); };
     $('sisterBtn').onclick = () => { audio(); actions.onTeleportSister(); };
+    $('skipStageBtn').onclick = () => { audio(); actions.onSkipStage(); };
 
     renderHotbar();
   }
@@ -488,5 +489,6 @@ export function createUI(actions) {
     renderShop,
     openShopTab,
     setSisterVisible(on) { $('sisterBtn').style.display = on ? 'inline-flex' : 'none'; },
+    setSkipVisible(on) { $('skipStageBtn').style.display = on ? 'inline-flex' : 'none'; },
   };
 }

@@ -1,6 +1,7 @@
 // Moblox — Interactive Pet Plaza & 20-Stage Classic Roblox Sky Obby World Builder
 import * as THREE from './three.module.js';
 import { rnd, SAVE } from './state.js';
+import { makeRoundedBlockGeo } from './geom.js';
 
 function makeStudTex() {
   const c = document.createElement('canvas');
@@ -214,19 +215,12 @@ export function buildWorld(scene) {
 
   function addPlat(x, y, z, w, h, d, color, extra = {}) {
     const mat = makeBlockMat(color, { w, d, ...extra });
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+    const useRounded = extra.type !== 'fakeGlass' && extra.type !== 'lava';
+    const geo = useRounded ? makeRoundedBlockGeo(w, h, d, Math.min(0.45, Math.min(w, d) * 0.16)) : new THREE.BoxGeometry(w, h, d);
+    const mesh = new THREE.Mesh(geo, mat);
     mesh.position.set(x, y, z);
-    if (extra.type !== 'fakeGlass' && extra.type !== 'lava') {
-      const edgeCol = extra.type === 'bounce' ? 0xd0ffdc
-                    : extra.type === 'boost' ? 0xb8f4ff
-                    : extra.type === 'conveyor' ? 0xffe066
-                    : extra.emissive ? 0xc278ff : 0xffffff;
-      const edges = new THREE.LineSegments(
-        new THREE.EdgesGeometry(mesh.geometry),
-        new THREE.LineBasicMaterial({ color: edgeCol, transparent: true, opacity: extra.transparent ? 0.75 : 0.36 })
-      );
-      mesh.add(edges);
-    }
+    mesh.receiveShadow = true;
+    mesh.castShadow = useRounded && !extra.transparent;
     world.add(mesh);
     const p = {
       mesh, x, y, z, w, h, d,
@@ -239,6 +233,37 @@ export function buildWorld(scene) {
     };
     platforms.push(p);
     return p;
+  }
+
+  // Cute 3D pastel flower tufts & glowing floating crystals for lush Pet Plaza & Sky Islands
+  function addFlowerCluster(x, y, z, petalCol = 0xff85c8) {
+    const g = new THREE.Group();
+    const stemM = new THREE.MeshStandardMaterial({ color: 0x2ecc71, roughness: 0.6 });
+    const petM = new THREE.MeshStandardMaterial({ color: petalCol, emissive: petalCol, emissiveIntensity: 0.15, roughness: 0.3 });
+    const cenM = new THREE.MeshBasicMaterial({ color: 0xffe46b });
+    for (let i = 0; i < 3; i++) {
+      const a = i * 2.1;
+      const fx = Math.cos(a) * 0.32, fz = Math.sin(a) * 0.32;
+      const st = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.32, 6), stemM);
+      st.position.set(fx, 0.16, fz); g.add(st);
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 6), petM);
+      fl.scale.set(1.2, 0.45, 1.2); fl.position.set(fx, 0.34, fz); g.add(fl);
+      const ce = new THREE.Mesh(new THREE.SphereGeometry(0.06, 6, 6), cenM);
+      ce.position.set(fx, 0.38, fz); g.add(ce);
+    }
+    g.position.set(x, y, z);
+    world.add(g);
+  }
+
+  function addFloatingCrystal(x, y, z, col = 0x82e6ff) {
+    const m = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.42, 0),
+      new THREE.MeshStandardMaterial({ color: col, emissive: col, emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.3, transparent: true, opacity: 0.9 })
+    );
+    m.scale.set(0.75, 1.65, 0.75);
+    m.position.set(x, y, z);
+    world.add(m);
+    return m;
   }
 
   function addTruss(x, yBottom, z, height = 5.0, width = 1.6, depth = 0.7) {
@@ -276,8 +301,11 @@ export function buildWorld(scene) {
     ];
     for (const [px, py, pz, pr] of puffs) {
       const puff = new THREE.Mesh(new THREE.SphereGeometry(pr, 12, 10), lm);
-      puff.position.set(px, py, pz); g.add(puff);
+      puff.position.set(px, py, pz);
+      puff.castShadow = true; puff.receiveShadow = true;
+      g.add(puff);
     }
+    trunk.castShadow = true; trunk.receiveShadow = true;
     g.position.set(x, y, z);
     world.add(g);
   }
@@ -331,9 +359,9 @@ export function buildWorld(scene) {
       map: makeSignTex(`Stage ${stageIdx + 1}`, name, gothic ? '#24103a' : '#182448', gothic ? '#c278ff' : '#ffd44d'),
       transparent: true,
     }));
-    const sideX = stageIdx === 0 ? 0 : (stageIdx % 2 === 0 ? -4.3 : 4.3);
-    sign.position.set(x + sideX, y + (stageIdx === 0 ? 4.6 : 2.7), z - (stageIdx === 0 ? 6.4 : 1.2));
-    sign.scale.set(3.3, 1.38, 1);
+    const sideX = stageIdx === 0 ? -5.4 : (stageIdx % 2 === 0 ? -4.5 : 4.5);
+    sign.position.set(x + sideX, y + (stageIdx === 0 ? 3.2 : 2.7), z - (stageIdx === 0 ? 7.2 : 1.2));
+    sign.scale.set(3.2, 1.34, 1);
     world.add(sign);
 
     if (gothic) {
@@ -416,6 +444,16 @@ export function buildWorld(scene) {
   addDecorTree(9.2, 0, 9.2, 0x7ef2c2);
   addDecorTree(-9.2, 0, -5.2, 0xc39bff);
   addDecorTree(9.2, 0, -5.2, 0xffe46b);
+
+  // 3D pastel flower clusters & floating decorative crystals around Pet Plaza
+  [
+    [-8.6, 7.2, 0xff85c8], [8.5, 7.0, 0xffe46b], [-4.4, -5.8, 0x82e6ff], [4.4, -5.8, 0xff9ad5],
+    [-9.4, -2.8, 0xc39bff], [9.4, -2.8, 0x7ef2c2], [-2.5, 9.6, 0xff85c8], [2.5, 9.6, 0xffe46b],
+  ].forEach(([fx, fz, fc]) => addFlowerCluster(fx, 0, fz, fc));
+  addFloatingCrystal(-11.4, 2.8, 2.0, 0xff85d8);
+  addFloatingCrystal(11.4, 3.0, 2.0, 0x6ef3ff);
+  addFloatingCrystal(-11.0, 2.4, -5.5, 0xffe46b);
+  addFloatingCrystal(11.0, 2.6, -5.5, 0xc39bff);
 
   // Rainbow Welcome Arch
   [0xff6b8b, 0xffd44d, 0x62f295, 0x6ecbff].forEach((col, i) => {
@@ -523,32 +561,32 @@ export function buildWorld(scene) {
   addCheckpoint(1, 'Pastel Stones', 0, 1.1, -26.8, false);
 
   /* ================== STAGE 3: SLIME SPRINGS ================== */
-  addPlat(0, 1.0, -34.2, 5.0, 0.8, 5.0, 0x52ff6e, { type: 'bounce', emissive: 0x1f8030, emissiveIntensity: 0.4 });
-  addCoin(0, 4.7, -39.2); addCoin(0, 5.5, -42.2);
-  addPlat(0, 3.2, -45.2, 5.0, 0.8, 5.0, 0x52ff6e, { type: 'bounce', emissive: 0x1f8030, emissiveIntensity: 0.4 });
-  addCoin(0, 7.2, -50.8);
-  addCheckpoint(2, 'Slime Springs', 0, 5.4, -56.5, false);
+  addPlat(0, 1.0, -34.0, 5.6, 0.8, 5.6, 0x52ff6e, { type: 'bounce', emissive: 0x1f8030, emissiveIntensity: 0.4 });
+  addCoin(0, 4.7, -39.0); addCoin(0, 5.5, -41.8);
+  addPlat(0, 3.2, -44.6, 5.6, 0.8, 5.6, 0x52ff6e, { type: 'bounce', emissive: 0x1f8030, emissiveIntensity: 0.4 });
+  addCoin(0, 7.2, -49.8);
+  addCheckpoint(2, 'Slime Springs', 0, 5.2, -55.0, false);
 
   /* ================== STAGE 4: LAVA SWEEPERS ================== */
-  addPlat(0, 5.0, -69.5, 9.0, 1.0, 14.5, 0xffd166);
-  addSpinner(0, 5.8, -65.8, 8.2, 1.55, 1);
-  addSpinner(0, 5.8, -73.2, 8.2, -1.75, 1);
-  addCoin(-2.4, 6.6, -69.5); addCoin(2.4, 6.6, -69.5);
+  addPlat(0, 5.0, -69.0, 9.6, 1.0, 15.0, 0xffd166);
+  addSpinner(0, 5.8, -65.5, 8.2, 1.15, 1);
+  addSpinner(0, 5.8, -72.8, 8.2, -1.25, 1);
+  addCoin(-2.4, 6.6, -69.0); addCoin(2.4, 6.6, -69.0);
   addCheckpoint(3, 'Lava Sweepers', 0, 5.5, -83, false);
 
   /* ================== STAGE 5: CONVEYOR RUSH (NEW!) ================== */
-  addPlat(0, 5.2, -91.0, 6.6, 0.8, 4.4, 0x262b38, { type: 'conveyor', convX: 3.8, convZ: 0 });
+  addPlat(0, 5.2, -91.0, 7.2, 0.8, 4.8, 0x262b38, { type: 'conveyor', convX: 2.6, convZ: 0 });
   addCoin(-1.6, 6.6, -91.0);
-  addPlat(0, 5.4, -97.8, 6.6, 0.8, 4.4, 0x262b38, { type: 'conveyor', convX: -3.8, convZ: 0 });
+  addPlat(0, 5.4, -97.8, 7.2, 0.8, 4.8, 0x262b38, { type: 'conveyor', convX: -2.6, convZ: 0 });
   addCoin(1.6, 6.8, -97.8);
-  addPlat(0, 5.6, -104.8, 5.0, 0.8, 5.2, 0x262b38, { type: 'conveyor', convX: 0, convZ: 3.6 });
+  addPlat(0, 5.6, -104.8, 5.6, 0.8, 5.4, 0x262b38, { type: 'conveyor', convX: 0, convZ: 2.4 });
   addCoin(0, 7.0, -104.8);
   addCheckpoint(4, 'Conveyor Rush', 0, 5.8, -113, false);
 
   /* ================== STAGE 6: SKY FERRIES ================== */
-  addPlat(0, 5.4, -121.5, 4.5, 0.8, 4.5, 0x70d6ff, { type: 'moveX', amp: 3.4, speed: 1.5, ph: 0 });
+  addPlat(0, 5.4, -121.5, 5.2, 0.8, 5.2, 0x70d6ff, { type: 'moveX', amp: 2.8, speed: 1.05, ph: 0 });
   addCoin(0, 6.8, -121.5);
-  addPlat(0, 5.7, -130.5, 4.5, 0.8, 4.5, 0xff99c8, { type: 'moveZ', amp: 3.0, speed: 1.4, ph: 1.2 });
+  addPlat(0, 5.7, -130.5, 5.2, 0.8, 5.2, 0xff99c8, { type: 'moveZ', amp: 2.4, speed: 1.0, ph: 1.2 });
   addCoin(0, 7.1, -130.5);
   addCheckpoint(5, 'Sky Ferries', 0, 6.0, -143, false);
 
@@ -576,10 +614,10 @@ export function buildWorld(scene) {
 
   /* ================== STAGE 8: LAVA FLOOR BEAMS (NEW!) ================== */
   addPlat(0, 5.1, -190.5, 11.5, 0.6, 17.5, 0xff3b1f, { type: 'lava' });
-  addPlat(-2.0, 5.95, -184.0, 2.6, 0.55, 4.2, 0xe8eef8); addCoin(-2.0, 7.1, -184.0);
-  addPlat(1.6,  6.15, -189.2, 2.4, 0.55, 4.0, 0xe8eef8); addCoin(1.6,  7.3, -189.2);
-  addPlat(-1.5, 6.15, -194.4, 2.4, 0.55, 4.0, 0xe8eef8); addCoin(-1.5, 7.3, -194.4);
-  addPlat(0.4,  6.0,  -198.6, 3.2, 0.55, 2.8, 0xe8eef8);
+  addPlat(-1.8, 5.95, -184.0, 3.2, 0.55, 4.4, 0xe8eef8); addCoin(-1.8, 7.1, -184.0);
+  addPlat(1.4,  6.15, -189.2, 3.2, 0.55, 4.2, 0xe8eef8); addCoin(1.4,  7.3, -189.2);
+  addPlat(-1.3, 6.15, -194.4, 3.2, 0.55, 4.2, 0xe8eef8); addCoin(-1.3, 7.3, -194.4);
+  addPlat(0.2,  6.0,  -198.6, 3.6, 0.55, 3.2, 0xe8eef8);
   addCheckpoint(7, 'Lava Floor', 0, 6.2, -206, false);
 
   /* ================== STAGE 9: TURBO RUNWAY ================== */

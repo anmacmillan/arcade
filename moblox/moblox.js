@@ -22,8 +22,9 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPrefere
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.12;
-renderer.shadowMap.enabled = false;
+renderer.toneMappingExposure = 1.02;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const DAY_SKY = new THREE.Color(0x74d4ff);
@@ -32,16 +33,45 @@ const TOWER_SKY = new THREE.Color(0x1b123d);
 scene.background = DAY_SKY.clone();
 scene.fog = new THREE.Fog(DAY_SKY.clone(), 60, 175);
 
+// Real-time procedural pastel-studio environment reflection map (PMREM) for glossy toy-like 3D highlights!
+(() => {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x88d4ff);
+  const dome = new THREE.Mesh(
+    new THREE.SphereGeometry(20, 16, 12),
+    new THREE.MeshBasicMaterial({ color: 0xbce8ff, side: THREE.BackSide })
+  );
+  envScene.add(dome);
+  const warmSun = new THREE.Mesh(new THREE.SphereGeometry(4.5, 12, 10), new THREE.MeshBasicMaterial({ color: 0xfff3cc }));
+  warmSun.position.set(10, 12, 8); envScene.add(warmSun);
+  const pinkBounce = new THREE.Mesh(new THREE.SphereGeometry(5.5, 12, 10), new THREE.MeshBasicMaterial({ color: 0xffb8e6 }));
+  pinkBounce.position.set(-10, -6, -8); envScene.add(pinkBounce);
+  const mintBounce = new THREE.Mesh(new THREE.SphereGeometry(5.5, 12, 10), new THREE.MeshBasicMaterial({ color: 0x9ef7d4 }));
+  mintBounce.position.set(8, -8, -8); envScene.add(mintBounce);
+  scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+  pmrem.dispose();
+})();
+
 const makeFov = () => (window.innerWidth < window.innerHeight ? 78 : 64);
 const camera = new THREE.PerspectiveCamera(makeFov(), window.innerWidth / window.innerHeight, 0.1, 280);
 
-const hemiLight = new THREE.HemisphereLight(0xfffdf5, 0x6274c4, 1.15);
+const hemiLight = new THREE.HemisphereLight(0xfffdf5, 0x5c6ec4, 0.82);
 scene.add(hemiLight);
-const sunLight = new THREE.DirectionalLight(0xfff6dd, 1.35);
-sunLight.position.set(34, 62, 26);
+const sunLight = new THREE.DirectionalLight(0xfff2cc, 1.28);
+sunLight.position.set(16, 30, 14);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+sunLight.shadow.camera.near = 4;
+sunLight.shadow.camera.far = 90;
+const sd = 24;
+sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
+sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
+sunLight.shadow.bias = -0.0008;
 scene.add(sunLight);
-const rimLight = new THREE.DirectionalLight(0x9edcff, 0.45);
-rimLight.position.set(-28, 22, -32);
+scene.add(sunLight.target);
+const rimLight = new THREE.DirectionalLight(0xffb8f0, 0.55);
+rimLight.position.set(-24, 18, -26);
 scene.add(rimLight);
 
 function makeSkyDome(topCol, midCol, botCol) {
@@ -176,17 +206,37 @@ const P = {
   walkPh: 0,
   trailT: 0,
   discoCool: 0,
+  stageFails: 0,
   runStart: 0,
   summitWon: false,
   avatar: null,
 };
 
-const dropShadow = new THREE.Mesh(
-  new THREE.CircleGeometry(0.62, 18),
+const dropShadow = new THREE.Group();
+const shadowDisc = new THREE.Mesh(
+  new THREE.CircleGeometry(0.68, 20),
   new THREE.MeshBasicMaterial({ color: 0x0b1024, transparent: true, opacity: 0.42, depthWrite: false })
 );
-dropShadow.rotation.x = -Math.PI / 2;
+shadowDisc.rotation.x = -Math.PI / 2;
+const targetRing = new THREE.Mesh(
+  new THREE.RingGeometry(0.56, 0.72, 24),
+  new THREE.MeshBasicMaterial({ color: 0x7efaff, transparent: true, opacity: 0.78, side: THREE.DoubleSide, depthWrite: false })
+);
+targetRing.rotation.x = -Math.PI / 2;
+targetRing.position.y = 0.01;
+dropShadow.add(shadowDisc, targetRing);
 scene.add(dropShadow);
+
+// Floating ambient golden sky sparkles around the world for magical polish
+const motePos = [];
+for (let i = 0; i < 90; i++) motePos.push(rnd(-22, 22), rnd(1, 18), rnd(-22, 22));
+const moteGeo = new THREE.BufferGeometry();
+moteGeo.setAttribute('position', new THREE.Float32BufferAttribute(motePos, 3));
+const motePoints = new THREE.Points(
+  moteGeo,
+  new THREE.PointsMaterial({ color: 0xfff5b8, size: 0.32, transparent: true, opacity: 0.75, depthWrite: false })
+);
+scene.add(motePoints);
 
 /* -------- UI, Events, Bots & Co-op Wiring -------- */
 const ui = createUI({
@@ -203,6 +253,17 @@ const ui = createUI({
   onWarp(stageIdx) {
     if (P.mode !== 'obby') enterMode('obby');
     warpToStage(stageIdx, true);
+  },
+  onSkipStage() {
+    if (P.mode !== 'obby') return;
+    const next = Math.min(P.stage + 1, W.checkpoints.length - 1);
+    P.stageFails = 0;
+    ui.setSkipVisible(false);
+    SAVE.maxStage = Math.max(SAVE.maxStage, next);
+    persist();
+    SFX.checkpoint();
+    warpToStage(next, true);
+    ui.popText('⏭️ FREE STAGE SKIP!');
   },
   onToggleMode() {
     enterMode(P.mode === 'obby' ? 'tower' : 'obby');
@@ -347,7 +408,11 @@ function warpToStage(idx, announce = true) {
   P.grappleT = 0; ropeLine.visible = false;
   P.climbing = false;
   if (P.avatar) P.avatar.root.visible = true;
-  if (announce) ui.showBanner(`Stage ${cp.stage + 1}: ${cp.name}`);
+  if (announce) {
+    P.stageFails = 0;
+    ui.setSkipVisible(false);
+    ui.showBanner(`Stage ${cp.stage + 1}: ${cp.name}`);
+  }
   ui.updateHud(P.stage, W.checkpoints.length, P.mode, currentTowerFloor());
   refreshLeaderboard();
 }
@@ -360,6 +425,10 @@ function triggerRespawn(label = 'OOF!') {
   if (P.avatar) P.avatar.root.visible = false;
   ropeLine.visible = false;
   P.grappleT = 0;
+  if (P.mode === 'obby' && P.stage < W.checkpoints.length - 1) {
+    P.stageFails++;
+    if (P.stageFails >= 2) ui.setSkipVisible(true);
+  }
   ui.popText(label, true);
   P.respawnT = 0.72;
 }
@@ -589,6 +658,7 @@ addEventListener('keydown', e => {
   if (!P.started) return;
   if (e.code === 'Space') { e.preventDefault(); P.jumpBuf = 0.14; P.jumpHeld = true; }
   if (e.code === 'KeyR') triggerRespawn('OOF! (Reset)');
+  if (e.code === 'KeyC') { P.camYaw = P.facing; ui.showBanner('🎯 Camera Centered', 0.9); }
   if (e.code === 'KeyG' && SAVE.owned.gear.includes('grapple')) handleHotbarPress('grapple');
   if (e.code === 'Digit1') handleHotbarPress('speed');
   if (e.code === 'Digit2') handleHotbarPress('gravity');
@@ -912,6 +982,10 @@ function stepGame(dt) {
     ropeLine.visible = false;
   }
 
+  // Laptop-friendly Q/E (and ,/.) smooth camera turning so you can play 100% keyboard-only!
+  const camTurn = ((keys.KeyQ || keys.Comma) ? 1 : 0) - ((keys.KeyE || keys.Period) ? 1 : 0);
+  if (camTurn !== 0) P.camYaw += camTurn * dt * 2.15;
+
   // Movement input
   let ix = joy.dx, iz = joy.dy;
   if (keys.KeyW || keys.ArrowUp) iz -= 1;
@@ -920,6 +994,11 @@ function stepGame(dt) {
   if (keys.KeyD || keys.ArrowRight) ix += 1;
   const mag = Math.hypot(ix, iz);
   if (mag > 1) { ix /= mag; iz /= mag; }
+
+  // Gentle auto-follow camera when steering sideways without dragging (super comfy in Tower & laptop!)
+  if (camPointers.size === 0 && camTurn === 0 && !SAVE.shiftLock && Math.abs(ix) > 0.25 && iz <= 0.2) {
+    P.camYaw -= ix * dt * 0.72;
+  }
 
   if (P.emote) {
     P.emoteT += dt;
@@ -938,8 +1017,10 @@ function stepGame(dt) {
   if (P.grappleT <= 0) {
     const targetVx = (ix * cosY + iz * sinY) * moveSpeed;
     const targetVz = (-ix * sinY + iz * cosY) * moveSpeed;
-    P.vx += (targetVx - P.vx) * Math.min(1, dt * 14);
-    P.vz += (targetVz - P.vz) * Math.min(1, dt * 14);
+    // Snappier braking when letting go of movement so you land & stick cleanly on small stones!
+    const accel = mag > 0.08 ? 16 : 24;
+    P.vx += (targetVx - P.vx) * Math.min(1, dt * accel);
+    P.vz += (targetVz - P.vz) * Math.min(1, dt * accel);
 
     if (SAVE.shiftLock || P.camDist < 2.4) {
       P.facing = P.camYaw;
@@ -1029,19 +1110,35 @@ function stepGame(dt) {
     P.y += P.vy * dt;
     P.z += P.vz * dt;
 
-    // Platform collision
+    // Platform collision with generous feet hitbox (0.68m) + Auto Ledge-Mantle / Clamber!
     P.onGround = false;
-    const R = 0.44;
+    const R = 0.68;
     const invincible = inTower && tower.state.mutators.invincible;
     for (const p of activeWorld.platforms) {
       if (p.state === 'gone') continue;
       const top = p.y + p.h / 2;
       const withinXZ = Math.abs(P.x - p.x) <= p.w / 2 + R && Math.abs(P.z - p.z) <= p.d / 2 + R;
       if (!withinXZ) continue;
-      if (P.vy <= 0 && prevY >= top - 0.5 && P.y <= top + 0.14) {
+      const normalLand = P.vy <= 0 && prevY >= top - 0.55 && P.y <= top + 0.16;
+      // Auto Ledge-Mantle: if a jump grazes up to 1.05m below the lip of a safe platform, gracefully clamber up!
+      const ledgeMantle = p.type !== 'lava' && p.type !== 'fakeGlass'
+        && P.y >= top - 1.05 && P.y < top - 0.12 && P.vy <= 4.5
+        && (mag > 0.12 || P.jumpHeld);
+      if (normalLand || ledgeMantle) {
         if (p.type === 'lava' && !invincible) {
           triggerRespawn('🔥 OOF! LAVA!');
           return;
+        }
+        if (ledgeMantle && !normalLand) {
+          P.y = top + 0.04;
+          P.vy = 2.8;
+          P.onGround = false;
+          P.jumpsUsed = 0;
+          // Nudge gently onto the platform surface so you never slip back off the edge
+          P.x += clamp(p.x - P.x, -0.42, 0.42);
+          P.z += clamp(p.z - P.z, -0.42, 0.42);
+          spawnBurst(P.x, top + 0.1, P.z, 0x7efaff, 5, 2.5);
+          break;
         }
         P.y = top; P.vy = 0; P.onGround = true; P.jumpsUsed = 0;
         P.carpetActive = false; P.carpetFuel = 2.6;
@@ -1063,7 +1160,7 @@ function stepGame(dt) {
           SFX.boost();
         } else if ((p.type === 'fade' || p.type === 'fakeGlass') && p.state === 'idle') {
           p.state = 'shaking';
-          p.timer = p.type === 'fakeGlass' ? 0.14 : 0.65;
+          p.timer = p.type === 'fakeGlass' ? 0.14 : 0.95;
         }
         break;
       }
@@ -1145,6 +1242,8 @@ function stepGame(dt) {
       cp.ringMesh.rotation.z = clock * 2.2;
       if (cp.stage > P.stage && Math.hypot(P.x - cp.x, P.z - cp.z) < 2.2 && Math.abs(P.y - cp.y) < 2.0) {
         P.stage = cp.stage;
+        P.stageFails = 0;
+        ui.setSkipVisible(false);
         let rewardTxt = '';
         if (!cp.reached) {
           cp.reached = true;
@@ -1206,24 +1305,38 @@ function stepGame(dt) {
     }, dt, clock);
   }
 
-  // Landing drop shadow
+  // Landing drop shadow + bright cyan target ring directly below player (crystal-clear 3D depth perception!)
   let shadowY = null;
   for (const p of activeWorld.platforms) {
     if (p.state === 'gone') continue;
     const top = p.y + p.h / 2;
-    if (top <= P.y + 0.15 && Math.abs(P.x - p.x) <= p.w / 2 + 0.4 && Math.abs(P.z - p.z) <= p.d / 2 + 0.4) {
+    if (top <= P.y + 0.2 && Math.abs(P.x - p.x) <= p.w / 2 + 0.65 && Math.abs(P.z - p.z) <= p.d / 2 + 0.65) {
       if (shadowY === null || top > shadowY) shadowY = top;
     }
   }
   if (shadowY !== null && P.respawnT <= 0) {
     dropShadow.visible = true;
     const hDiff = Math.max(0, P.y - shadowY);
-    const sc = clamp(1 - hDiff * 0.08, 0.35, 1.0);
-    dropShadow.position.set(P.x, shadowY + 0.03, P.z);
+    const sc = clamp(1 - hDiff * 0.06, 0.42, 1.0);
+    dropShadow.position.set(P.x, shadowY + 0.035, P.z);
     dropShadow.scale.set(sc, sc, 1);
-    dropShadow.material.opacity = clamp(0.46 - hDiff * 0.04, 0.1, 0.46);
+    shadowDisc.material.opacity = clamp(0.45 - hDiff * 0.035, 0.12, 0.45);
+    targetRing.visible = !P.onGround;
+    targetRing.material.opacity = clamp(0.85 - hDiff * 0.04, 0.25, 0.85);
   } else {
     dropShadow.visible = false;
+  }
+
+  // Keep real-time soft sun shadow frustum & floating golden sky motes centered on the player!
+  sunLight.position.set(P.x + 14, P.y + 28, P.z + 12);
+  sunLight.target.position.set(P.x, P.y, P.z);
+  sunLight.target.updateMatrixWorld();
+  motePoints.position.set(P.x, P.y + Math.sin(clock * 0.8) * 0.6, P.z);
+  motePoints.rotation.y = clock * 0.06;
+
+  // Sparkling water fountain droplets on Pet Plaza!
+  if (!inTower && P.stage === 0 && Math.random() < dt * 7) {
+    spawnBurst(0, 2.25, 8.0, [0x6ef3ff, 0xffffff, 0xffe46b], 1, 2.6);
   }
 
   // Sky / Fog transitions (Day -> Gothic Midnight in Obby, Neon Twilight / Disco Fog in Tower!)

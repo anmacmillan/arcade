@@ -132,7 +132,7 @@ export const QUICK_CHATS = [
 function loadSave() {
   const def = {
     username: 'Margot_Star',
-    coins: 55,
+    coins: 80,
     maxStage: 0,
     rebirths: 0,
     towerWins: 0,

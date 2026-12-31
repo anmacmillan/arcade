@@ -43,40 +43,64 @@ function makeSpeechTex(text) {
   return tex;
 }
 
-// High-res glossy kawaii Roblox face texture mapped cleanly onto the rounded sculpted head!
+// High-res 512x512 glossy kawaii Roblox face texture mapped cleanly onto the rounded sculpted head!
 function makeKawaiiFaceTex(skinHex = '#ffe0c4') {
   const c = document.createElement('canvas');
-  c.width = 256; c.height = 256;
+  c.width = 512; c.height = 512;
   const g = c.getContext('2d');
   g.fillStyle = skinHex;
-  g.fillRect(0, 0, 256, 256);
+  g.fillRect(0, 0, 512, 512);
 
-  // Soft warm shading gradient on cheeks
-  const drawEye = cx => {
-    // Upper curved eyelash
-    g.strokeStyle = '#1b142c'; g.lineWidth = 7; g.lineCap = 'round';
-    g.beginPath(); g.arc(cx, 120, 24, Math.PI * 1.12, Math.PI * 1.88); g.stroke();
-    // Big glossy anime iris
-    const ig = g.createLinearGradient(cx, 100, cx, 148);
-    ig.addColorStop(0, '#18122b');
-    ig.addColorStop(0.65, '#3b246e');
-    ig.addColorStop(1, '#7a5cff');
-    g.fillStyle = ig;
-    g.beginPath(); g.ellipse(cx, 124, 19, 23, 0, 0, Math.PI * 2); g.fill();
-    // Sparkling double star highlights
+  // Subtle warm studio cheek/forehead glow
+  const warm = g.createRadialGradient(256, 280, 30, 256, 280, 250);
+  warm.addColorStop(0, 'rgba(255,255,255,0.14)');
+  warm.addColorStop(1, 'rgba(220,140,120,0.08)');
+  g.fillStyle = warm; g.fillRect(0, 0, 512, 512);
+
+  const drawEye = (cx, isLeft) => {
+    // Cute curved eyebrow
+    g.strokeStyle = '#3b2442'; g.lineWidth = 10; g.lineCap = 'round';
+    g.beginPath(); g.arc(cx, 204, 42, Math.PI * 1.18, Math.PI * 1.82); g.stroke();
+    // Soft white sclera rim
     g.fillStyle = '#ffffff';
-    g.beginPath(); g.arc(cx - 7, 114, 7.5, 0, Math.PI * 2); g.fill();
-    g.beginPath(); g.arc(cx + 7, 132, 3.8, 0, Math.PI * 2); g.fill();
-    // Rosy cheek blush
-    g.fillStyle = 'rgba(255, 115, 165, 0.42)';
-    g.beginPath(); g.ellipse(cx + (cx < 128 ? -16 : 16), 154, 18, 9, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(cx, 248, 44, 52, 0, 0, Math.PI * 2); g.fill();
+    // Rich multi-stop glossy iris
+    const ig = g.createLinearGradient(cx, 198, cx, 298);
+    ig.addColorStop(0, '#17102a');
+    ig.addColorStop(0.55, '#4c2c96');
+    ig.addColorStop(0.88, '#9b6bff');
+    ig.addColorStop(1, '#d8b4ff');
+    g.fillStyle = ig;
+    g.beginPath(); g.ellipse(cx, 250, 38, 46, 0, 0, Math.PI * 2); g.fill();
+    // Deep pupil
+    g.fillStyle = '#120b24';
+    g.beginPath(); g.ellipse(cx, 246, 21, 26, 0, 0, Math.PI * 2); g.fill();
+    // Thick cute upper lash wing
+    g.strokeStyle = '#171026'; g.lineWidth = 14; g.lineCap = 'round';
+    g.beginPath(); g.arc(cx, 244, 47, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+    const wingX = isLeft ? cx - 48 : cx + 48;
+    g.beginPath(); g.moveTo(isLeft ? cx - 40 : cx + 40, 224); g.lineTo(wingX, 210); g.stroke();
+    // Sparkling double catchlights
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.arc(cx - 14, 226, 15, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx + 14, 266, 8, 0, Math.PI * 2); g.fill();
+    // Soft rosy airbrushed blush oval
+    const bg = g.createRadialGradient(cx + (isLeft ? -34 : 34), 312, 4, cx + (isLeft ? -34 : 34), 312, 42);
+    bg.addColorStop(0, 'rgba(255, 110, 165, 0.56)');
+    bg.addColorStop(1, 'rgba(255, 110, 165, 0)');
+    g.fillStyle = bg;
+    g.beginPath(); g.ellipse(cx + (isLeft ? -34 : 34), 312, 42, 24, 0, 0, Math.PI * 2); g.fill();
   };
-  drawEye(84);
-  drawEye(172);
+  drawEye(168, true);
+  drawEye(344, false);
 
-  // Cute happy Roblox smile
-  g.strokeStyle = '#c4466c'; g.lineWidth = 6; g.lineCap = 'round';
-  g.beginPath(); g.arc(128, 152, 18, 0.16 * Math.PI, 0.84 * Math.PI); g.stroke();
+  // Tiny cute nose shine dot
+  g.fillStyle = 'rgba(255,255,255,0.45)';
+  g.beginPath(); g.ellipse(256, 286, 9, 6, 0, 0, Math.PI * 2); g.fill();
+
+  // Happy Roblox smile with tiny rosy tongue hint
+  g.strokeStyle = '#c4426b'; g.lineWidth = 11; g.lineCap = 'round';
+  g.beginPath(); g.arc(256, 304, 34, 0.16 * Math.PI, 0.84 * Math.PI); g.stroke();
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -315,11 +339,11 @@ function buildPetMesh(petId) {
 export function buildRobloxAvatar(style, eq = {}, opts = {}) {
   const root = new THREE.Group();
   const skinCol = style.skin || '#ffe0c4';
-  const skinMat = new THREE.MeshStandardMaterial({ color: skinCol, roughness: 0.42 });
-  const shirtMat = new THREE.MeshStandardMaterial({ color: style.shirt || '#ff6ab5', roughness: 0.36 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: style.pants || '#6847b8', roughness: 0.4 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: style.hair || '#ffd873', roughness: 0.32 });
-  const shoeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: skinCol, roughness: 0.34, metalness: 0.04 });
+  const shirtMat = new THREE.MeshStandardMaterial({ color: style.shirt || '#ff6ab5', roughness: 0.28, metalness: 0.08 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: style.pants || '#6847b8', roughness: 0.34, metalness: 0.06 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: style.hair || '#ffd873', roughness: 0.22, metalness: 0.12 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.22, metalness: 0.08 });
 
   const body = new THREE.Group();
   root.add(body);
@@ -515,6 +539,14 @@ export function buildRobloxAvatar(style, eq = {}, opts = {}) {
       av.speechTimer = secs;
     },
   };
+
+  // Enable crisp real-time sun shadow casting on all solid character parts
+  body.traverse(obj => {
+    if (obj.isMesh && !obj.material?.transparent) {
+      obj.castShadow = true;
+      obj.receiveShadow = true;
+    }
+  });
 
   return av;
 }
