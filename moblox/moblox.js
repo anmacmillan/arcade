@@ -1,12 +1,15 @@
-// Moblox — Classic Roblox Sky Obby & Pet Plaza (Main Physics, Gear, Camera & Game Loop)
+// Moblox — Sky Obby, Tower of Hell, Mystery Pet Eggs, 6 Gears & Live Crazy Events
 import * as THREE from './three.module.js';
 import {
-  SAVE, persist, CATALOG, SFX, audio, clamp, rnd, addCoins, coinMult,
+  SAVE, persist, CATALOG, EGGS, SFX, audio, clamp, rnd,
+  addCoins, coinMult, getEquippedPetData, rollEgg,
 } from './state.js';
 import {
   buildRobloxAvatar, animateAvatar, spawnOofRagdoll, updateOofRagdolls,
 } from './avatar.js';
 import { buildWorld } from './world.js';
+import { createTowerManager, TOWER_MUTATORS } from './tower.js';
+import { createEventManager } from './events.js';
 import { createBotManager } from './bots.js';
 import { createCoopManager } from './coop.js';
 import { createUI } from './ui.js';
@@ -25,6 +28,7 @@ renderer.shadowMap.enabled = false;
 const scene = new THREE.Scene();
 const DAY_SKY = new THREE.Color(0x74d4ff);
 const NIGHT_SKY = new THREE.Color(0x160e30);
+const TOWER_SKY = new THREE.Color(0x1b123d);
 scene.background = DAY_SKY.clone();
 scene.fog = new THREE.Fog(DAY_SKY.clone(), 60, 175);
 
@@ -53,42 +57,76 @@ function makeSkyDome(topCol, midCol, botCol) {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
-const daySkyMat = new THREE.MeshBasicMaterial({ map: makeSkyDome('#2d8cff', '#7ad9ff', '#ffe9d6'), side: THREE.BackSide, fog: false });
+function makePainterlyDaySky() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 256;
+  const g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, 256);
+  gr.addColorStop(0.0, '#1e88ff');
+  gr.addColorStop(0.32, '#5cc8ff');
+  gr.addColorStop(0.58, '#b2ecff');
+  gr.addColorStop(0.76, '#ffe5d9');
+  gr.addColorStop(1.0, '#ffd1ec');
+  g.fillStyle = gr; g.fillRect(0, 0, 512, 256);
+  // Soft glowing sunlit cumulus horizon puffs
+  for (let i = 0; i < 28; i++) {
+    const cx = (i * 47) % 512;
+    const cy = 110 + Math.sin(i * 1.7) * 28;
+    const r = 24 + (i % 4) * 12;
+    const cg = g.createRadialGradient(cx, cy - r * 0.2, 2, cx, cy, r);
+    cg.addColorStop(0, 'rgba(255,255,255,0.68)');
+    cg.addColorStop(0.6, 'rgba(255,244,238,0.28)');
+    cg.addColorStop(1, 'rgba(255,240,245,0)');
+    g.fillStyle = cg;
+    g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const daySkyMat = new THREE.MeshBasicMaterial({ map: makePainterlyDaySky(), side: THREE.BackSide, fog: false });
 const nightSkyMat = new THREE.MeshBasicMaterial({ map: makeSkyDome('#08061a', '#1b1140', '#3d1c5a'), side: THREE.BackSide, fog: false, transparent: true, opacity: 0 });
-const skyDomeDay = new THREE.Mesh(new THREE.SphereGeometry(200, 20, 14), daySkyMat);
+const skyDomeDay = new THREE.Mesh(new THREE.SphereGeometry(200, 24, 16), daySkyMat);
 const skyDomeNight = new THREE.Mesh(new THREE.SphereGeometry(196, 20, 14), nightSkyMat);
 scene.add(skyDomeDay, skyDomeNight);
 
-// Fluffy clouds & gothic star field spanning the full 20-stage course
-const cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.78 });
-for (let i = 0; i < 48; i++) {
+// Fluffy rounded cartoon sphere clouds (no boxy cubes!)
+const cloudMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.85, transparent: true, opacity: 0.9 });
+for (let i = 0; i < 42; i++) {
   const grp = new THREE.Group();
-  for (let k = 0; k < 3; k++) {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(rnd(4, 9), rnd(1.5, 2.8), rnd(3.5, 7)), cloudMat);
-    m.position.set(rnd(-3, 3), rnd(-0.5, 0.9), rnd(-2, 2));
+  for (let k = 0; k < 4; k++) {
+    const r = rnd(1.5, 3.2);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), cloudMat);
+    m.scale.set(1.25, 0.72, 1.0);
+    m.position.set(rnd(-3.2, 3.2), rnd(-0.4, 0.8), rnd(-1.8, 1.8));
     grp.add(m);
   }
-  grp.position.set(rnd(-75, 75), rnd(-10, 42), rnd(20, -610));
+  grp.position.set(rnd(-78, 78), rnd(-6, 46), rnd(22, -610));
   scene.add(grp);
 }
 
 const starPos = [];
-for (let i = 0; i < 420; i++) {
-  starPos.push(rnd(-130, 130), rnd(20, 105), rnd(20, -630));
-}
+for (let i = 0; i < 420; i++) starPos.push(rnd(-130, 130), rnd(20, 115), rnd(20, -630));
 const starGeo = new THREE.BufferGeometry();
 starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
 const starMat = new THREE.PointsMaterial({ color: 0xfff3c4, size: 1.35, transparent: true, opacity: 0, fog: false });
 scene.add(new THREE.Points(starGeo, starMat));
 
-/* -------- Build 20-Stage World -------- */
+/* -------- Build Obby World + Tower of Hell + Events -------- */
 const W = buildWorld(scene);
+const tower = createTowerManager(scene);
+
+// 3D Neon Grapple Hook Rope Line
+const ropeGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]);
+const ropeLine = new THREE.Line(ropeGeo, new THREE.LineBasicMaterial({ color: 0x5ef3a0, linewidth: 3 }));
+ropeLine.visible = false;
+scene.add(ropeLine);
 
 /* -------- Particle Bursts -------- */
 const particles = [];
 const pGeo = new THREE.BoxGeometry(0.24, 0.24, 0.24);
 function spawnBurst(x, y, z, colors, count = 14, speed = 6.5) {
-  while (particles.length > 150) {
+  while (particles.length > 160) {
     const old = particles.shift();
     scene.remove(old.m); old.m.material.dispose();
   }
@@ -107,6 +145,7 @@ function spawnBurst(x, y, z, colors, count = 14, speed = 6.5) {
 /* -------- Player State -------- */
 const P = {
   started: false,
+  mode: 'obby', // 'obby' | 'tower'
   stage: Math.min(SAVE.maxStage, W.checkpoints.length - 1),
   x: 0, y: 0.5, z: 2,
   vx: 0, vy: 0, vz: 0,
@@ -126,6 +165,11 @@ const P = {
   colaCd: 0,
   carpetFuel: 2.6,
   carpetActive: false,
+  balloonFuel: 3.2,
+  balloonActive: false,
+  grappleT: 0,
+  grappleCd: 0,
+  grappleTarget: null,
   emote: null,
   emoteT: 0,
   respawnT: 0,
@@ -144,37 +188,46 @@ const dropShadow = new THREE.Mesh(
 dropShadow.rotation.x = -Math.PI / 2;
 scene.add(dropShadow);
 
-/* -------- UI, Bots & Co-op Wiring -------- */
+/* -------- UI, Events, Bots & Co-op Wiring -------- */
 const ui = createUI({
-  onStart() {
+  onStart(initialMode = 'obby') {
     P.started = true;
     P.runStart = performance.now();
     rebuildMyAvatar();
-    warpToStage(0, true);
+    enterMode(initialMode);
     coop.start();
-    ui.appendChat('', `Welcome to Moblox Server #7, ${SAVE.username}! Tap 1-4 for Gear or 💬 to chat.`, 'sys');
+    ui.appendChat('', `Welcome ${SAVE.username}! Try 🗼 Tower of Hell, 🥚 Mystery Eggs, 🪝 Grapple & 🎪 Chaos Events!`, 'sys');
     refreshLeaderboard();
   },
-  onStyleChange() {
-    rebuildMyAvatar();
-    refreshLeaderboard();
-  },
+  onStyleChange() { rebuildMyAvatar(); refreshLeaderboard(); },
   onWarp(stageIdx) {
+    if (P.mode !== 'obby') enterMode('obby');
     warpToStage(stageIdx, true);
-    refreshLeaderboard();
   },
-  onBuyOrEquip(cat, itemId) {
-    buyOrEquip(cat, itemId);
+  onToggleMode() {
+    enterMode(P.mode === 'obby' ? 'tower' : 'obby');
   },
-  onHotbarPress(gearId) {
-    handleHotbarPress(gearId);
+  onBuyOrEquip(cat, itemId) { buyOrEquip(cat, itemId); },
+  onHotbarPress(gearId) { handleHotbarPress(gearId); },
+  onHatchEgg(eggId) { hatchEgg(eggId); },
+  onBuyMutator(mutId) { buyTowerMutator(mutId); },
+  onNewTower() {
+    P.respawnT = 0;
+    tower.state.roundNum++;
+    tower.generateNewTower(true);
+    spawnInTower();
+    ui.showBanner(`🗼 Fresh Tower #${tower.state.roundNum} Generated!`, 2.6);
+    SFX.checkpoint();
   },
-  onEmote(emoteId) {
-    triggerEmote(emoteId);
+  onTriggerCrazyEvent() {
+    if (events.getManualCooldown() > 0) {
+      ui.showBanner(`🎪 Chaos button cooling down (${Math.ceil(events.getManualCooldown())}s)`, 1.2);
+      return;
+    }
+    events.triggerEvent(null, P.mode, P);
   },
-  onReset() {
-    triggerRespawn('OOF! (Reset)');
-  },
+  onEmote(emoteId) { triggerEmote(emoteId); },
+  onReset() { triggerRespawn('OOF! (Reset)'); },
   onPlayerChat(text) {
     SFX.chat();
     ui.appendChat(SAVE.username, text, 'me', SAVE.rebirths);
@@ -184,12 +237,8 @@ const ui = createUI({
   onZoomCycle() {
     const zoomLevels = [1.4, 7.5, 11.5, 16.5];
     const labels = ['Camera: First-Person', 'Camera: Close', 'Camera: Wide', 'Camera: Far'];
-    let best = 0;
-    let bestD = 999;
-    zoomLevels.forEach((z, i) => {
-      const d = Math.abs(P.camDist - z);
-      if (d < bestD) { bestD = d; best = i; }
-    });
+    let best = 0, bestD = 999;
+    zoomLevels.forEach((z, i) => { const d = Math.abs(P.camDist - z); if (d < bestD) { bestD = d; best = i; } });
     const next = (best + 1) % zoomLevels.length;
     P.camDist = zoomLevels[next];
     ui.showBanner(labels[next], 1.4);
@@ -201,6 +250,19 @@ const ui = createUI({
     P.vx = P.vy = P.vz = 0;
     ui.showBanner(`👯 Teleported to ${active.name}!`);
     SFX.checkpoint();
+  },
+});
+
+const events = createEventManager(scene, {
+  onEventStart(ev) {
+    ui.showBanner(ev.name, 3.4);
+    ui.popText('🎪 CHAOS EVENT!');
+    ui.appendChat('', `🎪 LIVE EVENT: ${ev.name}`, 'sys');
+    ui.updateEventBar(ev);
+    spawnBurst(P.x, P.y + 2, P.z, [0xffd44d, 0xff5fa2, 0x4dc8ff, 0x5ef3a0], 24, 8);
+  },
+  onEventEnd() {
+    ui.updateEventBar(null);
   },
 });
 
@@ -231,10 +293,47 @@ function rebuildMyAvatar() {
 function updateJumpLabel() {
   const sub = $('jumpSub');
   if (!sub) return;
-  if (SAVE.eq.gear === 'carpet') sub.textContent = 'hold glide!';
+  if (SAVE.eq.gear === 'balloons') sub.textContent = 'hold float!';
+  else if (SAVE.eq.gear === 'carpet') sub.textContent = 'hold glide!';
   else if (SAVE.eq.gear === 'gravity') sub.textContent = 'low grav!';
   else if (SAVE.eq.wings !== 'none') sub.textContent = 'wings ×2!';
   else sub.textContent = 'double!';
+}
+
+function currentTowerFloor() {
+  return clamp(Math.floor(P.y / tower.state.floorH) + 1, 1, tower.state.numFloors);
+}
+
+function spawnInTower() {
+  P.x = 0; P.y = 0.6; P.z = 5.4;
+  P.vx = P.vy = P.vz = 0;
+  P.facing = 0; P.camYaw = 0;
+  P.jumpsUsed = 0; P.boostT = 0;
+  P.carpetActive = false; P.balloonActive = false;
+  P.grappleT = 0; ropeLine.visible = false;
+  P.climbing = false;
+  if (P.avatar) P.avatar.root.visible = true;
+  bots.resetForTower(tower.state.botTargets);
+  ui.updateHud(P.stage, W.checkpoints.length, 'tower', 1);
+}
+
+function enterMode(mode) {
+  P.mode = mode;
+  P.grappleT = 0;
+  ropeLine.visible = false;
+  if (mode === 'tower') {
+    W.world.visible = false;
+    tower.setVisible(true);
+    spawnInTower();
+    ui.showBanner(`🗼 TOWER OF HELL #${tower.state.roundNum} — Reach the Golden Halo!`, 3.4);
+    SFX.checkpoint();
+  } else {
+    tower.setVisible(false);
+    W.world.visible = true;
+    bots.restoreToObby();
+    warpToStage(P.stage, true);
+  }
+  refreshLeaderboard();
 }
 
 function warpToStage(idx, announce = true) {
@@ -242,14 +341,14 @@ function warpToStage(idx, announce = true) {
   P.stage = cp.stage;
   P.x = cp.x; P.y = cp.y + 0.6; P.z = cp.z;
   P.vx = P.vy = P.vz = 0;
-  P.jumpsUsed = 0;
-  P.boostT = 0;
-  P.carpetActive = false;
-  P.carpetFuel = 2.6;
+  P.jumpsUsed = 0; P.boostT = 0;
+  P.carpetActive = false; P.carpetFuel = 2.6;
+  P.balloonActive = false; P.balloonFuel = 3.2;
+  P.grappleT = 0; ropeLine.visible = false;
   P.climbing = false;
   if (P.avatar) P.avatar.root.visible = true;
   if (announce) ui.showBanner(`Stage ${cp.stage + 1}: ${cp.name}`);
-  ui.updateHud(P.stage, W.checkpoints.length);
+  ui.updateHud(P.stage, W.checkpoints.length, P.mode, currentTowerFloor());
   refreshLeaderboard();
 }
 
@@ -259,6 +358,8 @@ function triggerRespawn(label = 'OOF!') {
   spawnOofRagdoll(scene, P.x, P.y, P.z, P.facing, SAVE.style);
   spawnBurst(P.x, P.y + 1, P.z, [0xff6b8b, 0xffe46b, 0x82e6ff], 14, 6);
   if (P.avatar) P.avatar.root.visible = false;
+  ropeLine.visible = false;
+  P.grappleT = 0;
   ui.popText(label, true);
   P.respawnT = 0.72;
 }
@@ -271,6 +372,66 @@ function triggerEmote(emoteId) {
   P.avatar?.setSpeech(labels[emoteId] || '✨', 2.4);
 }
 
+/* -------- Mystery Egg Hatching -------- */
+function hatchEgg(eggId) {
+  const egg = EGGS.find(e => e.id === eggId);
+  if (!egg) return false;
+  if (SAVE.coins < egg.price) {
+    SFX.oof();
+    ui.popText(`Need ${egg.price} 🪙`, true);
+    return false;
+  }
+  SAVE.coins -= egg.price;
+  const pet = rollEgg(eggId);
+  const wasDup = SAVE.owned.pets.includes(pet.id);
+  const refund = wasDup ? Math.round(egg.price * 0.55) : 0;
+  if (wasDup) {
+    SAVE.coins += refund;
+  } else {
+    SAVE.owned.pets.push(pet.id);
+  }
+  SAVE.eq.pet = pet.id;
+  persist();
+  rebuildMyAvatar();
+  ui.updateHud(P.stage, W.checkpoints.length, P.mode, currentTowerFloor());
+  ui.renderShop(W.checkpoints, P.stage);
+  ui.showEggHatchOverlay(egg, pet, wasDup, refund);
+  spawnBurst(P.x, P.y + 1.8, P.z, [0xffd44d, 0xff6ab5, 0x62f295, 0x82e6ff, 0xc278ff], 30, 8.5);
+  if (pet.rarity === 'Legendary' || pet.rarity === 'Mythic') {
+    ui.appendChat('', `✨ ${SAVE.username} hatched a ${pet.rarity.toUpperCase()} ${pet.name} ${pet.emoji}!`, 'sys');
+  }
+  return true;
+}
+
+/* -------- Tower Mutator Purchase -------- */
+function buyTowerMutator(mutId) {
+  const mut = TOWER_MUTATORS.find(m => m.id === mutId);
+  if (!mut) return false;
+  if (mutId !== 'extraTime' && tower.state.mutators[mutId]) {
+    ui.showBanner(`${mut.label} is already active!`, 1.2);
+    return false;
+  }
+  if (SAVE.coins < mut.price) {
+    SFX.oof();
+    ui.popText(`Need ${mut.price} 🪙`, true);
+    return false;
+  }
+  SAVE.coins -= mut.price;
+  persist();
+  SFX.buy();
+  if (mutId === 'extraTime') {
+    tower.state.timeLeft += 60;
+    ui.popText('⏱️ +60 SECONDS!');
+  } else {
+    tower.state.mutators[mutId] = true;
+    ui.popText(`${mut.label} ON!`);
+  }
+  ui.appendChat('', `🗼 ${SAVE.username} activated ${mut.label} in Tower of Hell!`, 'sys');
+  ui.updateHud(P.stage, W.checkpoints.length, P.mode, currentTowerFloor());
+  return true;
+}
+
+/* -------- Shop & Gear Actions -------- */
 function buyOrEquip(cat, itemId) {
   const list = CATALOG[cat];
   const item = list?.find(x => x.id === itemId);
@@ -290,18 +451,18 @@ function buyOrEquip(cat, itemId) {
     ui.popText(`Unlocked ${item.name}!`);
   } else {
     if (cat === 'gear') {
-      // Toggle gear off if pressing same gear (except cola which sips!)
-      if (SAVE.eq.gear === itemId && itemId !== 'cola') {
+      if (SAVE.eq.gear === itemId && itemId !== 'cola' && itemId !== 'grapple') {
         SAVE.eq.gear = 'none';
         persist();
         rebuildMyAvatar();
-        ui.updateHud(P.stage, W.checkpoints.length);
+        ui.updateHud(P.stage, W.checkpoints.length, P.mode, currentTowerFloor());
         ui.renderShop(W.checkpoints, P.stage);
         SFX.coin();
         return true;
       }
       if (itemId === 'speed' || itemId === 'gravity') SFX.coil();
       else if (itemId === 'carpet') SFX.carpet();
+      else if (itemId === 'balloons') SFX.balloon();
       else SFX.coin();
     } else {
       SFX.coin();
@@ -310,17 +471,14 @@ function buyOrEquip(cat, itemId) {
   SAVE.eq[eqKey] = itemId;
   persist();
   rebuildMyAvatar();
-  ui.updateHud(P.stage, W.checkpoints.length);
+  ui.updateHud(P.stage, W.checkpoints.length, P.mode, currentTowerFloor());
   ui.renderShop(W.checkpoints, P.stage);
   return true;
 }
 
 function sipBloxyCola() {
   if (P.respawnT > 0) return;
-  if (P.colaCd > 0) {
-    ui.showBanner(`🥤 Cola ready in ${Math.ceil(P.colaCd)}s`, 1.0);
-    return;
-  }
+  if (P.colaCd > 0) { ui.showBanner(`🥤 Cola ready in ${Math.ceil(P.colaCd)}s`, 1.0); return; }
   P.colaBoostT = 4.0;
   P.colaSipT = 0.65;
   P.colaCd = 6.0;
@@ -328,6 +486,47 @@ function sipBloxyCola() {
   spawnBurst(P.x, P.y + 1.5, P.z, [0xff4d6d, 0xffd44d, 0xffffff], 14, 5.5);
   ui.popText('🥤 BLOXY BOOST!');
   P.avatar?.setSpeech('🥤 *slurp* SPEEEED!', 2.2);
+}
+
+function fireGrappleHook() {
+  if (P.respawnT > 0) return;
+  if (P.grappleCd > 0) { ui.showBanner(`🪝 Grapple ready in ${P.grappleCd.toFixed(1)}s`, 0.9); return; }
+  const activeWorld = P.mode === 'tower' ? tower.state : W;
+  const fwdX = -Math.sin(P.camYaw);
+  const fwdZ = -Math.cos(P.camYaw);
+  let best = null, bestScore = -1e9;
+  for (const p of (activeWorld.platforms || [])) {
+    if (p.state === 'gone' || p.type === 'lava' || p.type === 'fakeGlass') continue;
+    const dx = p.x - P.x, dy = (p.y + p.h / 2) - P.y, dz = p.z - P.z;
+    const dist = Math.hypot(dx, dy, dz);
+    if (dist < 2.2 || dist > (P.mode === 'tower' ? 13.5 : 22)) continue;
+    if (P.mode === 'tower' && dy > 9.5) continue;
+    const hDist = Math.hypot(dx, dz) || 1;
+    const align = (dx * fwdX + dz * fwdZ) / hDist;
+    if (align < 0.35 && dy < 1.5) continue;
+    const score = align * 14 + (P.mode === 'tower' ? dy * 1.4 : dy * 0.5) - dist * 0.35;
+    if (score > bestScore) {
+      bestScore = score;
+      best = { x: p.x, y: p.y + p.h / 2 + 0.9, z: p.z };
+    }
+  }
+  P.grappleCd = 1.8;
+  SFX.grapple();
+  if (best) {
+    P.grappleTarget = best;
+    P.grappleT = 0.32;
+    P.onGround = false;
+    P.jumpsUsed = 1;
+    spawnBurst(best.x, best.y, best.z, [0x5ef3a0, 0x82e6ff], 12, 5.5);
+    ui.popText('🪝 ZIP!!');
+  } else {
+    // Fallback grappling zip-dash forward & upward so it always feels great!
+    P.vx = fwdX * 15;
+    P.vz = fwdZ * 15;
+    P.vy = 13.5;
+    P.onGround = false;
+    spawnBurst(P.x, P.y + 1, P.z, 0x5ef3a0, 10, 5);
+  }
 }
 
 function handleHotbarPress(gearId) {
@@ -339,12 +538,18 @@ function handleHotbarPress(gearId) {
   }
   if (gearId === 'cola') {
     if (SAVE.eq.gear !== 'cola') {
-      SAVE.eq.gear = 'cola';
-      persist();
-      rebuildMyAvatar();
-      ui.updateHud(P.stage, W.checkpoints.length);
+      SAVE.eq.gear = 'cola'; persist(); rebuildMyAvatar();
+      ui.updateHud(P.stage, W.checkpoints.length, P.mode, currentTowerFloor());
     }
     sipBloxyCola();
+    return;
+  }
+  if (gearId === 'grapple') {
+    if (SAVE.eq.gear !== 'grapple') {
+      SAVE.eq.gear = 'grapple'; persist(); rebuildMyAvatar();
+      ui.updateHud(P.stage, W.checkpoints.length, P.mode, currentTowerFloor());
+    }
+    fireGrappleHook();
     return;
   }
   buyOrEquip('gear', gearId);
@@ -370,7 +575,7 @@ function triggerRebirth() {
 
 function refreshLeaderboard() {
   const rows = [
-    { id: 'me', name: SAVE.username, stage: P.stage + 1, rebirths: SAVE.rebirths, kind: 'me' },
+    { id: 'me', name: SAVE.username, stage: P.mode === 'tower' ? currentTowerFloor() : (P.stage + 1), rebirths: SAVE.rebirths, kind: 'me' },
     ...coop.getLeaderboardRows(),
     ...bots.getLeaderboardRows(),
   ];
@@ -384,15 +589,17 @@ addEventListener('keydown', e => {
   if (!P.started) return;
   if (e.code === 'Space') { e.preventDefault(); P.jumpBuf = 0.14; P.jumpHeld = true; }
   if (e.code === 'KeyR') triggerRespawn('OOF! (Reset)');
+  if (e.code === 'KeyG' && SAVE.owned.gear.includes('grapple')) handleHotbarPress('grapple');
   if (e.code === 'Digit1') handleHotbarPress('speed');
   if (e.code === 'Digit2') handleHotbarPress('gravity');
   if (e.code === 'Digit3') handleHotbarPress('cola');
   if (e.code === 'Digit4') handleHotbarPress('carpet');
+  if (e.code === 'Digit5') handleHotbarPress('grapple');
+  if (e.code === 'Digit6') handleHotbarPress('balloons');
   if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-    SAVE.shiftLock = !SAVE.shiftLock;
-    persist();
+    SAVE.shiftLock = !SAVE.shiftLock; persist();
     const b = $('shiftBtn');
-    if (b) { b.classList.toggle('active', SAVE.shiftLock); b.textContent = SAVE.shiftLock ? '🔒 Lock' : '🔓'; }
+    if (b) { b.classList.toggle('active', SAVE.shiftLock); b.textContent = SAVE.shiftLock ? '🔒' : '🔓'; }
   }
 });
 addEventListener('keyup', e => {
@@ -427,14 +634,12 @@ joyBase.addEventListener('pointercancel', endJoy);
 const jumpBtn = $('jumpBtn');
 jumpBtn.addEventListener('pointerdown', e => {
   e.stopPropagation(); audio();
-  P.jumpBuf = 0.14;
-  P.jumpHeld = true;
+  P.jumpBuf = 0.14; P.jumpHeld = true;
 });
 const releaseJump = () => { P.jumpHeld = false; };
 jumpBtn.addEventListener('pointerup', releaseJump);
 jumpBtn.addEventListener('pointercancel', releaseJump);
 
-// Orbit camera (1 finger drag) + Roblox-style two-finger pinch zoom (including First-Person!)
 const camPointers = new Map();
 let pinchPrevDist = 0;
 function getPinchDist() {
@@ -455,9 +660,7 @@ addEventListener('pointermove', e => {
   prev.x = e.clientX; prev.y = e.clientY;
   if (camPointers.size >= 2) {
     const curDist = getPinchDist();
-    if (pinchPrevDist > 10 && curDist > 10) {
-      P.camDist = clamp(P.camDist * (pinchPrevDist / curDist), 1.2, 22);
-    }
+    if (pinchPrevDist > 10 && curDist > 10) P.camDist = clamp(P.camDist * (pinchPrevDist / curDist), 1.2, 22);
     pinchPrevDist = curDist;
   } else if (camPointers.size === 1) {
     P.camYaw -= dx * 0.006;
@@ -475,7 +678,6 @@ addEventListener('pointercancel', endCam);
 document.addEventListener('gesturestart', e => e.preventDefault(), { passive: false });
 document.addEventListener('gesturechange', e => e.preventDefault(), { passive: false });
 canvas.addEventListener('touchmove', e => { if (e.touches.length >= 2) e.preventDefault(); }, { passive: false });
-
 canvas.addEventListener('wheel', e => {
   if (!P.started) return;
   e.preventDefault();
@@ -493,28 +695,59 @@ addEventListener('resize', () => {
 let clock = 0, lastMs = 0, fireworkT = 0, lbRefreshT = 0;
 
 function stepGame(dt) {
-  // Scroll animated conveyor & lava textures
-  for (const tex of W.animatedTextures) {
-    tex.offset.x -= dt * 0.9;
+  const inTower = P.mode === 'tower';
+  const activeWorld = inTower ? tower.state : W;
+  const petData = getEquippedPetData();
+
+  // Animate Obby Plaza props when in Obby mode
+  if (!inTower) {
+    for (const tex of W.animatedTextures) tex.offset.x -= dt * 0.9;
+    const discoCols = [0xff5fa2, 0xffd44d, 0x4dff9b, 0x4dc8ff, 0xc06bff];
+    const stepIdx = Math.floor(clock * 2.4);
+    for (const tile of W.discoTiles) tile.mat.color.setHex(discoCols[(tile.idx + stepIdx) % discoCols.length]);
+    if (W.fountainCrown) {
+      W.fountainCrown.rotation.y = clock * 2.5;
+      W.fountainCrown.position.y = 2.25 + Math.sin(clock * 4) * 0.14;
+    }
+    if (W.rebirthPortal) {
+      W.rebirthPortal.ring.rotation.z = clock * 2.1;
+      if (W.rebirthPortal.cool > 0) W.rebirthPortal.cool -= dt;
+    }
+    if (W.towerPortal) {
+      W.towerPortal.ring.rotation.x = clock * 2.2;
+      if (W.towerPortal.cool > 0) W.towerPortal.cool -= dt;
+    }
+    if (W.eggStand) {
+      W.eggStand.mesh.rotation.y = clock * 1.6;
+      W.eggStand.mesh.position.y = 1.65 + Math.sin(clock * 3.5) * 0.15;
+      if (W.eggStand.cool > 0) W.eggStand.cool -= dt;
+    }
+    if (W.adminBtn && W.adminBtn.cool > 0) W.adminBtn.cool -= dt;
+  } else {
+    // Tower of Hell timer, Halo spin, Win pad & round cycling
+    if (tower.state.haloMesh) tower.state.haloMesh.rotation.y = clock * 2.0;
+    if (tower.state.resetDelay > 0) {
+      tower.state.resetDelay -= dt;
+      if (tower.state.resetDelay <= 0) {
+        tower.state.roundNum++;
+        tower.generateNewTower(true);
+        spawnInTower();
+        ui.showBanner(`🗼 NEW TOWER #${tower.state.roundNum}! GO!!`, 2.6);
+      }
+    } else {
+      tower.state.timeLeft -= dt;
+      if (tower.state.timeLeft <= 0) {
+        tower.state.roundNum++;
+        tower.generateNewTower(true);
+        spawnInTower();
+        ui.showBanner(`⏱️ Time's Up! Welcome to Tower #${tower.state.roundNum}!`, 3.0);
+        SFX.checkpoint();
+      }
+    }
   }
 
-  // Plaza Disco floor colour wave + Fountain spin
-  const discoCols = [0xff5fa2, 0xffd44d, 0x4dff9b, 0x4dc8ff, 0xc06bff];
-  const stepIdx = Math.floor(clock * 2.4);
-  for (const tile of W.discoTiles) {
-    tile.mat.color.setHex(discoCols[(tile.idx + stepIdx) % discoCols.length]);
-  }
-  if (W.fountainCrown) {
-    W.fountainCrown.rotation.y = clock * 2.5;
-    W.fountainCrown.position.y = 2.25 + Math.sin(clock * 4) * 0.14;
-  }
-  if (W.rebirthPortal) {
-    W.rebirthPortal.ring.rotation.z = clock * 2.1;
-    if (W.rebirthPortal.cool > 0) W.rebirthPortal.cool -= dt;
-  }
-
-  // Update moving, fading, pulsing & fakeGlass platforms
-  for (const p of W.platforms) {
+  // Update active world's platforms (moving, pulsing, fading, fakeGlass)
+  for (const p of activeWorld.platforms) {
     p.prevX = p.x; p.prevY = p.y; p.prevZ = p.z;
     if (p.type === 'moveX') {
       p.x = p.baseX + Math.sin(clock * p.speed + p.ph) * p.amp;
@@ -525,12 +758,9 @@ function stepGame(dt) {
     } else if (p.type === 'pulse') {
       const cyc = ((clock * 0.28) + p.pulseGroup * 0.5) % 1;
       if (cyc > 0.72) {
-        p.state = 'gone';
-        p.mesh.visible = false;
+        p.state = 'gone'; p.mesh.visible = false;
       } else {
-        p.state = 'idle';
-        p.mesh.visible = true;
-        // Clear warning flicker before disappearing
+        p.state = 'idle'; p.mesh.visible = true;
         p.mesh.material.opacity = cyc > 0.54 ? (Math.sin(clock * 28) > 0 ? 0.95 : 0.32) : 1.0;
         p.mesh.material.transparent = cyc > 0.54;
       }
@@ -547,17 +777,13 @@ function stepGame(dt) {
         }
       } else if (p.state === 'gone') {
         p.timer -= dt;
-        if (p.timer <= 0) {
-          p.state = 'idle';
-          p.mesh.position.x = p.baseX;
-          p.mesh.visible = true;
-        }
+        if (p.timer <= 0) { p.state = 'idle'; p.mesh.position.x = p.baseX; p.mesh.visible = true; }
       }
     }
   }
 
-  // Update hazards (spinners, ghosts, rolling boulders)
-  for (const h of W.hazards) {
+  // Update hazards
+  for (const h of activeWorld.hazards) {
     if (h.type === 'spinner') {
       h.angle += h.speed * dt;
       h.grp.rotation.y = h.angle;
@@ -566,15 +792,14 @@ function stepGame(dt) {
       h.grp.position.set(h.x, h.y + Math.sin(clock * 4 + h.ph) * 0.2, h.z);
     } else if (h.type === 'boulder') {
       const span = h.zEnd - h.zStart;
-      const dist = ((clock * h.speed + h.ph * 6) % span);
-      h.z = h.zStart + dist;
+      h.z = h.zStart + ((clock * h.speed + h.ph * 6) % span);
       h.mesh.position.set(h.x, h.y, h.z);
       h.mesh.rotation.x += dt * h.speed * 1.1;
     }
   }
 
-  // Spinning coins
-  for (const c of W.coins) {
+  // Collect coins
+  for (const c of activeWorld.coins) {
     if (c.taken) {
       c.respawn -= dt;
       if (c.respawn <= 0) { c.taken = false; c.mesh.visible = true; }
@@ -582,59 +807,112 @@ function stepGame(dt) {
     }
     c.mesh.rotation.y = clock * 3.2 + c.ph;
     c.mesh.position.y = c.y + Math.sin(clock * 3.5 + c.ph) * 0.14;
-    if (Math.hypot(P.x - c.x, (P.y + 0.9) - c.y, P.z - c.z) < 1.28) {
+    if (Math.hypot(P.x - c.x, (P.y + 0.9) - c.y, P.z - c.z) < 1.32) {
       c.taken = true; c.respawn = c.respawnSecs || 40; c.mesh.visible = false;
       addCoins(c.value);
       SFX.coin();
       spawnBurst(c.x, c.y, c.z, 0xffd740, 7, 4.2);
-      ui.updateHud(P.stage, W.checkpoints.length);
+      ui.updateHud(P.stage, W.checkpoints.length, P.mode, currentTowerFloor());
     }
   }
 
-  // Secret Coin Chests
-  for (const ch of W.chests) {
-    ch.halo.rotation.z = clock * 2.4;
-    if (!ch.opened && Math.hypot(P.x - ch.x, (P.y + 0.6) - ch.y, P.z - ch.z) < 1.75) {
-      ch.opened = true;
-      ch.lid.rotation.x = -0.9;
-      if (!SAVE.chestsFound.includes(ch.id)) {
-        SAVE.chestsFound.push(ch.id);
-        persist();
+  // Obby-only interactables (Secret Chests, Plaza Tycoon Pads, Tower Portal, Egg Stand, Admin Button)
+  if (!inTower) {
+    for (const ch of W.chests) {
+      ch.halo.rotation.z = clock * 2.4;
+      if (!ch.opened && Math.hypot(P.x - ch.x, (P.y + 0.6) - ch.y, P.z - ch.z) < 1.75) {
+        ch.opened = true; ch.lid.rotation.x = -0.9;
+        if (!SAVE.chestsFound.includes(ch.id)) { SAVE.chestsFound.push(ch.id); persist(); }
+        const gained = addCoins(ch.reward);
+        SFX.chest();
+        spawnBurst(ch.x, ch.y + 1.0, ch.z, [0xffd44d, 0xff78b8, 0x5ef3a0, 0x82e6ff], 28, 8.0);
+        ui.popText(`🎁 SECRET CHEST! +${gained} 🪙`);
+        ui.showBanner(`🎁 Secret Chest Found! (${SAVE.chestsFound.length}/3)`, 3.2);
+        ui.updateHud(P.stage, W.checkpoints.length, P.mode, 1);
       }
-      const gained = addCoins(ch.reward);
-      SFX.chest();
-      spawnBurst(ch.x, ch.y + 1.0, ch.z, [0xffd44d, 0xff78b8, 0x5ef3a0, 0x82e6ff], 28, 8.0);
-      ui.popText(`🎁 SECRET CHEST! +${gained} 🪙`);
-      ui.showBanner(`🎁 Secret Chest Found! (${SAVE.chestsFound.length}/3)`, 3.2);
-      ui.updateHud(P.stage, W.checkpoints.length);
+    }
+    for (const tp of W.pads) {
+      if (tp.cool > 0) tp.cool -= dt;
+      const owned = SAVE.owned[tp.cat].includes(tp.itemId);
+      tp.pad.material.color.setHex(owned ? 0x6ba6ff : SAVE.coins >= tp.price ? 0x2de87c : 0x5c6878);
+      if (tp.cool <= 0 && Math.hypot(P.x - tp.x, P.z - tp.z) < 1.38 && Math.abs(P.y - tp.y) < 1.0) {
+        tp.cool = 1.8;
+        buyOrEquip(tp.cat, tp.itemId);
+      }
+    }
+    // Plaza Tower Portal
+    if (W.towerPortal && W.towerPortal.cool <= 0 && Math.hypot(P.x - W.towerPortal.x, P.z - W.towerPortal.z) < 1.75 && Math.abs(P.y) < 1.6) {
+      W.towerPortal.cool = 3.0;
+      enterMode('tower');
+      return;
+    }
+    // Plaza Egg Stand
+    if (W.eggStand && W.eggStand.cool <= 0 && Math.hypot(P.x - W.eggStand.x, P.z - W.eggStand.z) < 2.0 && Math.abs(P.y) < 1.6) {
+      W.eggStand.cool = 3.5;
+      ui.openShopTab('pets', W.checkpoints, P.stage);
+    }
+    // Plaza Admin Chaos Button
+    if (W.adminBtn && W.adminBtn.cool <= 0 && Math.hypot(P.x - W.adminBtn.x, P.z - W.adminBtn.z) < 1.4 && Math.abs(P.y) < 1.2) {
+      W.adminBtn.cool = 9.0;
+      events.triggerEvent(null, 'obby', P);
     }
   }
 
-  // Tycoon green step-to-buy Plaza pads
-  for (const tp of W.pads) {
-    if (tp.cool > 0) tp.cool -= dt;
-    const owned = SAVE.owned[tp.cat].includes(tp.itemId);
-    tp.pad.material.color.setHex(owned ? 0x6ba6ff : SAVE.coins >= tp.price ? 0x2de87c : 0x5c6878);
-    if (tp.cool <= 0 && Math.hypot(P.x - tp.x, P.z - tp.z) < 1.38 && Math.abs(P.y - tp.y) < 1.0) {
-      tp.cool = 1.8;
-      buyOrEquip(tp.cat, tp.itemId);
-    }
-  }
+  // Update Live Crazy Events
+  events.update(
+    dt, clock, P.mode, P,
+    (cx, cy, cz) => {
+      addCoins(5);
+      SFX.coin();
+      spawnBurst(cx, cy, cz, 0xffe047, 8, 4.5);
+      ui.updateHud(P.stage, W.checkpoints.length, P.mode, currentTowerFloor());
+    },
+    () => triggerRespawn('🔥 FLOOR IS LAVA! OOF!')
+  );
+  ui.updateEventBar(events.getActive());
 
   // Respawn OOF freeze window
   if (P.respawnT > 0) {
     P.respawnT -= dt;
-    if (P.respawnT <= 0) warpToStage(P.stage, false);
+    if (P.respawnT <= 0) {
+      if (inTower) {
+        P.x = 0; P.y = 0.6; P.z = 5.4; P.vx = P.vy = P.vz = 0;
+        if (P.avatar) P.avatar.root.visible = true;
+      } else {
+        warpToStage(P.stage, false);
+      }
+    }
     return;
   }
 
-  // Gear cooldowns
+  // Cooldowns
   if (P.colaBoostT > 0) P.colaBoostT -= dt;
   if (P.colaSipT > 0) P.colaSipT -= dt;
   if (P.colaCd > 0) P.colaCd -= dt;
+  if (P.grappleCd > 0) P.grappleCd -= dt;
   if (P.discoCool > 0) P.discoCool -= dt;
 
-  // Camera-relative movement input
+  // Grapple Hook active zip flight!
+  if (P.grappleT > 0 && P.grappleTarget) {
+    P.grappleT -= dt;
+    const t = P.grappleTarget;
+    P.x += (t.x - P.x) * Math.min(1, dt * 11);
+    P.y += (t.y - P.y) * Math.min(1, dt * 11);
+    P.z += (t.z - P.z) * Math.min(1, dt * 11);
+    P.vx = P.vy = P.vz = 0;
+    ropeLine.visible = true;
+    ropeGeo.setFromPoints([new THREE.Vector3(P.x, P.y + 1.3, P.z), new THREE.Vector3(t.x, t.y - 0.5, t.z)]);
+    if (P.grappleT <= 0 || Math.hypot(t.x - P.x, t.y - P.y, t.z - P.z) < 0.9) {
+      P.grappleT = 0;
+      P.grappleTarget = null;
+      ropeLine.visible = false;
+      P.vy = 4.5;
+    }
+  } else {
+    ropeLine.visible = false;
+  }
+
+  // Movement input
   let ix = joy.dx, iz = joy.dy;
   if (keys.KeyW || keys.ArrowUp) iz -= 1;
   if (keys.KeyS || keys.ArrowDown) iz += 1;
@@ -643,7 +921,6 @@ function stepGame(dt) {
   const mag = Math.hypot(ix, iz);
   if (mag > 1) { ix /= mag; iz /= mag; }
 
-  // Moving cancels continuous emote (except backflip finishes its 0.72s spin)
   if (P.emote) {
     P.emoteT += dt;
     if (P.emote === 'flip' && P.emoteT >= 0.72) P.emote = null;
@@ -651,159 +928,162 @@ function stepGame(dt) {
   }
 
   const sinY = Math.sin(P.camYaw), cosY = Math.cos(P.camYaw);
-  const speedMult = (SAVE.eq.gear === 'speed' ? 1.45 : 1.0) * (P.colaBoostT > 0 ? 1.38 : 1.0);
+  const towerFast = inTower && tower.state.mutators.highSpeed ? 1.38 : 1.0;
+  const discoFast = events.isDisco() ? 1.38 : 1.0;
+  const petSpd = 1 + (petData?.speedBonus || 0);
+  const speedMult = (SAVE.eq.gear === 'speed' ? 1.45 : 1.0) * (P.colaBoostT > 0 ? 1.38 : 1.0) * towerFast * discoFast * petSpd;
   const moveSpeed = (P.boostT > 0 ? 17.8 : 9.8) * speedMult;
   if (P.boostT > 0) P.boostT -= dt;
 
-  const targetVx = (ix * cosY + iz * sinY) * moveSpeed;
-  const targetVz = (-ix * sinY + iz * cosY) * moveSpeed;
-  P.vx += (targetVx - P.vx) * Math.min(1, dt * 14);
-  P.vz += (targetVz - P.vz) * Math.min(1, dt * 14);
+  if (P.grappleT <= 0) {
+    const targetVx = (ix * cosY + iz * sinY) * moveSpeed;
+    const targetVz = (-ix * sinY + iz * cosY) * moveSpeed;
+    P.vx += (targetVx - P.vx) * Math.min(1, dt * 14);
+    P.vz += (targetVz - P.vz) * Math.min(1, dt * 14);
 
-  if (SAVE.shiftLock || P.camDist < 2.4) {
-    P.facing = P.camYaw;
-  } else if (mag > 0.08) {
-    const wantFace = Math.atan2(-targetVx, -targetVz);
-    let diff = wantFace - P.facing;
-    while (diff > Math.PI) diff -= Math.PI * 2;
-    while (diff < -Math.PI) diff += Math.PI * 2;
-    P.facing += diff * Math.min(1, dt * 15);
-  }
-  if (mag > 0.08) {
-    P.walkPh += dt * (speedMult > 1.2 || P.boostT > 0 ? 17 : 12);
-  }
-
-  // Climbable Roblox Grey Truss Ladders
-  P.climbing = false;
-  for (const tr of W.trusses) {
-    if (
-      Math.abs(P.x - tr.x) <= tr.w / 2 + 0.55 &&
-      Math.abs(P.z - tr.z) <= tr.d / 2 + 0.65 &&
-      P.y >= tr.yMin - 0.5 && P.y <= tr.yMax + 0.35
-    ) {
-      P.climbing = true;
-      P.jumpsUsed = 0;
-      if (mag > 0.12 || P.jumpHeld) {
-        P.vy = 6.8;
-      } else {
-        P.vy = 0;
-      }
-      if (P.y >= tr.yMax - 0.25 && (mag > 0.12 || P.jumpHeld)) {
-        P.vy = 7.5;
-        P.vz = -5.5;
-      }
-      break;
+    if (SAVE.shiftLock || P.camDist < 2.4) {
+      P.facing = P.camYaw;
+    } else if (mag > 0.08) {
+      const wantFace = Math.atan2(-targetVx, -targetVz);
+      let diff = wantFace - P.facing;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      P.facing += diff * Math.min(1, dt * 15);
     }
-  }
+    if (mag > 0.08) P.walkPh += dt * (speedMult > 1.2 || P.boostT > 0 ? 17 : 12);
 
-  // Coyote time + Jump buffer + Double jump + Gravity Coil + Magic Carpet Glide!
-  if (P.onGround) {
-    P.coyote = 0.15;
-    P.carpetFuel = 2.6;
-    P.carpetActive = false;
-  } else {
-    P.coyote = Math.max(0, P.coyote - dt);
-  }
-  if (P.jumpBuf > 0) P.jumpBuf = Math.max(0, P.jumpBuf - dt);
-
-  const hasGrav = SAVE.eq.gear === 'gravity';
-  const hasCarpet = SAVE.eq.gear === 'carpet';
-
-  if (P.jumpBuf > 0 && !P.climbing) {
-    if (P.coyote > 0) {
-      P.vy = hasGrav ? 14.8 : 13.0;
-      P.onGround = false; P.coyote = 0; P.jumpBuf = 0; P.jumpsUsed = 1;
-      P.emote = null;
-      if (hasGrav) SFX.gravJump(); else SFX.jump();
-    } else if (P.jumpsUsed < 2) {
-      P.vy = hasGrav ? 13.8 : (SAVE.eq.wings !== 'none' ? 13.6 : 11.8);
-      P.jumpBuf = 0; P.jumpsUsed = 2;
-      SFX.dblJump();
-      spawnBurst(P.x, P.y + 0.3, P.z, hasGrav ? 0x50e8ff : (SAVE.eq.wings !== 'none' ? [0xff9ef0, 0xffe478, 0x82e6ff] : 0xffffff), 10, 4.5);
-    }
-  }
-
-  // Magic Carpet mid-air hover-glide while holding Jump
-  if (hasCarpet && !P.onGround && !P.climbing && P.jumpHeld && P.vy < 0.8 && P.carpetFuel > 0) {
-    P.carpetActive = true;
-    P.carpetFuel -= dt;
-    P.vy = Math.max(P.vy, -1.35);
-    P.vx *= 1.015;
-    P.vz *= 1.015;
-    if (Math.random() < 0.4) spawnBurst(P.x, P.y, P.z, [0xff5fa2, 0xffd44d, 0x9b30ff], 1, 1.5);
-  } else {
-    P.carpetActive = false;
-  }
-
-  // Gravity & integration
-  const prevY = P.y;
-  if (!P.climbing) {
-    const grav = P.carpetActive ? 4.5 : hasGrav ? 19.8 : 31.5;
-    P.vy -= grav * dt;
-  }
-  P.x += P.vx * dt;
-  P.y += P.vy * dt;
-  P.z += P.vz * dt;
-
-  // Platform landing collision (solid, moving, bounce, boost, conveyor, lava, fade, pulse)
-  P.onGround = false;
-  const R = 0.44;
-  for (const p of W.platforms) {
-    if (p.state === 'gone') continue;
-    const top = p.y + p.h / 2;
-    const withinXZ = Math.abs(P.x - p.x) <= p.w / 2 + R && Math.abs(P.z - p.z) <= p.d / 2 + R;
-    if (!withinXZ) continue;
-    if (P.vy <= 0 && prevY >= top - 0.5 && P.y <= top + 0.14) {
-      if (p.type === 'lava') {
-        triggerRespawn('🔥 OOF! LAVA!');
-        return;
+    // Truss climbing
+    P.climbing = false;
+    for (const tr of activeWorld.trusses) {
+      if (
+        Math.abs(P.x - tr.x) <= tr.w / 2 + 0.58 &&
+        Math.abs(P.z - tr.z) <= tr.d / 2 + 0.65 &&
+        P.y >= tr.yMin - 0.5 && P.y <= tr.yMax + 0.35
+      ) {
+        P.climbing = true;
+        P.jumpsUsed = 0;
+        P.vy = (mag > 0.12 || P.jumpHeld) ? 7.0 : 0;
+        if (P.y >= tr.yMax - 0.25 && (mag > 0.12 || P.jumpHeld)) {
+          P.vy = 7.6;
+        }
+        break;
       }
-      P.y = top;
-      P.vy = 0;
-      P.onGround = true;
-      P.jumpsUsed = 0;
+    }
+
+    // Jump + Double Jump + Gravity Coil + Moon Gravity + Magic Carpet + Rainbow Balloons!
+    if (P.onGround) {
+      P.coyote = 0.18;
+      P.carpetFuel = 2.6; P.carpetActive = false;
+      P.balloonFuel = 3.2; P.balloonActive = false;
+    } else {
+      P.coyote = Math.max(0, P.coyote - dt);
+    }
+    if (P.jumpBuf > 0) P.jumpBuf = Math.max(0, P.jumpBuf - dt);
+
+    const lowGrav = SAVE.eq.gear === 'gravity' || (inTower && tower.state.mutators.lowGrav) || events.isMoonGrav();
+    const hasCarpet = SAVE.eq.gear === 'carpet';
+    const hasBalloons = SAVE.eq.gear === 'balloons';
+    const petJump = 1 + (petData?.jumpBonus || 0);
+
+    if (P.jumpBuf > 0 && !P.climbing) {
+      if (P.coyote > 0) {
+        P.vy = (lowGrav ? 15.6 : 14.2) * petJump;
+        P.onGround = false; P.coyote = 0; P.jumpBuf = 0; P.jumpsUsed = 1;
+        P.emote = null;
+        if (lowGrav) SFX.gravJump(); else SFX.jump();
+      } else if (P.jumpsUsed < 2) {
+        P.vy = (lowGrav ? 14.6 : (SAVE.eq.wings !== 'none' ? 14.6 : 13.0)) * petJump;
+        P.jumpBuf = 0; P.jumpsUsed = 2;
+        SFX.dblJump();
+        spawnBurst(P.x, P.y + 0.3, P.z, lowGrav ? 0x50e8ff : (SAVE.eq.wings !== 'none' ? [0xff9ef0, 0xffe478, 0x82e6ff] : 0xffffff), 10, 4.5);
+      }
+    }
+
+    // Rainbow Balloons float UP while holding Jump!
+    if (hasBalloons && !P.onGround && !P.climbing && P.jumpHeld && P.balloonFuel > 0) {
+      P.balloonActive = true;
+      P.balloonFuel -= dt;
+      P.vy += (6.6 - P.vy) * Math.min(1, dt * 7);
+      if (Math.random() < 0.35) spawnBurst(P.x, P.y + 2.4, P.z, [0xff5fa2, 0xffd44d, 0x4dc8ff], 1, 1.4);
+    } else {
+      P.balloonActive = false;
+    }
+
+    // Magic Carpet mid-air hover-glide
+    if (hasCarpet && !P.onGround && !P.climbing && P.jumpHeld && P.vy < 0.8 && P.carpetFuel > 0) {
+      P.carpetActive = true;
+      P.carpetFuel -= dt;
+      P.vy = Math.max(P.vy, -1.35);
+      P.vx *= 1.015; P.vz *= 1.015;
+      if (Math.random() < 0.4) spawnBurst(P.x, P.y, P.z, [0xff5fa2, 0xffd44d, 0x9b30ff], 1, 1.5);
+    } else {
       P.carpetActive = false;
-      P.carpetFuel = 2.6;
-      P.x += (p.x - p.prevX);
-      P.z += (p.z - p.prevZ);
+    }
 
-      if (p.type === 'conveyor') {
-        P.x += (p.convX || 0) * dt;
-        P.z += (p.convZ || 0) * dt;
-      } else if (p.type === 'bounce') {
-        const baseB = p.bounceV || 20.8;
-        P.vy = hasGrav ? baseB + 2.0 : baseB;
-        P.onGround = false;
-        P.jumpsUsed = 1;
-        SFX.bounce();
-        spawnBurst(P.x, P.y, P.z, 0x62ff88, 12, 6.0);
-      } else if (p.type === 'boost') {
-        P.boostT = 0.65;
-        P.vz = -18.5;
-        SFX.boost();
-      } else if ((p.type === 'fade' || p.type === 'fakeGlass') && p.state === 'idle') {
-        p.state = 'shaking';
-        p.timer = p.type === 'fakeGlass' ? 0.14 : 0.65;
+    const prevY = P.y;
+    if (!P.climbing && !P.balloonActive) {
+      const grav = P.carpetActive ? 4.5 : lowGrav ? 17.5 : 28.5;
+      P.vy -= grav * dt;
+    }
+    P.x += P.vx * dt;
+    P.y += P.vy * dt;
+    P.z += P.vz * dt;
+
+    // Platform collision
+    P.onGround = false;
+    const R = 0.44;
+    const invincible = inTower && tower.state.mutators.invincible;
+    for (const p of activeWorld.platforms) {
+      if (p.state === 'gone') continue;
+      const top = p.y + p.h / 2;
+      const withinXZ = Math.abs(P.x - p.x) <= p.w / 2 + R && Math.abs(P.z - p.z) <= p.d / 2 + R;
+      if (!withinXZ) continue;
+      if (P.vy <= 0 && prevY >= top - 0.5 && P.y <= top + 0.14) {
+        if (p.type === 'lava' && !invincible) {
+          triggerRespawn('🔥 OOF! LAVA!');
+          return;
+        }
+        P.y = top; P.vy = 0; P.onGround = true; P.jumpsUsed = 0;
+        P.carpetActive = false; P.carpetFuel = 2.6;
+        P.balloonActive = false; P.balloonFuel = 3.2;
+        P.x += (p.x - p.prevX);
+        P.z += (p.z - p.prevZ);
+
+        if (p.type === 'conveyor') {
+          P.x += (p.convX || 0) * dt;
+          P.z += (p.convZ || 0) * dt;
+        } else if (p.type === 'bounce') {
+          const baseB = p.bounceV || 20.8;
+          P.vy = lowGrav ? baseB + 2.0 : baseB;
+          P.onGround = false; P.jumpsUsed = 1;
+          SFX.bounce();
+          spawnBurst(P.x, P.y, P.z, 0x62ff88, 12, 6.0);
+        } else if (p.type === 'boost') {
+          P.boostT = 0.65; P.vz = -18.5;
+          SFX.boost();
+        } else if ((p.type === 'fade' || p.type === 'fakeGlass') && p.state === 'idle') {
+          p.state = 'shaking';
+          p.timer = p.type === 'fakeGlass' ? 0.14 : 0.65;
+        }
+        break;
       }
-      break;
     }
   }
 
-  // Plaza Disco Floor auto-dance vibe when standing still on it!
-  if (P.onGround && P.stage === 0 && P.discoCool <= 0 && Math.abs(P.x - (-7.2)) < 2.6 && Math.abs(P.z - 4.4) < 2.6 && mag < 0.1 && P.emote !== 'dance') {
-    P.emote = 'dance';
-    P.emoteT = 0;
-    P.discoCool = 3.0;
+  // Plaza Disco Floor auto-dance
+  if (!inTower && P.onGround && P.stage === 0 && P.discoCool <= 0 && Math.abs(P.x - (-7.2)) < 2.6 && Math.abs(P.z - 4.4) < 2.6 && mag < 0.1 && P.emote !== 'dance') {
+    P.emote = 'dance'; P.emoteT = 0; P.discoCool = 3.0;
     SFX.emote();
     P.avatar?.setSpeech('💃 Disco vibes!', 2.2);
   }
 
-  // Footstep sparkles for equipped Trails or Speed Coil!
-  if (P.onGround && mag > 0.15 && (SAVE.eq.trail !== 'none' || SAVE.eq.gear === 'speed')) {
+  // Trail / Speed Coil / Disco Party sparkles
+  if (P.onGround && mag > 0.15 && (SAVE.eq.trail !== 'none' || SAVE.eq.gear === 'speed' || events.isDisco())) {
     P.trailT -= dt;
     if (P.trailT <= 0) {
       P.trailT = 0.08;
-      const cols = SAVE.eq.gear === 'speed' ? [0xff3048, 0xffd44d]
+      const cols = events.isDisco() ? [0xff5fa2, 0xffd44d, 0x4dff9b, 0x4dc8ff, 0xc06bff]
+                 : SAVE.eq.gear === 'speed' ? [0xff3048, 0xffd44d]
                  : SAVE.eq.trail === 'rainbow' ? [0xff6b8b, 0xffd44d, 0x62f295, 0x6ecbff, 0xc07eff]
                  : SAVE.eq.trail === 'fire' ? [0xc255ff, 0xff6e40, 0xffe066]
                  : [0xfff5b8, 0xffffff];
@@ -811,93 +1091,107 @@ function stepGame(dt) {
     }
   }
 
-  // Hazard checks (spinners, ghosts, rolling boulders)
-  for (const h of W.hazards) {
-    if (h.type === 'spinner') {
-      if (Math.abs(P.y - h.y) < 0.72) {
-        const dx = P.x - h.x, dz = P.z - h.z;
-        if (Math.hypot(dx, dz) < h.halfLen + 0.25) {
-          for (let b = 0; b < h.blades; b++) {
-            const ang = h.angle + (b * Math.PI) / h.blades;
-            const perp = Math.abs(-Math.sin(ang) * dx + Math.cos(ang) * dz);
-            if (perp < 0.44) { triggerRespawn('OOF!'); return; }
+  // Hazard checks (skipped if Tower Invincible mutator is ON!)
+  const invincible = inTower && tower.state.mutators.invincible;
+  if (!invincible) {
+    for (const h of activeWorld.hazards) {
+      if (h.type === 'spinner') {
+        if (Math.abs(P.y - h.y) < 0.72) {
+          const dx = P.x - h.x, dz = P.z - h.z;
+          if (Math.hypot(dx, dz) < h.halfLen + 0.25) {
+            for (let b = 0; b < h.blades; b++) {
+              const ang = h.angle + (b * Math.PI) / h.blades;
+              const perp = Math.abs(-Math.sin(ang) * dx + Math.cos(ang) * dz);
+              if (perp < 0.44) { triggerRespawn('OOF!'); return; }
+            }
           }
         }
-      }
-    } else if (h.type === 'ghost') {
-      if (Math.hypot(P.x - h.x, (P.y + 0.8) - (h.y + 0.9), P.z - h.z) < 1.1) {
-        triggerRespawn('👻 BOO! OOF!');
-        return;
-      }
-    } else if (h.type === 'boulder') {
-      if (Math.hypot(P.x - h.x, (P.y + 0.8) - h.y, P.z - h.z) < h.radius + 0.32) {
-        triggerRespawn('💥 SQUISHED! OOF!');
-        return;
+      } else if (h.type === 'ghost') {
+        if (Math.hypot(P.x - h.x, (P.y + 0.8) - (h.y + 0.9), P.z - h.z) < 1.1) { triggerRespawn('👻 BOO! OOF!'); return; }
+      } else if (h.type === 'boulder') {
+        if (Math.hypot(P.x - h.x, (P.y + 0.8) - h.y, P.z - h.z) < h.radius + 0.32) { triggerRespawn('💥 SQUISHED! OOF!'); return; }
       }
     }
   }
 
-  // Checkpoints + Crown Summit Victory!
-  for (const cp of W.checkpoints) {
-    cp.ringMesh.rotation.z = clock * 2.2;
-    if (cp.stage > P.stage && Math.hypot(P.x - cp.x, P.z - cp.z) < 2.2 && Math.abs(P.y - cp.y) < 2.0) {
-      P.stage = cp.stage;
-      let rewardTxt = '';
-      if (!cp.reached) {
-        cp.reached = true;
-        cp.padMesh.material.color.setHex(0x32e088);
-        SAVE.maxStage = Math.max(SAVE.maxStage, cp.stage);
-        const gained = addCoins(15);
-        rewardTxt = ` (+${gained} 🪙)`;
-      }
-      SFX.checkpoint();
-      spawnBurst(cp.x, cp.y + 1.2, cp.z, [0xffd44d, 0xff78b8, 0x5ef3a0, 0x82e6ff], 24, 7.5);
-      ui.showBanner(`⭐ Stage ${cp.stage + 1}: ${cp.name}!${rewardTxt}`);
-      ui.updateHud(P.stage, W.checkpoints.length);
+  // Tower Win Pad check OR Obby Checkpoints + Rebirth Portal
+  if (inTower) {
+    const wp = tower.state.winPad;
+    if (wp && !tower.state.wonThisRound && Math.hypot(P.x - wp.x, P.z - wp.z) < 2.8 && Math.abs(P.y - wp.y) < 2.5) {
+      tower.state.wonThisRound = true;
+      tower.state.resetDelay = 4.6;
+      SAVE.towerWins++;
+      const gained = addCoins(120);
+      persist();
+      SFX.win();
+      ui.popText(`🏆 TOWER BEATEN! +${gained} 🪙`);
+      ui.showBanner(`🏆 ${SAVE.username} CONQUERED TOWER #${tower.state.roundNum}! Next tower in 5s...`, 4.6);
+      ui.appendChat('', `🏆 ${SAVE.username} beat Tower of Hell #${tower.state.roundNum}! (+${gained} 🪙)`, 'sys');
+      ui.updateHud(P.stage, W.checkpoints.length, 'tower', tower.state.numFloors);
       refreshLeaderboard();
-
-      if (cp.stage === W.checkpoints.length - 1 && !P.summitWon) {
-        P.summitWon = true;
-        const winBonus = addCoins(150);
-        SAVE.summits++;
-        const secs = Math.max(1, Math.round((performance.now() - P.runStart) / 1000));
-        if (!SAVE.bestTime || secs < SAVE.bestTime) SAVE.bestTime = secs;
-        persist();
-        SFX.win();
-        ui.showBanner(`👑 CROWN SUMMIT in ${secs}s! +${winBonus} 🪙 — Step into the Rebirth Portal!`, 7.0);
-        ui.popText(`👑 VICTORY! +${winBonus} 🪙`);
-        ui.appendChat('', `👑 ${SAVE.username} conquered all 20 stages in ${secs}s!`, 'sys');
-        ui.updateHud(P.stage, W.checkpoints.length);
+    }
+    if (tower.state.wonThisRound) {
+      fireworkT -= dt;
+      if (fireworkT <= 0) {
+        fireworkT = 0.65;
+        spawnBurst(rnd(-5, 5), tower.state.summitY + rnd(2, 6), rnd(-5, 5), [0xffd44d, 0xff6ab5, 0x62f295, 0x82e6ff], 22, 8.5);
       }
     }
-  }
+    // Tower floor HUD update
+    ui.updateTowerHud(tower.state, P.y, bots.getTowerMarkers(tower.state.summitY));
+    $('stagePill').textContent = `🗼 Floor ${currentTowerFloor()} / 6`;
+  } else {
+    for (const cp of W.checkpoints) {
+      cp.ringMesh.rotation.z = clock * 2.2;
+      if (cp.stage > P.stage && Math.hypot(P.x - cp.x, P.z - cp.z) < 2.2 && Math.abs(P.y - cp.y) < 2.0) {
+        P.stage = cp.stage;
+        let rewardTxt = '';
+        if (!cp.reached) {
+          cp.reached = true;
+          cp.padMesh.material.color.setHex(0x32e088);
+          SAVE.maxStage = Math.max(SAVE.maxStage, cp.stage);
+          const gained = addCoins(15);
+          rewardTxt = ` (+${gained} 🪙)`;
+        }
+        SFX.checkpoint();
+        spawnBurst(cp.x, cp.y + 1.2, cp.z, [0xffd44d, 0xff78b8, 0x5ef3a0, 0x82e6ff], 24, 7.5);
+        ui.showBanner(`⭐ Stage ${cp.stage + 1}: ${cp.name}!${rewardTxt}`);
+        ui.updateHud(P.stage, W.checkpoints.length, 'obby', 1);
+        refreshLeaderboard();
 
-  // Rebirth Portal at Stage 20
-  if (W.rebirthPortal && W.rebirthPortal.cool <= 0) {
-    const rp = W.rebirthPortal;
-    if (Math.hypot(P.x - rp.x, P.z - rp.z) < 2.0 && Math.abs(P.y - rp.y) < 2.4) {
-      rp.cool = 4.0;
+        if (cp.stage === W.checkpoints.length - 1 && !P.summitWon) {
+          P.summitWon = true;
+          const winBonus = addCoins(150);
+          SAVE.summits++;
+          const secs = Math.max(1, Math.round((performance.now() - P.runStart) / 1000));
+          if (!SAVE.bestTime || secs < SAVE.bestTime) SAVE.bestTime = secs;
+          persist();
+          SFX.win();
+          ui.showBanner(`👑 CROWN SUMMIT in ${secs}s! +${winBonus} 🪙 — Step into the Rebirth Portal!`, 7.0);
+          ui.popText(`👑 VICTORY! +${winBonus} 🪙`);
+          ui.appendChat('', `👑 ${SAVE.username} conquered all 20 stages in ${secs}s!`, 'sys');
+          ui.updateHud(P.stage, W.checkpoints.length, 'obby', 1);
+        }
+      }
+    }
+    if (W.rebirthPortal && W.rebirthPortal.cool <= 0 && Math.hypot(P.x - W.rebirthPortal.x, P.z - W.rebirthPortal.z) < 2.0 && Math.abs(P.y - W.rebirthPortal.y) < 2.4) {
+      W.rebirthPortal.cool = 4.0;
       triggerRebirth();
       return;
     }
-  }
-
-  // Summit fireworks
-  if (P.stage === W.checkpoints.length - 1) {
-    fireworkT -= dt;
-    if (fireworkT <= 0) {
-      fireworkT = 0.85;
-      spawnBurst(rnd(-7, 7), rnd(27, 32), rnd(-590, -578), [0xffd44d, 0xff6ab5, 0x62f295, 0x82e6ff, 0xc278ff], 22, 8.5);
+    if (P.stage === W.checkpoints.length - 1) {
+      fireworkT -= dt;
+      if (fireworkT <= 0) {
+        fireworkT = 0.85;
+        spawnBurst(rnd(-7, 7), rnd(27, 32), rnd(-590, -578), [0xffd44d, 0xff6ab5, 0x62f295, 0x82e6ff, 0xc278ff], 22, 8.5);
+      }
     }
   }
 
-  // Fall into sky void -> OOF shatter respawn
-  if (P.y < -10) {
-    triggerRespawn('OOF!');
-    return;
-  }
+  // Void fall -> OOF shatter respawn
+  if (P.y < -10) { triggerRespawn('OOF!'); return; }
 
-  // Animate my Roblox avatar (+ First-Person visibility check!)
+  // Animate avatar
   if (P.avatar) {
     P.avatar.root.position.set(P.x, P.y, P.z);
     P.avatar.root.rotation.y = P.facing;
@@ -905,20 +1199,16 @@ function stepGame(dt) {
     P.avatar.body.visible = !isFP;
     if (P.avatar.nametagSprite) P.avatar.nametagSprite.visible = !isFP;
     animateAvatar(P.avatar, {
-      onGround: P.onGround,
-      moving: mag > 0.08,
-      walkPh: P.walkPh,
-      climbing: P.climbing,
-      emote: P.emote,
-      emoteT: P.emoteT,
-      colaSipT: P.colaSipT,
-      carpetActive: P.carpetActive,
+      onGround: P.onGround, moving: mag > 0.08, walkPh: P.walkPh,
+      climbing: P.climbing, emote: P.emote, emoteT: P.emoteT,
+      colaSipT: P.colaSipT, carpetActive: P.carpetActive,
+      balloonActive: P.balloonActive, bigHead: events.isBigHead(),
     }, dt, clock);
   }
 
-  // Drop shadow directly below player
+  // Landing drop shadow
   let shadowY = null;
-  for (const p of W.platforms) {
+  for (const p of activeWorld.platforms) {
     if (p.state === 'gone') continue;
     const top = p.y + p.h / 2;
     if (top <= P.y + 0.15 && Math.abs(P.x - p.x) <= p.w / 2 + 0.4 && Math.abs(P.z - p.z) <= p.d / 2 + 0.4) {
@@ -936,20 +1226,37 @@ function stepGame(dt) {
     dropShadow.visible = false;
   }
 
-  // Smooth Day -> Gothic Midnight transition past Stage 14 (z < -380)
-  const nightMix = clamp((-P.z - (-W.gothicStartZ)) / 32, 0, 1);
-  scene.background.lerpColors(DAY_SKY, NIGHT_SKY, nightMix);
-  scene.fog.color.copy(scene.background);
-  nightSkyMat.opacity = nightMix;
+  // Sky / Fog transitions (Day -> Gothic Midnight in Obby, Neon Twilight / Disco Fog in Tower!)
+  if (inTower) {
+    if (tower.state.mutators.fogDisco || events.isDisco()) {
+      scene.background.setHSL((clock * 0.15) % 1, 0.55, 0.22);
+      scene.fog.near = 24; scene.fog.far = 85;
+    } else {
+      scene.background.copy(TOWER_SKY);
+      scene.fog.near = 60; scene.fog.far = 175;
+    }
+    scene.fog.color.copy(scene.background);
+    nightSkyMat.opacity = 0.85;
+    starMat.opacity = 0.85;
+  } else {
+    scene.fog.near = 60; scene.fog.far = 175;
+    const nightMix = clamp((-P.z - (-W.gothicStartZ)) / 32, 0, 1);
+    if (events.isDisco()) {
+      scene.background.setHSL((clock * 0.18) % 1, 0.6, 0.35);
+    } else {
+      scene.background.lerpColors(DAY_SKY, NIGHT_SKY, nightMix);
+    }
+    scene.fog.color.copy(scene.background);
+    nightSkyMat.opacity = nightMix;
+    starMat.opacity = nightMix * 0.95;
+    sunLight.intensity = 1.35 - nightMix * 0.65;
+    hemiLight.intensity = 1.15 - nightMix * 0.38;
+  }
   skyDomeDay.position.set(P.x, P.y, P.z);
   skyDomeNight.position.set(P.x, P.y, P.z);
-  starMat.opacity = nightMix * 0.95;
-  sunLight.intensity = 1.35 - nightMix * 0.65;
-  hemiLight.intensity = 1.15 - nightMix * 0.38;
 
   ui.tickBanner(dt);
 
-  // Sync co-op & refresh leaderboard periodically
   coop.pushState({
     x: P.x, y: P.y, z: P.z, facing: P.facing,
     name: SAVE.username, stage: P.stage, rebirths: SAVE.rebirths,
@@ -972,13 +1279,9 @@ function animate(ms) {
   if (P.started) {
     stepGame(dt);
     const dist = P.camDist;
-    const isFP = dist < 2.4;
-    if (isFP) {
+    if (dist < 2.4) {
       camera.position.set(P.x, P.y + 1.98, P.z);
-      const lx = P.x - Math.sin(P.camYaw) * 8;
-      const ly = P.y + 1.98 - Math.sin(P.camPitch - 0.25) * 6;
-      const lz = P.z - Math.cos(P.camYaw) * 8;
-      camera.lookAt(lx, ly, lz);
+      camera.lookAt(P.x - Math.sin(P.camYaw) * 8, P.y + 1.98 - Math.sin(P.camPitch - 0.25) * 6, P.z - Math.cos(P.camYaw) * 8);
     } else {
       const shOff = SAVE.shiftLock ? 0.85 : 0;
       const rx = Math.cos(P.camYaw) * shOff;
@@ -994,8 +1297,11 @@ function animate(ms) {
     camera.lookAt(0, 1.4, -3);
   }
 
-  // Update AI Server Players, Co-op Sister, OOF Ragdolls & Particles
-  bots.update(dt, clock, P.started ? P : null);
+  bots.update(dt, clock, P.started ? P : null, {
+    mode: P.mode,
+    bigHead: events.isBigHead(),
+    towerTargets: tower.state.botTargets,
+  });
   coop.update(dt, clock);
   updateOofRagdolls(scene, dt);
 
@@ -1020,11 +1326,12 @@ function animate(ms) {
 
 ui.init(W.checkpoints, () => P.stage);
 rebuildMyAvatar();
-ui.updateHud(P.stage, W.checkpoints.length);
+ui.updateHud(P.stage, W.checkpoints.length, 'obby', 1);
 refreshLeaderboard();
 requestAnimationFrame(animate);
 
 window.__moblox = {
-  P, SAVE, W, bots,
-  warpToStage, buyOrEquip, handleHotbarPress, triggerEmote, triggerRespawn, triggerRebirth,
+  P, SAVE, W, tower, events, bots,
+  enterMode, warpToStage, buyOrEquip, handleHotbarPress,
+  hatchEgg, buyTowerMutator, triggerEmote, triggerRespawn, triggerRebirth,
 };

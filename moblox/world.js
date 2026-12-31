@@ -132,6 +132,13 @@ export function buildWorld(scene) {
   const LAVA_TEX = makeLavaTex();
   const TRUSS_TEX = makeTrussTex();
 
+  // Nano Banana painted lush meadow grass texture for Pet Plaza!
+  const loader = new THREE.TextureLoader();
+  const GRASS_TEX = loader.load('./assets/tex_grass.jpg');
+  GRASS_TEX.wrapS = GRASS_TEX.wrapT = THREE.RepeatWrapping;
+  GRASS_TEX.colorSpace = THREE.SRGBColorSpace;
+  GRASS_TEX.repeat.set(4, 3.5);
+
   const platforms = [];
   const hazards = [];
   const coins = [];
@@ -147,8 +154,11 @@ export function buildWorld(scene) {
     const isBounce = opts.type === 'bounce';
     const isConv = opts.type === 'conveyor';
     const isLava = opts.type === 'lava';
+    const isGrass = !!opts.grass;
     let tex = null;
-    if (!opts.noStud) {
+    if (isGrass) {
+      tex = GRASS_TEX;
+    } else if (!opts.noStud) {
       if (isBoost) tex = BOOST_TEX;
       else if (isBounce) tex = BOUNCE_TEX;
       else if (isConv) {
@@ -168,15 +178,38 @@ export function buildWorld(scene) {
       }
     }
     return new THREE.MeshStandardMaterial({
-      color: (isBoost || isBounce || isConv || isLava) ? 0xffffff : hex,
+      color: (isBoost || isBounce || isConv || isLava || isGrass) ? 0xffffff : hex,
       map: tex,
-      roughness: opts.transparent ? 0.15 : isLava ? 0.25 : 0.38,
+      roughness: opts.transparent ? 0.14 : isLava ? 0.25 : isGrass ? 0.65 : 0.26,
       metalness: opts.transparent ? 0.12 : 0.08,
       emissive: isLava ? 0xff3b00 : (opts.emissive || 0x000000),
       emissiveIntensity: isLava ? 0.65 : (opts.emissiveIntensity || 0),
       transparent: !!opts.transparent,
       opacity: opts.opacity ?? 1,
     });
+  }
+
+  // Sculpted floating fantasy island underside (faceted warm rock/amethyst cone + orbiting pebbles!)
+  function addIslandBase(x, yTop, z, w, d, gothic = false) {
+    const r = Math.max(w, d) * 0.56;
+    const h = Math.min(7.5, Math.max(2.6, r * 0.68));
+    const rockMat = new THREE.MeshStandardMaterial({
+      color: gothic ? 0x2c1b47 : 0xc48b60,
+      roughness: 0.78,
+      flatShading: true,
+    });
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), rockMat);
+    cone.rotation.x = Math.PI;
+    cone.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
+    cone.position.set(x, yTop - 0.5 - h / 2, z);
+    world.add(cone);
+    // Decorative floating pebble rocks underneath
+    for (let i = 0; i < 3; i++) {
+      const a = i * 2.1 + 0.5;
+      const peb = new THREE.Mesh(new THREE.DodecahedronGeometry(0.45 + (i % 2) * 0.2, 0), rockMat);
+      peb.position.set(x + Math.cos(a) * (r * 0.85), yTop - 1.6 - i * 0.6, z + Math.sin(a) * (r * 0.85));
+      world.add(peb);
+    }
   }
 
   function addPlat(x, y, z, w, h, d, color, extra = {}) {
@@ -228,13 +261,23 @@ export function buildWorld(scene) {
 
   function addDecorTree(x, y, z, leafCol = 0xff9ad5) {
     const g = new THREE.Group();
-    const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.38, 2.2, 7), new THREE.MeshStandardMaterial({ color: 0x7c5032, roughness: 0.85 }));
-    trunk.position.y = 1.1; g.add(trunk);
-    const lm = new THREE.MeshStandardMaterial({ color: leafCol, roughness: 0.55 });
-    const c1 = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 1), lm);
-    c1.position.y = 2.6; g.add(c1);
-    const c2 = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 1), lm);
-    c2.position.set(0.65, 3.1, 0.25); g.add(c2);
+    const trunk = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.24, 0.42, 2.5, 10),
+      new THREE.MeshStandardMaterial({ color: 0x8b5a3c, roughness: 0.8 })
+    );
+    trunk.position.y = 1.25; g.add(trunk);
+    const lm = new THREE.MeshStandardMaterial({ color: leafCol, roughness: 0.42 });
+    const puffs = [
+      [0, 2.9, 0, 1.35],
+      [0.85, 2.6, 0.35, 0.95],
+      [-0.8, 2.65, -0.25, 0.98],
+      [0.15, 3.65, -0.2, 0.92],
+      [-0.3, 2.45, 0.78, 0.82],
+    ];
+    for (const [px, py, pz, pr] of puffs) {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(pr, 12, 10), lm);
+      puff.position.set(px, py, pz); g.add(puff);
+    }
     g.position.set(x, y, z);
     world.add(g);
   }
@@ -268,7 +311,8 @@ export function buildWorld(scene) {
   }
 
   function addCheckpoint(stageIdx, name, x, y, z, gothic = false) {
-    const base = stageIdx === 0 ? null : addPlat(x, y - 0.5, z, 7.8, 1, 7.8, gothic ? 0x3b2459 : 0xffffff);
+    const base = stageIdx === 0 ? null : addPlat(x, y - 0.5, z, 8.2, 1, 8.2, gothic ? 0x3b2459 : 0xffffff);
+    if (stageIdx > 0) addIslandBase(x, y, z, 8.2, 8.2, gothic);
     const reached = stageIdx <= SAVE.maxStage;
     const padMat = new THREE.MeshBasicMaterial({ color: stageIdx === 0 || reached ? 0x32e088 : 0xffd44d });
     const padMesh = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.18, 3.2), padMat);
@@ -364,7 +408,8 @@ export function buildWorld(scene) {
   }
 
   /* ================== STAGE 1: INTERACTIVE PET PLAZA ================== */
-  addPlat(0, -0.5, 2, 22, 1, 18, 0x5be082);
+  addPlat(0, -0.5, 2, 22, 1, 18, 0x5be082, { grass: true });
+  addIslandBase(0, 0, 2, 22, 18, false);
   addCheckpoint(0, 'Pet Plaza', 0, 0, 2, false);
 
   addDecorTree(-9.2, 0, 9.2, 0xff9ad5);
@@ -419,28 +464,70 @@ export function buildWorld(scene) {
   }
 
   // 6 Neon Green Tycoon Step-to-Buy Pads right on the Plaza
-  addTycoonPad(-7.2, 0, -1.8, 'gear',  'speed',   '⚡ Speed Coil',   40);
-  addTycoonPad(7.2,  0, -1.8, 'gear',  'gravity', '🌀 Gravity Coil', 50);
-  addTycoonPad(-3.4, 0, -3.8, 'pets',  'ghost',   '👻 Ghost Pet',    30);
-  addTycoonPad(3.4,  0, -3.8, 'hats',  'crown',   '👑 Crown',        40);
-  addTycoonPad(-5.6, 0, 8.4,  'wings', 'fairy',   '🦋 Fairy Wings',  45);
-  addTycoonPad(5.6,  0, 8.4,  'gear',  'carpet',  '🪄 Magic Carpet', 75);
+  addTycoonPad(-7.2, 0, -1.8, 'gear',  'speed',    '⚡ Speed Coil',   40);
+  addTycoonPad(7.2,  0, -1.8, 'gear',  'gravity',  '🌀 Gravity Coil', 50);
+  addTycoonPad(-3.4, 0, -3.8, 'gear',  'grapple',  '🪝 Grapple Hook', 65);
+  addTycoonPad(3.4,  0, -3.8, 'gear',  'balloons', '🎈 Balloons',     85);
+  addTycoonPad(-5.6, 0, 8.4,  'wings', 'fairy',    '🦋 Fairy Wings',  45);
+  addTycoonPad(5.6,  0, 8.4,  'gear',  'carpet',   '🪄 Magic Carpet', 75);
+
+  // 🗼 Tower of Hell Portal (left Plaza edge)
+  const tpGrp = new THREE.Group();
+  tpGrp.position.set(-9.6, 0, 0.8);
+  const tpRing = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.22, 10, 24), new THREE.MeshBasicMaterial({ color: 0xff5fa2 }));
+  tpRing.position.y = 2.0; tpRing.rotation.y = Math.PI / 2; tpGrp.add(tpRing);
+  const tpCore = new THREE.Mesh(new THREE.CircleGeometry(1.55, 20), new THREE.MeshBasicMaterial({ color: 0x38d6ff, transparent: true, opacity: 0.72, side: THREE.DoubleSide }));
+  tpCore.position.y = 2.0; tpCore.rotation.y = Math.PI / 2; tpGrp.add(tpCore);
+  const tpSign = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeSignTex('🗼 TOWER OF HELL', 'Step In to Climb!', '#261046', '#ff78d4'),
+    transparent: true,
+  }));
+  tpSign.position.set(0, 4.4, 0); tpSign.scale.set(3.4, 1.4, 1); tpGrp.add(tpSign);
+  world.add(tpGrp);
+  const towerPortal = { x: -9.6, y: 0, z: 0.8, ring: tpRing, cool: 0 };
+
+  // 🥚 Mystery Pet Egg Hatchery Stand (right Plaza edge)
+  const eggGrp = new THREE.Group();
+  eggGrp.position.set(9.6, 0, 0.8);
+  const eggBase = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.75, 0.45, 16), new THREE.MeshStandardMaterial({ color: 0xffd44d, roughness: 0.3 }));
+  eggBase.position.y = 0.22; eggGrp.add(eggBase);
+  const eggMesh = new THREE.Mesh(new THREE.SphereGeometry(0.95, 14, 12), new THREE.MeshStandardMaterial({ color: 0xff9ef0, roughness: 0.22, metalness: 0.15 }));
+  eggMesh.scale.set(0.86, 1.18, 0.86); eggMesh.position.y = 1.65; eggGrp.add(eggMesh);
+  const eggSign = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeSignTex('🥚 PET EGGS!', 'Hatch Rare Pets!', '#24143e', '#ffe46b'),
+    transparent: true,
+  }));
+  eggSign.position.set(0, 3.65, 0); eggSign.scale.set(3.3, 1.38, 1); eggGrp.add(eggSign);
+  world.add(eggGrp);
+  const eggStand = { x: 9.6, y: 0, z: 0.8, mesh: eggMesh, cool: 0 };
+
+  // 🎪 Giant Red Admin Abuse Event Button (beside Coin Fountain, clear of spawn camera)
+  const abPed = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.15, 0.32, 16), new THREE.MeshStandardMaterial({ color: 0x262d48 }));
+  abPed.position.set(-4.6, 0.16, 7.2); world.add(abPed);
+  const abBtn = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.82, 0.28, 16), new THREE.MeshBasicMaterial({ color: 0xff2b44 }));
+  abBtn.position.set(-4.6, 0.42, 7.2); world.add(abBtn);
+  const abSign = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: makeSignTex('🎪 ADMIN BUTTON', 'Trigger Chaos Event!', '#3b0b18', '#ff6b8b'),
+    transparent: true,
+  }));
+  abSign.position.set(-4.6, 2.05, 7.2); abSign.scale.set(2.9, 1.18, 1); world.add(abSign);
+  const adminBtn = { x: -4.6, y: 0, z: 7.2, cool: 0 };
 
   addCoin(0, 1.2, -5.0); addCoin(0, 1.2, -7.2);
 
-  /* ================== STAGE 2: PASTEL STONES ================== */
+  /* ================== STAGE 2: PASTEL STONES (generous kid-friendly gaps!) ================== */
   const pastel = [0xff8cc8, 0xffe46b, 0x7ef2c2, 0x7ec8ff, 0xc39bff];
-  addPlat(-1.5, 0.0, -11.5, 3.8, 0.9, 3.8, pastel[0]); addCoin(-1.5, 1.4, -11.5);
-  addPlat(1.6,  0.5, -16.8, 3.8, 0.9, 3.8, pastel[1]); addCoin(1.6,  1.9, -16.8);
-  addPlat(-1.2, 1.0, -22.2, 3.8, 0.9, 3.8, pastel[2]); addCoin(-1.2, 2.4, -22.2);
-  addCheckpoint(1, 'Pastel Stones', 0, 1.5, -29, false);
+  addPlat(-0.9, 0.0,  -10.4, 4.6, 0.9, 4.6, pastel[0]); addCoin(-0.9, 1.4, -10.4);
+  addPlat(1.0,  0.35, -15.4, 4.6, 0.9, 4.6, pastel[1]); addCoin(1.0,  1.8, -15.4);
+  addPlat(-0.9, 0.7,  -20.4, 4.6, 0.9, 4.6, pastel[2]); addCoin(-0.9, 2.2, -20.4);
+  addCheckpoint(1, 'Pastel Stones', 0, 1.1, -26.8, false);
 
   /* ================== STAGE 3: SLIME SPRINGS ================== */
-  addPlat(0, 1.2, -36, 4.4, 0.8, 4.4, 0x52ff6e, { type: 'bounce', emissive: 0x1f8030, emissiveIntensity: 0.4 });
-  addCoin(0, 4.7, -40.5); addCoin(0, 5.5, -43.5);
-  addPlat(0, 3.4, -46.5, 4.4, 0.8, 4.4, 0x52ff6e, { type: 'bounce', emissive: 0x1f8030, emissiveIntensity: 0.4 });
-  addCoin(0, 7.2, -51.5);
-  addCheckpoint(2, 'Slime Springs', 0, 5.5, -57, false);
+  addPlat(0, 1.0, -34.2, 5.0, 0.8, 5.0, 0x52ff6e, { type: 'bounce', emissive: 0x1f8030, emissiveIntensity: 0.4 });
+  addCoin(0, 4.7, -39.2); addCoin(0, 5.5, -42.2);
+  addPlat(0, 3.2, -45.2, 5.0, 0.8, 5.0, 0x52ff6e, { type: 'bounce', emissive: 0x1f8030, emissiveIntensity: 0.4 });
+  addCoin(0, 7.2, -50.8);
+  addCheckpoint(2, 'Slime Springs', 0, 5.4, -56.5, false);
 
   /* ================== STAGE 4: LAVA SWEEPERS ================== */
   addPlat(0, 5.0, -69.5, 9.0, 1.0, 14.5, 0xffd166);
@@ -650,6 +737,9 @@ export function buildWorld(scene) {
     fountainCrown,
     summitTrophy,
     rebirthPortal,
+    towerPortal,
+    eggStand,
+    adminBtn,
     animatedTextures,
     botWaypoints,
     gothicStartZ: -380,

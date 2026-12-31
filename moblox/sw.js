@@ -1,5 +1,5 @@
 // Moblox offline Service Worker — caches the entire 3D game on first visit for Eurostar / offline iPad play.
-const CACHE = 'moblox-v4';
+const CACHE = 'moblox-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -7,10 +7,17 @@ const ASSETS = [
   './state.js',
   './avatar.js',
   './world.js',
+  './tower.js',
+  './events.js',
   './bots.js',
   './coop.js',
   './ui.js',
   './three.module.js',
+  './assets/tex_grass.jpg',
+  './assets/avatar_starlight.jpg',
+  './assets/avatar_ocean.jpg',
+  './assets/avatar_midnight.jpg',
+  './assets/avatar_royal.jpg',
 ];
 
 self.addEventListener('install', e => {
@@ -31,7 +38,7 @@ self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return; // let Firebase fail/retry cleanly on its own
+  if (url.origin !== self.location.origin) return;
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
     const hit = await cache.match(req, { ignoreSearch: true });

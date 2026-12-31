@@ -1,4 +1,4 @@
-// Moblox — Lively AI Roblox Server Players (climb obby, hangout in Plaza, emote, OOF shatter, chat!)
+// Moblox — Lively AI Roblox Server Players (Obby + Tower of Hell climbing, Plaza dance, OOF shatter, Big Head, chat!)
 import { buildRobloxAvatar, animateAvatar, spawnOofRagdoll } from './avatar.js';
 import { rnd, pick } from './state.js';
 
@@ -8,7 +8,7 @@ const BOT_PROFILES = [
     role: 'plaza',
     rebirths: 2,
     style: { shirt: '#ff6ab5', pants: '#274c9c', hair: '#ffd873', skin: '#ffe0c4' },
-    eq: { hat: 'ears', pet: 'kitty', wings: 'fairy', gear: 'speed' },
+    eq: { hat: 'ears', pet: 'axolotl', wings: 'fairy', gear: 'speed' },
     home: { x: -7.2, y: 0.08, z: 4.4 },
   },
   {
@@ -16,7 +16,7 @@ const BOT_PROFILES = [
     role: 'plaza',
     rebirths: 1,
     style: { shirt: '#ffb830', pants: '#341c54', hair: '#5a3826', skin: '#f0c8a4' },
-    eq: { hat: 'witch', pet: 'ghost', wings: 'none', gear: 'cola' },
+    eq: { hat: 'witch', pet: 'capybara', wings: 'none', gear: 'cola' },
     home: { x: 4.2, y: 0.0, z: 5.5 },
   },
   {
@@ -25,7 +25,7 @@ const BOT_PROFILES = [
     rebirths: 1,
     startStage: 1,
     style: { shirt: '#1ed2c5', pants: '#1f3566', hair: '#1d1828', skin: '#f7d5b8' },
-    eq: { hat: 'crown', pet: 'unicorn', wings: 'none', gear: 'speed' },
+    eq: { hat: 'crown', pet: 'boba', wings: 'none', gear: 'grapple' },
   },
   {
     name: 'NeonNinja',
@@ -33,7 +33,7 @@ const BOT_PROFILES = [
     rebirths: 3,
     startStage: 4,
     style: { shirt: '#5e60ce', pants: '#171224', hair: '#78e8ff', skin: '#ffe0c4' },
-    eq: { hat: 'none', pet: 'dragon', wings: 'angel', gear: 'gravity' },
+    eq: { hat: 'none', pet: 'kitsune', wings: 'angel', gear: 'gravity' },
   },
   {
     name: 'MidnightMochi',
@@ -41,7 +41,7 @@ const BOT_PROFILES = [
     rebirths: 0,
     startStage: 8,
     style: { shirt: '#341c54', pants: '#171224', hair: '#ff85d8', skin: '#f5e1d5' },
-    eq: { hat: 'halo', pet: 'bat', wings: 'bat', gear: 'carpet' },
+    eq: { hat: 'halo', pet: 'penguin', wings: 'bat', gear: 'balloons' },
   },
   {
     name: 'StarSkater',
@@ -49,21 +49,21 @@ const BOT_PROFILES = [
     rebirths: 2,
     startStage: 13,
     style: { shirt: '#32d583', pants: '#274c9c', hair: '#d9534f', skin: '#e0ac80' },
-    eq: { hat: 'crown', pet: 'kitty', wings: 'dragon', gear: 'speed' },
+    eq: { hat: 'crown', pet: 'phoenix', wings: 'dragon', gear: 'speed' },
   },
 ];
 
 const BOT_CHAT_LINES = [
   'wait for me!!',
-  'this obby is so cool',
+  'i just hatched a capybara 🦫!!',
   'speed coil go brrr ⚡',
-  'anyone wanna dance at plaza?',
+  'anyone playing Tower of Hell? 🗼',
   'oof i slipped lol 💀',
-  'yay new checkpoint!!',
-  'found a secret chest!!',
+  'grapple hook is SO OP 🪝',
+  'who pressed the admin button?! 🎪',
   'gg!!',
-  'cool avatar!! ✨',
-  'almost at the crown summit!',
+  'omg rainbow balloons 🎈',
+  'my head is HUGE lol',
   'gravity coil is OP 🌀',
   'watch out for the boulders!!',
 ];
@@ -101,9 +101,10 @@ export function createBotManager(scene, waypoints, onBotChat) {
       rebirths: prof.rebirths,
       av,
       stage: prof.role === 'runner' ? (prof.startStage || 1) : 0,
-      x: startWp.x,
-      y: startWp.y,
-      z: startWp.z,
+      x: startWp.x, y: startWp.y, z: startWp.z,
+      towerIdx: 0,
+      towerProg: 0,
+      towerWait: rnd(0.2, 2.0),
       facing: Math.PI,
       walkPh: rnd(0, 6),
       emote: prof.role === 'plaza' ? 'dance' : null,
@@ -120,7 +121,38 @@ export function createBotManager(scene, waypoints, onBotChat) {
     bots.push(bot);
   }
 
-  function update(dt, clock, playerPos) {
+  function resetForTower(towerTargets) {
+    bots.forEach((b, i) => {
+      b.towerIdx = Math.min(i, Math.max(0, towerTargets.length - 2));
+      b.towerProg = 0;
+      b.towerWait = rnd(0.3, 1.8);
+      b.respawnT = 0;
+      b.av.root.visible = true;
+      const wp = towerTargets[b.towerIdx] || { x: 0, y: 0.2, z: 3 };
+      b.x = wp.x + rnd(-0.9, 0.9);
+      b.y = wp.y;
+      b.z = wp.z + rnd(-0.9, 0.9);
+      b.av.root.position.set(b.x, b.y, b.z);
+    });
+  }
+
+  function restoreToObby() {
+    bots.forEach((b, i) => {
+      b.respawnT = 0;
+      b.av.root.visible = true;
+      const wp = b.role === 'runner'
+        ? waypoints[Math.min(b.stage, waypoints.length - 1)]
+        : PLAZA_SPOTS[i % PLAZA_SPOTS.length];
+      b.x = wp.x; b.y = wp.y; b.z = wp.z;
+      b.av.root.position.set(b.x, b.y, b.z);
+    });
+  }
+
+  function update(dt, clock, playerPos, opts = {}) {
+    const mode = opts.mode || 'obby';
+    const bigHead = !!opts.bigHead;
+    const towerTargets = opts.towerTargets || [];
+
     globalChatCooldown -= dt;
     if (globalChatCooldown <= 0) {
       globalChatCooldown = rnd(11, 19);
@@ -133,13 +165,80 @@ export function createBotManager(scene, waypoints, onBotChat) {
     }
 
     for (const b of bots) {
+      if (mode === 'tower' && towerTargets.length > 1) {
+        if (b.respawnT > 0) {
+          b.respawnT -= dt;
+          if (b.respawnT <= 0) {
+            b.towerIdx = Math.max(0, b.towerIdx - 3);
+            b.towerProg = 0;
+            const wp = towerTargets[b.towerIdx];
+            b.x = wp.x; b.y = wp.y; b.z = wp.z;
+            b.av.root.visible = true;
+            b.av.setSpeech('nooo i fell!!', 2.6);
+          }
+          continue;
+        }
+        if (b.towerWait > 0) {
+          b.towerWait -= dt;
+          b.moving = false;
+          b.onGround = true;
+          if (b.emote) b.emoteT += dt;
+        } else {
+          const from = towerTargets[Math.min(b.towerIdx, towerTargets.length - 1)];
+          const nextIdx = Math.min(b.towerIdx + 1, towerTargets.length - 1);
+          const to = towerTargets[nextIdx];
+          if (nextIdx === b.towerIdx) {
+            b.emote = 'cheer';
+            b.emoteT += dt;
+            b.moving = false;
+          } else {
+            const dist = Math.max(1.2, Math.hypot(to.x - from.x, to.y - from.y, to.z - from.z));
+            const spd = b.eq.gear === 'speed' ? 5.8 : 4.6;
+            b.towerProg += (spd / dist) * dt;
+            if (b.towerProg > 0.4 && b.towerIdx > 2 && Math.random() < dt * 0.045) {
+              spawnOofRagdoll(scene, b.x, b.y, b.z, b.facing, b.style);
+              b.av.root.visible = false;
+              b.respawnT = 1.6;
+              continue;
+            }
+            if (b.towerProg >= 1) {
+              b.towerIdx = nextIdx;
+              b.towerProg = 0;
+              b.x = to.x; b.y = to.y; b.z = to.z;
+              b.towerWait = nextIdx === towerTargets.length - 1 ? 8.0 : rnd(0.25, 0.9);
+              b.emote = nextIdx === towerTargets.length - 1 ? 'cheer' : null;
+              b.moving = false;
+              b.onGround = true;
+            } else {
+              const t = b.towerProg;
+              const px = b.x, pz = b.z;
+              b.x = from.x + (to.x - from.x) * t;
+              b.z = from.z + (to.z - from.z) * t;
+              const arc = Math.sin(t * Math.PI) * 1.4;
+              b.y = from.y + (to.y - from.y) * t + arc;
+              b.facing = Math.atan2(-(b.x - px), -(b.z - pz));
+              b.walkPh += dt * 12;
+              b.moving = true;
+              b.onGround = arc < 0.2;
+            }
+          }
+        }
+        b.av.root.position.set(b.x, b.y, b.z);
+        b.av.root.rotation.y = b.facing;
+        animateAvatar(b.av, {
+          onGround: b.onGround, moving: b.moving, walkPh: b.walkPh,
+          emote: b.emote, emoteT: b.emoteT, bigHead,
+          balloonActive: b.eq.gear === 'balloons' && !b.onGround,
+        }, dt, clock);
+        continue;
+      }
+
+      // OBBY MODE
       if (b.respawnT > 0) {
         b.respawnT -= dt;
         if (b.respawnT <= 0) {
           const wp = waypoints[Math.min(b.stage, waypoints.length - 1)];
-          b.x = wp.x + rnd(-1.4, 1.4);
-          b.y = wp.y;
-          b.z = wp.z + rnd(-1.4, 1.4);
+          b.x = wp.x + rnd(-1.4, 1.4); b.y = wp.y; b.z = wp.z + rnd(-1.4, 1.4);
           b.progress = 0;
           b.av.root.visible = true;
           b.av.setSpeech('oof! back again', 2.8);
@@ -159,7 +258,6 @@ export function createBotManager(scene, waypoints, onBotChat) {
           } else {
             b.onGround = true;
             if (b.emote) b.emoteT += dt;
-            // Face towards player when waving nearby
             if (playerPos && Math.hypot(playerPos.x - b.x, playerPos.z - b.z) < 8) {
               b.facing = Math.atan2(-(playerPos.x - b.x), -(playerPos.z - b.z));
             }
@@ -170,8 +268,7 @@ export function createBotManager(scene, waypoints, onBotChat) {
             b.y = 0;
           }
         } else if (b.targetSpot) {
-          const dx = b.targetSpot.x - b.x;
-          const dz = b.targetSpot.z - b.z;
+          const dx = b.targetSpot.x - b.x, dz = b.targetSpot.z - b.z;
           const dist = Math.hypot(dx, dz);
           if (dist < 0.45) {
             b.waitT = rnd(4.5, 9.0);
@@ -190,7 +287,6 @@ export function createBotManager(scene, waypoints, onBotChat) {
           }
         }
       } else {
-        // Runner bot progressing smoothly along obby stages!
         if (b.waitT > 0) {
           b.waitT -= dt;
           b.moving = false;
@@ -198,7 +294,6 @@ export function createBotManager(scene, waypoints, onBotChat) {
           if (b.emote) b.emoteT += dt;
           if (b.waitT <= 0) {
             b.emote = null;
-            // If at summit, rebirth and restart from Stage 1!
             if (b.stage >= waypoints.length - 1) {
               b.rebirths++;
               b.stage = 0;
@@ -217,7 +312,6 @@ export function createBotManager(scene, waypoints, onBotChat) {
           const spd = b.eq.gear === 'speed' ? 8.2 : 6.4;
           b.progress += (spd / totalDist) * dt;
 
-          // Rare comedic OOF shatter mid-stage (only when reasonably close or occasionally)
           if (b.progress > 0.35 && b.progress < 0.72 && Math.random() < dt * 0.055) {
             spawnOofRagdoll(scene, b.x, b.y, b.z, b.facing, b.style);
             b.av.root.visible = false;
@@ -229,9 +323,7 @@ export function createBotManager(scene, waypoints, onBotChat) {
           if (b.progress >= 1) {
             b.stage = nextIdx;
             b.progress = 0;
-            b.x = to.x + rnd(-1.6, 1.6);
-            b.y = to.y;
-            b.z = to.z + rnd(-1.6, 1.6);
+            b.x = to.x + rnd(-1.6, 1.6); b.y = to.y; b.z = to.z + rnd(-1.6, 1.6);
             b.waitT = nextIdx === waypoints.length - 1 ? 6.0 : rnd(1.5, 3.8);
             b.emote = Math.random() < 0.45 ? pick(['cheer', 'dance', 'wave']) : null;
             b.emoteT = 0;
@@ -255,12 +347,10 @@ export function createBotManager(scene, waypoints, onBotChat) {
       b.av.root.position.set(b.x, b.y, b.z);
       b.av.root.rotation.y = b.facing;
       animateAvatar(b.av, {
-        onGround: b.onGround,
-        moving: b.moving,
-        walkPh: b.walkPh,
-        emote: b.emote,
-        emoteT: b.emoteT,
+        onGround: b.onGround, moving: b.moving, walkPh: b.walkPh,
+        emote: b.emote, emoteT: b.emoteT, bigHead,
         carpetActive: b.eq.gear === 'carpet' && !b.onGround,
+        balloonActive: b.eq.gear === 'balloons' && !b.onGround,
       }, dt, clock);
     }
   }
@@ -275,5 +365,13 @@ export function createBotManager(scene, waypoints, onBotChat) {
     }));
   }
 
-  return { bots, update, getLeaderboardRows };
+  function getTowerMarkers(summitY) {
+    return bots.map(b => ({
+      name: b.name,
+      pct: Math.max(0, Math.min(1, b.y / Math.max(1, summitY))),
+      kind: 'bot',
+    }));
+  }
+
+  return { bots, update, resetForTower, restoreToObby, getLeaderboardRows, getTowerMarkers };
 }

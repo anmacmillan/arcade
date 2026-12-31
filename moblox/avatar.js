@@ -1,4 +1,4 @@
-// Moblox — Classic Blocky R6 Roblox Avatar, 3D Gear Visuals, Emotes, Overhead Nametags/Speech & OOF Ragdoll
+// Moblox — Smooth Modern Stylized Roblox Avatar (Rounded R15-style), Kawaii Faces, 12 Plump Adopt-Me Pets, 6 Gears & OOF Ragdoll
 import * as THREE from './three.module.js';
 import { rnd } from './state.js';
 
@@ -15,8 +15,7 @@ function makeNametagTex(name, rebirths = 0, isSister = false) {
   g.lineWidth = 4;
   g.beginPath(); g.roundRect(rx, 14, tw, 56, 20); g.fill(); g.stroke();
   g.fillStyle = rebirths > 0 ? '#ffe87c' : '#ffffff';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
+  g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(label, 192, 43, tw - 20);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -31,20 +30,54 @@ function makeSpeechTex(text) {
   g.font = '800 28px "Avenir Next", "Trebuchet MS", sans-serif';
   const tw = Math.max(120, Math.min(416, g.measureText(clean).width + 44));
   const rx = (440 - tw) / 2;
-  // Classic crisp white Roblox bubble with speech tail
   g.fillStyle = 'rgba(255, 255, 255, 0.96)';
-  g.strokeStyle = '#1d243b';
-  g.lineWidth = 5;
+  g.strokeStyle = '#1d243b'; g.lineWidth = 5;
   g.beginPath(); g.roundRect(rx, 10, tw, 76, 22); g.fill(); g.stroke();
-  g.beginPath();
-  g.moveTo(206, 84); g.lineTo(220, 110); g.lineTo(234, 84);
-  g.closePath(); g.fill();
+  g.beginPath(); g.moveTo(206, 84); g.lineTo(220, 110); g.lineTo(234, 84); g.closePath(); g.fill();
   g.strokeStyle = '#1d243b'; g.lineWidth = 4;
   g.beginPath(); g.moveTo(206, 86); g.lineTo(220, 110); g.lineTo(234, 86); g.stroke();
-  g.fillStyle = '#15192d';
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
+  g.fillStyle = '#15192d'; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(clean, 220, 49, tw - 26);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+// High-res glossy kawaii Roblox face texture mapped cleanly onto the rounded sculpted head!
+function makeKawaiiFaceTex(skinHex = '#ffe0c4') {
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = skinHex;
+  g.fillRect(0, 0, 256, 256);
+
+  // Soft warm shading gradient on cheeks
+  const drawEye = cx => {
+    // Upper curved eyelash
+    g.strokeStyle = '#1b142c'; g.lineWidth = 7; g.lineCap = 'round';
+    g.beginPath(); g.arc(cx, 120, 24, Math.PI * 1.12, Math.PI * 1.88); g.stroke();
+    // Big glossy anime iris
+    const ig = g.createLinearGradient(cx, 100, cx, 148);
+    ig.addColorStop(0, '#18122b');
+    ig.addColorStop(0.65, '#3b246e');
+    ig.addColorStop(1, '#7a5cff');
+    g.fillStyle = ig;
+    g.beginPath(); g.ellipse(cx, 124, 19, 23, 0, 0, Math.PI * 2); g.fill();
+    // Sparkling double star highlights
+    g.fillStyle = '#ffffff';
+    g.beginPath(); g.arc(cx - 7, 114, 7.5, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.arc(cx + 7, 132, 3.8, 0, Math.PI * 2); g.fill();
+    // Rosy cheek blush
+    g.fillStyle = 'rgba(255, 115, 165, 0.42)';
+    g.beginPath(); g.ellipse(cx + (cx < 128 ? -16 : 16), 154, 18, 9, 0, 0, Math.PI * 2); g.fill();
+  };
+  drawEye(84);
+  drawEye(172);
+
+  // Cute happy Roblox smile
+  g.strokeStyle = '#c4466c'; g.lineWidth = 6; g.lineCap = 'round';
+  g.beginPath(); g.arc(128, 152, 18, 0.16 * Math.PI, 0.84 * Math.PI); g.stroke();
+
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
@@ -52,11 +85,11 @@ function makeSpeechTex(text) {
 
 function makeCoilMesh(hex) {
   const grp = new THREE.Group();
-  const mat = new THREE.MeshBasicMaterial({ color: hex });
+  const mat = new THREE.MeshStandardMaterial({ color: hex, emissive: hex, emissiveIntensity: 0.65, roughness: 0.2 });
   for (let i = 0; i < 4; i++) {
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.04, 6, 16), mat);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.036, 8, 20), mat);
     ring.rotation.x = Math.PI / 2 + 0.14;
-    ring.position.y = -0.14 - i * 0.12;
+    ring.position.y = -0.14 - i * 0.11;
     grp.add(ring);
   }
   return grp;
@@ -64,159 +97,369 @@ function makeCoilMesh(hex) {
 
 function makeColaMesh() {
   const grp = new THREE.Group();
-  const can = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.11, 0.11, 0.3, 12),
-    new THREE.MeshLambertMaterial({ color: 0xe63946 })
-  );
-  const band = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.115, 0.115, 0.1, 12),
-    new THREE.MeshBasicMaterial({ color: 0xffd44d })
-  );
-  const top = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.1, 0.1, 0.03, 12),
-    new THREE.MeshBasicMaterial({ color: 0xdce4f0 })
-  );
-  top.position.y = 0.16;
+  const can = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.28, 14), new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.25, metalness: 0.25 }));
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.105, 0.09, 14), new THREE.MeshBasicMaterial({ color: 0xffd44d }));
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.03, 14), new THREE.MeshStandardMaterial({ color: 0xe8eef8, metalness: 0.6, roughness: 0.2 }));
+  top.position.y = 0.15;
   grp.add(can, band, top);
-  grp.position.set(0, -0.68, -0.16);
+  grp.position.set(0, -0.62, -0.14);
   grp.rotation.x = 0.35;
   return grp;
 }
 
 function makeCarpetMesh() {
   const grp = new THREE.Group();
-  const base = new THREE.Mesh(
-    new THREE.BoxGeometry(1.45, 0.09, 2.05),
-    new THREE.MeshBasicMaterial({ color: 0x9b30ff })
-  );
-  const trim = new THREE.Mesh(
-    new THREE.BoxGeometry(1.15, 0.11, 1.75),
-    new THREE.MeshBasicMaterial({ color: 0xffd44d })
-  );
-  const inner = new THREE.Mesh(
-    new THREE.BoxGeometry(0.86, 0.12, 1.42),
-    new THREE.MeshBasicMaterial({ color: 0xff5fa2 })
-  );
+  const base = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.08, 2.08), new THREE.MeshStandardMaterial({ color: 0x9b30ff, emissive: 0x3b0a75, emissiveIntensity: 0.4, roughness: 0.35 }));
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.1, 1.78), new THREE.MeshBasicMaterial({ color: 0xffd44d }));
+  const inner = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.11, 1.44), new THREE.MeshBasicMaterial({ color: 0xff5fa2 }));
   grp.add(base, trim, inner);
+  // Corner tassels
+  const tMat = new THREE.MeshBasicMaterial({ color: 0xffe46b });
+  for (const [tx, tz] of [[-0.72, -1.02], [0.72, -1.02], [-0.72, 1.02], [0.72, 1.02]]) {
+    const t = new THREE.Mesh(new THREE.SphereGeometry(0.1, 8, 8), tMat);
+    t.position.set(tx, 0, tz); grp.add(t);
+  }
   grp.position.set(0, 0.06, 0);
   return grp;
 }
 
+function makeGrappleMesh() {
+  const grp = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.32, 6, 10), new THREE.MeshStandardMaterial({ color: 0x2f3b58, metalness: 0.4, roughness: 0.3 }));
+  body.rotation.x = Math.PI / 2;
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.24, 8), new THREE.MeshBasicMaterial({ color: 0x5ef3a0 }));
+  tip.rotation.x = -Math.PI / 2;
+  tip.position.z = -0.32;
+  grp.add(body, tip);
+  grp.position.set(0, -0.62, -0.18);
+  return grp;
+}
+
+function makeBalloonsMesh() {
+  const grp = new THREE.Group();
+  const cols = [0xff5fa2, 0xffd44d, 0x4dc8ff];
+  const offs = [[-0.28, 1.35, -0.05], [0.0, 1.6, 0.1], [0.28, 1.35, -0.05]];
+  const stringMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  offs.forEach(([bx, by, bz], i) => {
+    const str = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, by, 4), stringMat);
+    str.position.set(bx * 0.5, by * 0.5, bz * 0.5);
+    grp.add(str);
+    const bal = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34, 14, 12),
+      new THREE.MeshStandardMaterial({ color: cols[i], roughness: 0.14, metalness: 0.12 })
+    );
+    bal.scale.set(0.92, 1.14, 0.92);
+    bal.position.set(bx, by + 0.22, bz);
+    grp.add(bal);
+  });
+  grp.position.set(0.56, 1.35, 0.0);
+  return grp;
+}
+
+/* -------- Smooth Plump Adopt-Me-Style 3D Pets (12 Pets!) -------- */
+function buildPetMesh(petId) {
+  const petGrp = new THREE.Group();
+  const eyeM = new THREE.MeshBasicMaterial({ color: 0x161426 });
+  const shineM = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const blushM = new THREE.MeshBasicMaterial({ color: 0xff85b3, transparent: true, opacity: 0.65 });
+
+  const addCuteFace = (dx = 0.12, y = 0.05, z = -0.27, eyeCol = null) => {
+    const mat = eyeCol ? new THREE.MeshBasicMaterial({ color: eyeCol }) : eyeM;
+    for (const sx of [-dx, dx]) {
+      const e = new THREE.Mesh(new THREE.SphereGeometry(0.055, 10, 8), mat);
+      e.position.set(sx, y, z); petGrp.add(e);
+      const sh = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 6), shineM);
+      sh.position.set(sx - 0.016, y + 0.022, z - 0.04); petGrp.add(sh);
+      const bl = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), blushM);
+      bl.scale.set(1.2, 0.65, 0.4);
+      bl.position.set(sx + (sx < 0 ? -0.05 : 0.05), y - 0.065, z + 0.02); petGrp.add(bl);
+    }
+  };
+
+  if (petId === 'ghost') {
+    const gMat = new THREE.MeshStandardMaterial({ color: 0xebfaff, emissive: 0x70d6ff, emissiveIntensity: 0.25, transparent: true, opacity: 0.9, roughness: 0.2 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.26, 0.22, 8, 14), gMat);
+    petGrp.add(body);
+    addCuteFace(0.11, 0.08, -0.24, 0x16243d);
+  } else if (petId === 'bat') {
+    const bMat = new THREE.MeshStandardMaterial({ color: 0x452070, roughness: 0.35 });
+    petGrp.add(new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 12), bMat));
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.2, 8), bMat);
+      ear.position.set(sx * 0.14, 0.26, 0); ear.rotation.z = -sx * 0.22; petGrp.add(ear);
+      const w = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), bMat);
+      w.scale.set(1.3, 0.55, 0.18); w.position.set(sx * 0.36, 0.04, 0.04); petGrp.add(w);
+    }
+    addCuteFace(0.1, 0.05, -0.24, 0xff5232);
+  } else if (petId === 'kitty') {
+    const kMat = new THREE.MeshStandardMaterial({ color: 0xffb8dc, roughness: 0.32 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), kMat);
+    body.scale.set(1.05, 0.94, 1.08); petGrp.add(body);
+    for (const sx of [-0.15, 0.15]) {
+      const ke = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 8), kMat);
+      ke.position.set(sx, 0.26, -0.02); ke.rotation.z = -sx * 1.1; petGrp.add(ke);
+    }
+    addCuteFace(0.11, 0.04, -0.27);
+  } else if (petId === 'corgi') {
+    const fur = new THREE.MeshStandardMaterial({ color: 0xf4a259, roughness: 0.38 });
+    const white = new THREE.MeshStandardMaterial({ color: 0xfff8f0, roughness: 0.4 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.26, 8, 12), fur);
+    body.rotation.x = Math.PI / 2; petGrp.add(body);
+    const ruff = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), white);
+    ruff.position.set(0, -0.06, -0.18); petGrp.add(ruff);
+    for (const sx of [-0.15, 0.15]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.24, 8), fur);
+      ear.position.set(sx, 0.26, -0.14); ear.rotation.z = -sx * 0.9; petGrp.add(ear);
+    }
+    addCuteFace(0.11, 0.07, -0.34);
+  } else if (petId === 'capybara') {
+    const cMat = new THREE.MeshStandardMaterial({ color: 0xa67346, roughness: 0.42 });
+    const snoutM = new THREE.MeshStandardMaterial({ color: 0x7a502f, roughness: 0.42 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.3, 8, 14), cMat);
+    body.rotation.x = Math.PI / 2; petGrp.add(body);
+    const snout = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10), snoutM);
+    snout.scale.set(1.05, 0.78, 0.9); snout.position.set(0, -0.03, -0.34); petGrp.add(snout);
+    const orange = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), new THREE.MeshStandardMaterial({ color: 0xff9f1c, roughness: 0.25 }));
+    orange.position.set(0, 0.32, -0.06); petGrp.add(orange);
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: 0x2ec4b6 }));
+    leaf.scale.set(1.4, 0.4, 0.8); leaf.position.set(0.07, 0.43, -0.06); petGrp.add(leaf);
+    addCuteFace(0.13, 0.08, -0.34);
+  } else if (petId === 'axolotl') {
+    const aMat = new THREE.MeshStandardMaterial({ color: 0xffb8df, roughness: 0.28 });
+    const gillM = new THREE.MeshStandardMaterial({ color: 0xff4d94, emissive: 0x7a0d3c, emissiveIntensity: 0.3, roughness: 0.3 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), aMat);
+    body.scale.set(1.12, 0.92, 1.15); petGrp.add(body);
+    for (const sx of [-1, 1]) {
+      for (const gy of [-0.08, 0.05, 0.17]) {
+        const gill = new THREE.Mesh(new THREE.CapsuleGeometry(0.038, 0.18, 6, 8), gillM);
+        gill.rotation.z = Math.PI / 2 + sx * gy * 1.4;
+        gill.position.set(sx * 0.34, gy, -0.04); petGrp.add(gill);
+      }
+    }
+    addCuteFace(0.13, 0.04, -0.3);
+  } else if (petId === 'boba') {
+    const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.2, 0.52, 16), new THREE.MeshStandardMaterial({ color: 0xf0cfa0, roughness: 0.2, transparent: true, opacity: 0.94 }));
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xff78b8, roughness: 0.2 }));
+    lid.position.y = 0.24;
+    const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.34, 10), new THREE.MeshBasicMaterial({ color: 0x38d6ff }));
+    straw.position.set(0.05, 0.42, 0); straw.rotation.z = -0.18;
+    petGrp.add(cup, lid, straw);
+    for (const [px, pz] of [[-0.08, -0.14], [0.09, -0.14], [0, -0.16]]) {
+      const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.052, 8, 8), eyeM);
+      pearl.position.set(px, -0.17, pz); petGrp.add(pearl);
+    }
+    addCuteFace(0.09, 0.06, -0.23);
+  } else if (petId === 'penguin') {
+    const dark = new THREE.MeshStandardMaterial({ color: 0x2a3960, roughness: 0.3 });
+    const belly = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 });
+    const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.25, 0.22, 8, 14), dark);
+    petGrp.add(body);
+    const bel = new THREE.Mesh(new THREE.SphereGeometry(0.21, 12, 10), belly);
+    bel.scale.set(0.85, 1.05, 0.5); bel.position.set(0, -0.05, -0.18); petGrp.add(bel);
+    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.16, 8), new THREE.MeshBasicMaterial({ color: 0xffa62b }));
+    beak.rotation.x = -Math.PI / 2; beak.position.set(0, 0.05, -0.29); petGrp.add(beak);
+    addCuteFace(0.11, 0.12, -0.24);
+  } else if (petId === 'unicorn') {
+    const uMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.24 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), uMat);
+    body.scale.set(0.98, 0.96, 1.15); petGrp.add(body);
+    const mane = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), new THREE.MeshBasicMaterial({ color: 0xff85d8 }));
+    mane.position.set(0, 0.22, 0.12); petGrp.add(mane);
+    const horn = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.36, 10), new THREE.MeshStandardMaterial({ color: 0xffd740, emissive: 0xaa7700, emissiveIntensity: 0.4, metalness: 0.4, roughness: 0.2 }));
+    horn.position.set(0, 0.34, -0.16); horn.rotation.x = -0.35; petGrp.add(horn);
+    addCuteFace(0.12, 0.05, -0.3);
+  } else if (petId === 'dragon') {
+    const dMat = new THREE.MeshStandardMaterial({ color: 0x6b3cff, roughness: 0.28 });
+    const wingM = new THREE.MeshStandardMaterial({ color: 0xff6e40, emissive: 0x802000, emissiveIntensity: 0.3, roughness: 0.3 });
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.28, 14, 12), dMat);
+    body.scale.set(1.0, 0.94, 1.16); petGrp.add(body);
+    for (const sx of [-1, 1]) {
+      const dw = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), wingM);
+      dw.scale.set(1.35, 0.55, 0.16); dw.position.set(sx * 0.4, 0.1, 0.06); petGrp.add(dw);
+    }
+    addCuteFace(0.12, 0.06, -0.3, 0xffe46b);
+  } else if (petId === 'kitsune') {
+    const kMat = new THREE.MeshStandardMaterial({ color: 0xfff2fa, roughness: 0.25 });
+    const tipM = new THREE.MeshStandardMaterial({ color: 0xff4da6, emissive: 0x801050, emissiveIntensity: 0.4, roughness: 0.25 });
+    petGrp.add(new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), kMat));
+    for (const sx of [-0.15, 0.15]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.28, 8), tipM);
+      ear.position.set(sx, 0.32, -0.04); ear.rotation.z = -sx * 0.8; petGrp.add(ear);
+    }
+    for (const tx of [-0.2, 0, 0.2]) {
+      const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.28, 6, 8), tx === 0 ? tipM : kMat);
+      tail.position.set(tx, 0.12, 0.34); tail.rotation.x = 0.55; petGrp.add(tail);
+    }
+    addCuteFace(0.11, 0.05, -0.26, 0x38d6ff);
+  } else if (petId === 'phoenix') {
+    const pMat = new THREE.MeshStandardMaterial({ color: 0xff6a2b, emissive: 0xaa2800, emissiveIntensity: 0.45, roughness: 0.22 });
+    petGrp.add(new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 12), pMat));
+    const crest = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.34, 8), new THREE.MeshBasicMaterial({ color: 0xffe44d }));
+    crest.position.set(0, 0.36, -0.04); petGrp.add(crest);
+    const wCols = [0xff4da6, 0xffd44d, 0x4dff9b, 0x4dc8ff];
+    for (const sx of [-1, 1]) {
+      const w1 = new THREE.Mesh(new THREE.SphereGeometry(0.28, 10, 8), new THREE.MeshBasicMaterial({ color: wCols[sx > 0 ? 0 : 2] }));
+      w1.scale.set(1.4, 0.45, 0.14); w1.position.set(sx * 0.44, 0.12, 0.04); petGrp.add(w1);
+      const w2 = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), new THREE.MeshBasicMaterial({ color: wCols[sx > 0 ? 1 : 3] }));
+      w2.scale.set(1.3, 0.38, 0.12); w2.position.set(sx * 0.38, -0.08, 0.06); petGrp.add(w2);
+    }
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.04, 8, 20), new THREE.MeshBasicMaterial({ color: 0xfff59d }));
+    halo.rotation.x = Math.PI / 2; halo.position.y = 0.52; petGrp.add(halo);
+    addCuteFace(0.11, 0.06, -0.26, 0xffffff);
+  }
+  petGrp.position.set(1.18, 1.92, 0.25);
+  return petGrp;
+}
+
+/* -------- Smooth Modern Stylized Roblox Character Builder -------- */
 export function buildRobloxAvatar(style, eq = {}, opts = {}) {
   const root = new THREE.Group();
-  const skinMat = new THREE.MeshLambertMaterial({ color: style.skin || '#ffe0c4' });
-  const shirtMat = new THREE.MeshLambertMaterial({ color: style.shirt || '#ff6ab5' });
-  const pantsMat = new THREE.MeshLambertMaterial({ color: style.pants || '#6847b8' });
-  const hairMat = new THREE.MeshLambertMaterial({ color: style.hair || '#ffd873' });
+  const skinCol = style.skin || '#ffe0c4';
+  const skinMat = new THREE.MeshStandardMaterial({ color: skinCol, roughness: 0.42 });
+  const shirtMat = new THREE.MeshStandardMaterial({ color: style.shirt || '#ff6ab5', roughness: 0.36 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: style.pants || '#6847b8', roughness: 0.4 });
+  const hairMat = new THREE.MeshStandardMaterial({ color: style.hair || '#ffd873', roughness: 0.32 });
+  const shoeMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.28 });
 
   const body = new THREE.Group();
   root.add(body);
 
-  const makeLimb = (w, h, d, mat, py) => {
+  // Smooth rounded capsule legs + cute chunky sneakers!
+  const makeLeg = side => {
     const p = new THREE.Group();
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-    m.position.y = py;
-    p.add(m);
+    const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.135, 0.42, 6, 12), pantsMat);
+    leg.position.y = -0.34; p.add(leg);
+    const shoe = new THREE.Mesh(new THREE.CapsuleGeometry(0.135, 0.14, 6, 10), shoeMat);
+    shoe.rotation.x = Math.PI / 2;
+    shoe.position.set(0, -0.68, -0.05); p.add(shoe);
+    p.position.set(side * 0.2, 0.78, 0);
     return p;
   };
+  const lLeg = makeLeg(-1); body.add(lLeg);
+  const rLeg = makeLeg(1); body.add(rLeg);
 
-  // Legs (pivoted at hip y = 0.78)
-  const lLeg = makeLimb(0.36, 0.78, 0.36, pantsMat, -0.39);
-  lLeg.position.set(-0.2, 0.78, 0); body.add(lLeg);
-  const rLeg = makeLimb(0.36, 0.78, 0.36, pantsMat, -0.39);
-  rLeg.position.set(0.2, 0.78, 0); body.add(rLeg);
+  // Sleek rounded torso + flared stylized tunic/skirt hem + collar trim!
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.37, 0.68, 16), shirtMat);
+  torso.position.y = 1.24; body.add(torso);
+  const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.33, 14, 10), shirtMat);
+  shoulders.scale.set(1.18, 0.52, 0.86); shoulders.position.y = 1.54; body.add(shoulders);
+  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.48, 0.28, 16), shirtMat);
+  skirt.position.y = 0.84; body.add(skirt);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.045, 8, 16), shoeMat);
+  collar.rotation.x = Math.PI / 2; collar.position.y = 1.6; body.add(collar);
+  // Tiny star emblem on front of hoodie
+  const badge = new THREE.Mesh(new THREE.OctahedronGeometry(0.085), new THREE.MeshBasicMaterial({ color: 0xffe46b }));
+  badge.scale.set(1, 1, 0.3); badge.position.set(0, 1.32, -0.35); body.add(badge);
 
-  // Torso
-  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.84, 0.44), shirtMat);
-  torso.position.y = 1.2; body.add(torso);
+  // Smooth rounded capsule arms with sleeves & rounded hands!
+  const makeArm = side => {
+    const p = new THREE.Group();
+    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.22, 6, 10), shirtMat);
+    sleeve.position.y = -0.16; p.add(sleeve);
+    const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.28, 6, 10), skinMat);
+    forearm.position.y = -0.44; p.add(forearm);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), skinMat);
+    hand.position.y = -0.62; p.add(hand);
+    p.position.set(side * 0.48, 1.52, 0);
+    return p;
+  };
+  const lArm = makeArm(-1); body.add(lArm);
+  const rArm = makeArm(1); body.add(rArm);
 
-  // Arms (pivoted at shoulder y = 1.56)
-  const lArm = makeLimb(0.3, 0.78, 0.32, skinMat, -0.34);
-  lArm.position.set(-0.58, 1.56, 0); body.add(lArm);
-  const rArm = makeLimb(0.3, 0.78, 0.32, skinMat, -0.34);
-  rArm.position.set(0.58, 1.56, 0); body.add(rArm);
+  // Visible 3D Gears
+  const speedCoil = makeCoilMesh(0xff3048); speedCoil.visible = eq.gear === 'speed'; rArm.add(speedCoil);
+  const gravCoil = makeCoilMesh(0x38d6ff); gravCoil.visible = eq.gear === 'gravity'; rArm.add(gravCoil);
+  const colaCan = makeColaMesh(); colaCan.visible = eq.gear === 'cola'; rArm.add(colaCan);
+  const grappleGun = makeGrappleMesh(); grappleGun.visible = eq.gear === 'grapple'; rArm.add(grappleGun);
+  const carpetMesh = makeCarpetMesh(); carpetMesh.visible = eq.gear === 'carpet'; body.add(carpetMesh);
+  const balloonsMesh = makeBalloonsMesh(); balloonsMesh.visible = eq.gear === 'balloons'; body.add(balloonsMesh);
 
-  // Visible 3D Gear attached to avatar
-  const speedCoil = makeCoilMesh(0xff3048);
-  speedCoil.visible = eq.gear === 'speed';
-  rArm.add(speedCoil);
-
-  const gravCoil = makeCoilMesh(0x38d6ff);
-  gravCoil.visible = eq.gear === 'gravity';
-  rArm.add(gravCoil);
-
-  const colaCan = makeColaMesh();
-  colaCan.visible = eq.gear === 'cola';
-  rArm.add(colaCan);
-
-  const carpetMesh = makeCarpetMesh();
-  carpetMesh.visible = eq.gear === 'carpet';
-  body.add(carpetMesh);
-
-  // Head + cute Roblox cartoon face (facing -Z forward)
+  // Smooth Rounded Sculpted Head with Kawaii Roblox Face Texture!
   const headGrp = new THREE.Group();
-  headGrp.position.y = 1.94; body.add(headGrp);
-  const head = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.58, 0.58), skinMat);
-  headGrp.add(head);
+  headGrp.position.y = 1.98; body.add(headGrp);
 
-  const eyeMat = new THREE.MeshBasicMaterial({ color: 0x161224 });
-  const shineMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  for (const ex of [-0.14, 0.14]) {
-    const eye = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.04), eyeMat);
-    eye.position.set(ex, 0.04, -0.29); headGrp.add(eye);
-    const sh = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.04, 0.045), shineMat);
-    sh.position.set(ex - 0.02, 0.07, -0.295); headGrp.add(sh);
+  const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.35, 20, 16), skinMat);
+  headSphere.scale.set(1.04, 1.02, 0.98);
+  headGrp.add(headSphere);
+
+  // Curved front face decal panel so kawaii eyes & smile sit crisply on front (-Z)!
+  const faceTex = makeKawaiiFaceTex(skinCol);
+  const faceMat = new THREE.MeshBasicMaterial({ map: faceTex });
+  const facePatch = new THREE.Mesh(
+    new THREE.SphereGeometry(0.362, 18, 12, Math.PI * 1.18, Math.PI * 0.64, Math.PI * 0.34, Math.PI * 0.48),
+    faceMat
+  );
+  facePatch.scale.set(1.04, 1.02, 0.98);
+  headGrp.add(facePatch);
+
+  // Sculpted 3D Modern Hairstyle (rounded crown stopping above forehead + side bangs + cute twin ponytails!)
+  const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.382, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.41), hairMat);
+  hairCrown.position.set(0, 0.05, 0.02); headGrp.add(hairCrown);
+  const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.355, 16, 12), hairMat);
+  hairBack.scale.set(1.04, 1.05, 0.62); hairBack.position.set(0, -0.02, 0.24); headGrp.add(hairBack);
+  for (const sx of [-1, 1]) {
+    // Side framing bangs
+    const bang = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.24, 6, 8), hairMat);
+    bang.position.set(sx * 0.31, -0.06, -0.1); bang.rotation.z = sx * 0.14; headGrp.add(bang);
+    // Cute bouncy twin ponytails!
+    const tie = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.032, 6, 12), new THREE.MeshBasicMaterial({ color: 0xffe46b }));
+    tie.position.set(sx * 0.38, 0.14, 0.14); tie.rotation.y = Math.PI / 2; headGrp.add(tie);
+    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.36, 6, 10), hairMat);
+    tail.position.set(sx * 0.46, -0.06, 0.18); tail.rotation.z = sx * 0.32; headGrp.add(tail);
   }
-  const smile = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.045, 0.04), new THREE.MeshBasicMaterial({ color: 0xc94a6a }));
-  smile.position.set(0, -0.11, -0.29); headGrp.add(smile);
-
-  // Hair cap + back hair
-  const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.67, 0.2, 0.64), hairMat);
-  hairTop.position.set(0, 0.25, 0.02); headGrp.add(hairTop);
-  const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.65, 0.18), hairMat);
-  hairBack.position.set(0, -0.05, 0.26); headGrp.add(hairBack);
 
   // Hats
   if (eq.hat === 'crown') {
-    const gMat = new THREE.MeshBasicMaterial({ color: 0xffd740 });
-    const base = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.16, 0.54), gMat);
-    base.position.y = 0.42; headGrp.add(base);
-    for (const [cx, cz] of [[-0.2, -0.2], [0.2, -0.2], [-0.2, 0.2], [0.2, 0.2], [0, -0.22]]) {
-      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 4), gMat);
-      sp.position.set(cx, 0.58, cz); headGrp.add(sp);
+    const gMat = new THREE.MeshStandardMaterial({ color: 0xffd740, emissive: 0x664400, emissiveIntensity: 0.35, metalness: 0.55, roughness: 0.2 });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.24, 0.14, 14), gMat);
+    base.position.y = 0.44; headGrp.add(base);
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI * 2) / 6;
+      const sp = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.2, 6), gMat);
+      sp.position.set(Math.cos(a) * 0.22, 0.58, Math.sin(a) * 0.22); headGrp.add(sp);
     }
   } else if (eq.hat === 'witch') {
-    const wMat = new THREE.MeshLambertMaterial({ color: 0x261240 });
-    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.07, 12), wMat);
-    brim.position.y = 0.36; headGrp.add(brim);
-    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.72, 10), wMat);
-    cone.position.set(0, 0.72, 0.05); cone.rotation.x = 0.14; headGrp.add(cone);
-    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.34, 0.1, 10), new THREE.MeshBasicMaterial({ color: 0xffc83c }));
-    band.position.y = 0.43; headGrp.add(band);
+    const wMat = new THREE.MeshStandardMaterial({ color: 0x2b144a, roughness: 0.4 });
+    const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.58, 0.58, 0.06, 18), wMat);
+    brim.position.y = 0.38; headGrp.add(brim);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.72, 14), wMat);
+    cone.position.set(0, 0.74, 0.05); cone.rotation.x = 0.14; headGrp.add(cone);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.33, 0.09, 14), new THREE.MeshBasicMaterial({ color: 0xffc83c }));
+    band.position.y = 0.44; headGrp.add(band);
   } else if (eq.hat === 'ears') {
-    for (const ex of [-0.22, 0.22]) {
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.28, 4), hairMat);
-      ear.position.set(ex, 0.46, 0); headGrp.add(ear);
+    const innerM = new THREE.MeshBasicMaterial({ color: 0xff9ec8 });
+    for (const sx of [-1, 1]) {
+      const ear = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.28, 10), hairMat);
+      ear.position.set(sx * 0.22, 0.45, -0.02); ear.rotation.z = -sx * 0.25; headGrp.add(ear);
+      const inn = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.18, 8), innerM);
+      inn.position.set(sx * 0.22, 0.43, -0.06); inn.rotation.z = -sx * 0.25; headGrp.add(inn);
     }
   } else if (eq.hat === 'halo') {
-    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.055, 8, 20), new THREE.MeshBasicMaterial({ color: 0xfff08a }));
+    const halo = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.05, 10, 24), new THREE.MeshBasicMaterial({ color: 0xfff08a }));
     halo.rotation.x = Math.PI / 2; halo.position.y = 0.62; headGrp.add(halo);
   }
 
-  // Wings
+  // Smooth Curved Feathered / Butterfly Wings!
   let lWing = null, rWing = null;
   if (eq.wings && eq.wings !== 'none') {
-    const wCol = { fairy: 0xff9ef0, bat: 0x2c1444, angel: 0xffffff, dragon: 0xff5a2b }[eq.wings] || 0xffffff;
-    const wMat = new THREE.MeshBasicMaterial({ color: wCol, side: THREE.DoubleSide, transparent: true, opacity: 0.92 });
+    const wCol = { fairy: 0xff9ef0, bat: 0x3b1a5e, angel: 0xffffff, dragon: 0xff5a2b }[eq.wings] || 0xffffff;
+    const wMat = new THREE.MeshStandardMaterial({
+      color: wCol, emissive: wCol, emissiveIntensity: 0.28,
+      transparent: true, opacity: 0.88, roughness: 0.2,
+    });
     const mkWing = side => {
       const p = new THREE.Group();
-      p.position.set(side * 0.16, 1.38, 0.25);
-      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.62, 0.06), wMat);
-      blade.position.set(side * 0.48, 0.08, 0);
-      p.add(blade);
-      const low = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.42, 0.05), wMat);
-      low.position.set(side * 0.35, -0.34, 0);
-      p.add(low);
+      p.position.set(side * 0.15, 1.38, 0.26);
+      const upper = new THREE.Mesh(new THREE.SphereGeometry(0.46, 12, 10), wMat);
+      upper.scale.set(1.35, 0.72, 0.12);
+      upper.position.set(side * 0.52, 0.18, 0);
+      upper.rotation.z = side * 0.24;
+      p.add(upper);
+      const lower = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), wMat);
+      lower.scale.set(1.15, 0.65, 0.1);
+      lower.position.set(side * 0.38, -0.26, 0.02);
+      lower.rotation.z = -side * 0.2;
+      p.add(lower);
       body.add(p);
       return p;
     };
@@ -224,72 +467,32 @@ export function buildRobloxAvatar(style, eq = {}, opts = {}) {
     rWing = mkWing(1);
   }
 
-  // Floating Pet orbiting the shoulder
   let petGrp = null;
   if (eq.pet && eq.pet !== 'none') {
-    petGrp = new THREE.Group();
-    if (eq.pet === 'ghost') {
-      const gMat = new THREE.MeshBasicMaterial({ color: 0xe8fbff, transparent: true, opacity: 0.9 });
-      petGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.56, 0.46), gMat));
-      for (const ex of [-0.11, 0.11]) {
-        const pe = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.12, 0.05), new THREE.MeshBasicMaterial({ color: 0x16243d }));
-        pe.position.set(ex, 0.06, -0.23); petGrp.add(pe);
-      }
-    } else if (eq.pet === 'bat') {
-      const bMat = new THREE.MeshLambertMaterial({ color: 0x3b1b5e });
-      petGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.38, 0.38), bMat));
-      for (const sx of [-1, 1]) {
-        const bw = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.2, 0.06), bMat);
-        bw.position.set(sx * 0.36, 0.04, 0); petGrp.add(bw);
-        const be = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 0.05), new THREE.MeshBasicMaterial({ color: 0xff5232 }));
-        be.position.set(sx * 0.09, 0.05, -0.2); petGrp.add(be);
-      }
-    } else if (eq.pet === 'kitty') {
-      const kMat = new THREE.MeshLambertMaterial({ color: 0xffb3d6 });
-      petGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.44, 0.44), kMat));
-      for (const sx of [-0.15, 0.15]) {
-        const ke = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.2, 4), kMat);
-        ke.position.set(sx, 0.3, 0); petGrp.add(ke);
-      }
-    } else if (eq.pet === 'unicorn') {
-      const uMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-      petGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.46, 0.52), uMat));
-      const horn = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.36, 6), new THREE.MeshBasicMaterial({ color: 0xffd740 }));
-      horn.position.set(0, 0.36, -0.14); horn.rotation.x = -0.35; petGrp.add(horn);
-    } else if (eq.pet === 'dragon') {
-      const dMat = new THREE.MeshLambertMaterial({ color: 0x6236ff });
-      petGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.46, 0.54), dMat));
-      for (const sx of [-1, 1]) {
-        const dw = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.24, 0.06), new THREE.MeshBasicMaterial({ color: 0xff6e40 }));
-        dw.position.set(sx * 0.42, 0.08, 0.05); petGrp.add(dw);
-      }
-    }
-    petGrp.position.set(1.15, 1.9, 0.3);
+    petGrp = buildPetMesh(eq.pet);
     root.add(petGrp);
   }
 
-  // Overhead 3D Nametag
   let nametagSprite = null;
   if (opts.showNametag !== false) {
     const ntTex = makeNametagTex(opts.name || style.name || 'Player', opts.rebirths || 0, !!opts.isSister);
     nametagSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: ntTex, transparent: true, depthTest: false }));
-    nametagSprite.position.set(0, 2.95, 0);
+    nametagSprite.position.set(0, 2.98, 0);
     nametagSprite.scale.set(2.8, 0.62, 1);
     nametagSprite.renderOrder = 5;
     root.add(nametagSprite);
   }
 
-  // Overhead 3D Speech Bubble (hidden until setSpeech is called)
   const speechSprite = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthTest: false }));
   speechSprite.visible = false;
-  speechSprite.position.set(0, 3.8, 0);
+  speechSprite.position.set(0, 3.84, 0);
   speechSprite.scale.set(3.4, 0.98, 1);
   speechSprite.renderOrder = 6;
   root.add(speechSprite);
 
   const av = {
     root, body, headGrp, lLeg, rLeg, lArm, rArm, lWing, rWing, petGrp,
-    gearMeshes: { speed: speedCoil, gravity: gravCoil, cola: colaCan, carpet: carpetMesh },
+    gearMeshes: { speed: speedCoil, gravity: gravCoil, cola: colaCan, carpet: carpetMesh, grapple: grappleGun, balloons: balloonsMesh },
     nametagSprite,
     speechSprite,
     speechTimer: 0,
@@ -318,21 +521,23 @@ export function buildRobloxAvatar(style, eq = {}, opts = {}) {
 
 export function animateAvatar(av, st, dt, clock) {
   if (!av) return;
-  const { body, lLeg, rLeg, lArm, rArm, lWing, rWing, petGrp, gearMeshes } = av;
+  const { body, headGrp, lLeg, rLeg, lArm, rArm, lWing, rWing, petGrp, gearMeshes } = av;
 
-  // Speech bubble countdown
   if (av.speechTimer > 0) {
     av.speechTimer -= dt;
     if (av.speechTimer <= 0) av.speechSprite.visible = false;
   }
 
-  // Reset body emote transforms
+  const targetHead = st.bigHead ? 2.25 : 1.0;
+  const curS = headGrp.scale.x + (targetHead - headGrp.scale.x) * Math.min(1, dt * 8);
+  headGrp.scale.set(curS, curS, curS);
+  headGrp.position.y = 1.98 + (curS - 1) * 0.32;
+
   body.position.y = 0;
   body.rotation.set(0, 0, 0);
 
   if (st.emote === 'dance') {
-    const b = Math.sin(clock * 9);
-    const b2 = Math.cos(clock * 9);
+    const b = Math.sin(clock * 9), b2 = Math.cos(clock * 9);
     body.position.y = Math.abs(b) * 0.22;
     body.rotation.z = b * 0.16;
     lArm.rotation.set(-1.6 + b * 0.8, 0, -0.4);
@@ -379,6 +584,9 @@ export function animateAvatar(av, st, dt, clock) {
       lArm.rotation.set(-0.35, 0, -0.55);
       rArm.rotation.set(-0.35, 0, 0.55);
       body.position.y = 0.12 + Math.sin(clock * 7) * 0.08;
+    } else if (st.balloonActive) {
+      lArm.rotation.set(-0.5, 0, -0.35);
+      rArm.rotation.set(-2.7, 0, 0.12);
     } else if (!st.onGround) {
       lArm.rotation.set(-2.35, 0, 0);
       rArm.rotation.set(-2.35, 0, 0);
@@ -388,15 +596,15 @@ export function animateAvatar(av, st, dt, clock) {
     }
   }
 
-  // Cola sip overrides right arm briefly
-  if (st.colaSipT > 0) {
-    rArm.rotation.set(-2.15, -0.4, 0);
-  }
+  if (st.colaSipT > 0) rArm.rotation.set(-2.15, -0.4, 0);
 
-  // Carpet hovers beneath feet when equipped
   if (gearMeshes?.carpet) {
     gearMeshes.carpet.position.y = st.carpetActive ? 0.04 + Math.sin(clock * 10) * 0.06 : 0.02;
     gearMeshes.carpet.rotation.z = st.carpetActive ? Math.sin(clock * 6) * 0.08 : 0;
+  }
+  if (gearMeshes?.balloons?.visible) {
+    gearMeshes.balloons.position.y = 1.35 + Math.sin(clock * 5) * 0.1;
+    gearMeshes.balloons.rotation.z = Math.sin(clock * 3.2) * 0.08;
   }
 
   if (lWing && rWing) {
@@ -406,27 +614,28 @@ export function animateAvatar(av, st, dt, clock) {
   }
 
   if (petGrp) {
-    petGrp.position.y = 1.92 + Math.sin(clock * 4.2) * 0.22;
+    petGrp.position.y = 1.94 + Math.sin(clock * 4.2) * 0.22;
     petGrp.rotation.y = Math.sin(clock * 1.6) * 0.35;
   }
 }
 
-/* -------- Classic Roblox Block-Shatter "OOF!" Ragdoll Physics -------- */
+/* -------- Smooth Stylized "OOF!" Ragdoll Physics -------- */
 const ragdollChunks = [];
 
 export function spawnOofRagdoll(scene, x, y, z, facing, style) {
+  const s = style || {};
   const parts = [
-    { dims: [0.62, 0.58, 0.58], col: style.skin || '#ffe0c4', off: [0, 1.94, 0] },
-    { dims: [0.82, 0.84, 0.44], col: style.shirt || '#ff6ab5', off: [0, 1.2, 0] },
-    { dims: [0.3, 0.78, 0.32],  col: style.skin || '#ffe0c4', off: [-0.58, 1.22, 0] },
-    { dims: [0.3, 0.78, 0.32],  col: style.skin || '#ffe0c4', off: [0.58, 1.22, 0] },
-    { dims: [0.36, 0.78, 0.36], col: style.pants || '#6847b8', off: [-0.2, 0.39, 0] },
-    { dims: [0.36, 0.78, 0.36], col: style.pants || '#6847b8', off: [0.2, 0.39, 0] },
+    { geo: () => new THREE.SphereGeometry(0.35, 12, 10), col: s.skin || '#ffe0c4', off: [0, 1.98, 0] },
+    { geo: () => new THREE.CylinderGeometry(0.32, 0.38, 0.72, 10), col: s.shirt || '#ff6ab5', off: [0, 1.22, 0] },
+    { geo: () => new THREE.CapsuleGeometry(0.11, 0.45, 5, 8), col: s.skin || '#ffe0c4', off: [-0.48, 1.24, 0] },
+    { geo: () => new THREE.CapsuleGeometry(0.11, 0.45, 5, 8), col: s.skin || '#ffe0c4', off: [0.48, 1.24, 0] },
+    { geo: () => new THREE.CapsuleGeometry(0.13, 0.45, 5, 8), col: s.pants || '#6847b8', off: [-0.2, 0.4, 0] },
+    { geo: () => new THREE.CapsuleGeometry(0.13, 0.45, 5, 8), col: s.pants || '#6847b8', off: [0.2, 0.4, 0] },
   ];
   const cos = Math.cos(facing), sin = Math.sin(facing);
   for (const p of parts) {
-    const geo = new THREE.BoxGeometry(p.dims[0], p.dims[1], p.dims[2]);
-    const mat = new THREE.MeshLambertMaterial({ color: p.col, transparent: true, opacity: 1 });
+    const geo = p.geo();
+    const mat = new THREE.MeshStandardMaterial({ color: p.col, roughness: 0.35, transparent: true, opacity: 1 });
     const mesh = new THREE.Mesh(geo, mat);
     const ox = p.off[0] * cos + p.off[2] * sin;
     const oz = -p.off[0] * sin + p.off[2] * cos;
@@ -438,11 +647,8 @@ export function spawnOofRagdoll(scene, x, y, z, facing, style) {
       vx: ox * 4.5 + rnd(-3.4, 3.4),
       vy: rnd(4.5, 9.2),
       vz: oz * 4.5 + rnd(-3.4, 3.4),
-      rx: rnd(-8, 8),
-      ry: rnd(-8, 8),
-      rz: rnd(-8, 8),
-      life: 1.05,
-      max: 1.05,
+      rx: rnd(-8, 8), ry: rnd(-8, 8), rz: rnd(-8, 8),
+      life: 1.05, max: 1.05,
     });
   }
 }

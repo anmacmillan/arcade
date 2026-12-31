@@ -1,18 +1,23 @@
-// Moblox — Classic Roblox HUD, Leaderboard, Chat Box, Backpack Hotbar, Emotes & Shop Modal
+// Moblox — Classic Roblox HUD, Leaderboard, Chat, 6-Slot Hotbar, Egg Hatchery, Tower of Hell HUD & Shop
 import {
-  SAVE, persist, PRESETS, CATALOG, EMOTES, QUICK_CHATS,
-  SFX, audio, isMuted, toggleMute, isMusicOn, toggleMusic, startMusicIfEnabled,
+  SAVE, persist, PRESETS, CATALOG, EGGS, RARITY_META, EMOTES, QUICK_CHATS,
+  SFX, audio, isMuted, toggleMute, isMusicOn, toggleMusic, startMusicIfEnabled, coinMult,
 } from './state.js';
+import { TOWER_MUTATORS } from './tower.js';
 
 const $ = id => document.getElementById(id);
 
 export function createUI(actions) {
-  let activeTab = 'gear';
+  let activeTab = 'pets';
   let bannerTimer = 0;
   let chatUnread = 0;
   const chatHistory = [];
 
   const isWide = () => window.innerWidth >= 900;
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+  }
 
   function showBanner(text, secs = 2.6) {
     const b = $('stageBanner');
@@ -36,24 +41,127 @@ export function createUI(actions) {
     setTimeout(() => d.remove(), 1050);
   }
 
-  function updateHud(stageIdx, totalStages) {
-    $('stagePill').textContent = `Stage ${stageIdx + 1} / ${totalStages}`;
+  function updateHud(stageIdx, totalStages, mode = 'obby', towerFloor = 1) {
+    $('stagePill').textContent = mode === 'tower'
+      ? `🗼 Floor ${towerFloor} / 6`
+      : `Stage ${stageIdx + 1} / ${totalStages}`;
     $('coinPill').textContent = `🪙 ${SAVE.coins}`;
     const rb = $('rebirthPill');
     if (rb) {
-      if (SAVE.rebirths > 0) {
+      const hasMeta = SAVE.rebirths > 0 || SAVE.towerWins > 0;
+      if (hasMeta) {
         rb.style.display = 'inline-flex';
-        rb.textContent = `👑 ${SAVE.rebirths} (×${(1 + SAVE.rebirths * 0.5).toFixed(1)})`;
+        const parts = [];
+        if (SAVE.rebirths > 0) parts.push(`👑${SAVE.rebirths}`);
+        if (SAVE.towerWins > 0) parts.push(`🏆${SAVE.towerWins}`);
+        parts.push(`×${coinMult().toFixed(1)}`);
+        rb.textContent = parts.join(' ');
       } else {
         rb.style.display = 'none';
       }
     }
+    const modeBtn = $('modeBtn');
+    if (modeBtn) {
+      modeBtn.textContent = mode === 'tower' ? '🌈 Obby' : '🗼 Tower';
+      modeBtn.classList.toggle('towerActive', mode === 'tower');
+    }
+    const tHud = $('towerHud');
+    if (tHud) tHud.classList.toggle('hidden', mode !== 'tower');
     const sc = $('shopCoins');
     if (sc) sc.textContent = `🪙 ${SAVE.coins}`;
     renderHotbar();
   }
 
-  /* -------- Roblox Backpack Hotbar (Slots 1-4) -------- */
+  /* -------- Active Crazy Event Ticker -------- */
+  function updateEventBar(activeEvent) {
+    const bar = $('eventBar');
+    if (!bar) return;
+    if (!activeEvent) {
+      bar.classList.add('hidden');
+      return;
+    }
+    bar.classList.remove('hidden');
+    bar.style.borderColor = activeEvent.color || '#ffd44d';
+    bar.textContent = `${activeEvent.name}  ·  ${Math.ceil(activeEvent.timeLeft)}s`;
+  }
+
+  /* -------- Tower of Hell HUD (Timer, Vertical Height Bar & Mutators) -------- */
+  function updateTowerHud(towerState, playerY, markers) {
+    const mins = Math.floor(Math.max(0, towerState.timeLeft) / 60);
+    const secs = Math.floor(Math.max(0, towerState.timeLeft) % 60);
+    const tEl = $('towerTimer');
+    if (tEl) {
+      tEl.textContent = `⏱️ ${mins}:${secs < 10 ? '0' : ''}${secs}`;
+      tEl.classList.toggle('urgent', towerState.timeLeft < 25);
+    }
+    const fIdx = Math.min(5, Math.max(0, Math.floor(playerY / towerState.floorH)));
+    const fEl = $('towerFloorName');
+    if (fEl) fEl.textContent = `Floor ${fIdx + 1}/6 · ${towerState.sectionNames[fIdx] || ''}`;
+
+    // Vertical progress markers (0% bottom -> 100% Golden Halo top)
+    const mWrap = $('towerMarkers');
+    if (mWrap) {
+      const mePct = Math.max(0, Math.min(1, playerY / Math.max(1, towerState.summitY)));
+      const all = [{ name: 'YOU', pct: mePct, kind: 'me' }, ...markers];
+      mWrap.innerHTML = all.map(m =>
+        `<div class="tDot ${m.kind}" style="bottom:${(m.pct * 96).toFixed(1)}%" title="${escapeHtml(m.name)}"></div>`
+      ).join('');
+    }
+
+    // Sync active mutator pills
+    const mutEl = $('towerMutators');
+    if (mutEl) {
+      mutEl.querySelectorAll('[data-mut]').forEach(btn => {
+        const id = btn.dataset.mut;
+        btn.classList.toggle('on', !!towerState.mutators[id]);
+      });
+    }
+  }
+
+  function setupTowerMutatorUI() {
+    const mutEl = $('towerMutators');
+    if (!mutEl) return;
+    mutEl.innerHTML =
+      TOWER_MUTATORS.map(m =>
+        `<button class="mutBtn" data-mut="${m.id}" type="button">${m.label} <small>🪙${m.price}</small></button>`
+      ).join('') +
+      `<button class="mutBtn reroll" data-reroll="1" type="button">🔄 New Tower</button>`;
+    mutEl.querySelectorAll('[data-mut]').forEach(btn => {
+      btn.onclick = () => { audio(); actions.onBuyMutator(btn.dataset.mut); };
+    });
+    mutEl.querySelector('[data-reroll]').onclick = () => { audio(); actions.onNewTower(); };
+  }
+
+  /* -------- Animated Mystery Egg Hatching Reveal Overlay -------- */
+  function showEggHatchOverlay(egg, pet, wasDuplicate, refundCoins) {
+    const modal = $('eggModal');
+    const card = $('eggCard');
+    if (!modal || !card) return;
+    const rMeta = RARITY_META[pet.rarity] || RARITY_META.Common;
+    modal.classList.remove('hidden');
+    card.innerHTML = `
+      <div class="eggBig wobble">${egg.emoji}</div>
+      <div class="eggTitle">Hatching ${escapeHtml(egg.name)}...</div>
+      <div class="eggSub">Crack! Crack! ✨</div>
+    `;
+    SFX.eggCrack();
+
+    setTimeout(() => {
+      if (pet.rarity === 'Legendary' || pet.rarity === 'Mythic') SFX.legendary();
+      else SFX.eggHatch();
+      card.innerHTML = `
+        <div class="rarityTag" style="background:${rMeta.color};color:#161224">${pet.rarity.toUpperCase()}</div>
+        <div class="eggBig popIn" style="filter:drop-shadow(0 0 22px ${rMeta.color})">${pet.emoji}</div>
+        <div class="eggTitle" style="color:${rMeta.color}">${escapeHtml(pet.name)}!</div>
+        <div class="eggPerk">${escapeHtml(pet.perk || 'Super Cute Companion!')}</div>
+        <div class="eggSub">${wasDuplicate ? `Already owned! Converted to +${refundCoins} 🪙 bonus!` : 'Equipped on your shoulder!'}</div>
+        <button class="bigBtn" id="eggOkBtn" type="button" style="margin-top:14px;font-size:18px;padding:.4em 1.5em">AWESOME! ▶</button>
+      `;
+      $('eggOkBtn').onclick = () => modal.classList.add('hidden');
+    }, 850);
+  }
+
+  /* -------- Roblox 6-Slot Backpack Hotbar -------- */
   function renderHotbar() {
     const bar = $('hotbar');
     if (!bar) return;
@@ -91,11 +199,7 @@ export function createUI(actions) {
     }).join('');
   }
 
-  /* -------- Roblox Chat Box (Quick-Chat + Custom Input) -------- */
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-  }
-
+  /* -------- Roblox Chat Box -------- */
   function appendChat(name, text, kind = 'bot', rebirths = 0) {
     chatHistory.push({ name, text, kind, rebirths });
     if (chatHistory.length > 26) chatHistory.shift();
@@ -104,9 +208,7 @@ export function createUI(actions) {
       log.innerHTML = chatHistory.map(m => {
         const badge = m.rebirths > 0 ? `<span class="chatCrown">👑${m.rebirths}</span>` : '';
         const cls = m.kind === 'me' ? 'chatMe' : m.kind === 'sister' ? 'chatSis' : m.kind === 'sys' ? 'chatSys' : 'chatBot';
-        if (m.kind === 'sys') {
-          return `<div class="chatLine chatSys">${escapeHtml(m.text)}</div>`;
-        }
+        if (m.kind === 'sys') return `<div class="chatLine chatSys">${escapeHtml(m.text)}</div>`;
         return `<div class="chatLine">${badge}<strong class="${cls}">${escapeHtml(m.name)}:</strong> ${escapeHtml(m.text)}</div>`;
       }).join('');
       log.scrollTop = log.scrollHeight;
@@ -120,22 +222,17 @@ export function createUI(actions) {
 
   function updateChatBadge() {
     const btn = $('chatToggle');
-    if (!btn) return;
-    btn.textContent = chatUnread > 0 ? `💬 ${chatUnread}` : '💬';
+    if (btn) btn.textContent = chatUnread > 0 ? `💬 ${chatUnread}` : '💬';
   }
 
   function submitChatText(raw) {
     const txt = String(raw || '').trim();
     if (!txt) return;
     const lower = txt.toLowerCase();
-    // Classic Roblox /e emote slash commands!
     if (lower.startsWith('/e ')) {
       const cmd = lower.slice(3).trim();
       const found = EMOTES.find(e => e.id === cmd || e.label.toLowerCase() === cmd);
-      if (found) {
-        actions.onEmote(found.id);
-        return;
-      }
+      if (found) { actions.onEmote(found.id); return; }
     }
     actions.onPlayerChat(txt.slice(0, 56));
   }
@@ -143,39 +240,28 @@ export function createUI(actions) {
   function setupChatUI() {
     const chips = $('quickChats');
     if (chips) {
-      chips.innerHTML = QUICK_CHATS.map(q =>
-        `<button class="qChip" type="button">${escapeHtml(q)}</button>`
-      ).join('');
+      chips.innerHTML = QUICK_CHATS.map(q => `<button class="qChip" type="button">${escapeHtml(q)}</button>`).join('');
       chips.querySelectorAll('.qChip').forEach(btn => {
         btn.onclick = () => { audio(); submitChatText(btn.textContent); };
       });
     }
-    const form = $('chatForm');
-    const inp = $('chatInput');
+    const form = $('chatForm'), inp = $('chatInput');
     if (form && inp) {
       form.onsubmit = e => {
-        e.preventDefault();
-        audio();
-        submitChatText(inp.value);
-        inp.value = '';
-        inp.blur();
+        e.preventDefault(); audio();
+        submitChatText(inp.value); inp.value = ''; inp.blur();
       };
-      // Prevent WASD/Space while typing in chat
       inp.addEventListener('keydown', e => e.stopPropagation());
     }
     $('chatToggle').onclick = () => {
       audio();
       const box = $('chatBox');
       box.classList.toggle('hidden');
-      if (!box.classList.contains('hidden')) {
-        chatUnread = 0;
-        updateChatBadge();
-      }
+      if (!box.classList.contains('hidden')) { chatUnread = 0; updateChatBadge(); }
     };
     if (!isWide()) $('chatBox').classList.add('hidden');
   }
 
-  /* -------- Emote Bar & Reset Character -------- */
   function setupEmoteUI() {
     const bar = $('emoteBar');
     if (bar) {
@@ -183,28 +269,18 @@ export function createUI(actions) {
         EMOTES.map(em => `<button class="emBtn" data-em="${em.id}" type="button">${em.emoji} ${em.label}</button>`).join('') +
         `<button class="emBtn reset" data-reset="1" type="button">💀 Reset</button>`;
       bar.querySelectorAll('[data-em]').forEach(btn => {
-        btn.onclick = () => {
-          audio();
-          actions.onEmote(btn.dataset.em);
-          bar.classList.add('hidden');
-        };
+        btn.onclick = () => { audio(); actions.onEmote(btn.dataset.em); bar.classList.add('hidden'); };
       });
-      bar.querySelector('[data-reset]').onclick = () => {
-        audio();
-        actions.onReset();
-        bar.classList.add('hidden');
-      };
+      bar.querySelector('[data-reset]').onclick = () => { audio(); actions.onReset(); bar.classList.add('hidden'); };
     }
-    $('emoteToggle').onclick = () => {
-      audio();
-      $('emoteBar').classList.toggle('hidden');
-    };
+    $('emoteToggle').onclick = () => { audio(); $('emoteBar').classList.toggle('hidden'); };
   }
 
-  /* -------- Shop & Dress-Up Modal -------- */
+  /* -------- Shop Modal (with Mystery Egg Hatchery on Pets tab!) -------- */
   function renderShop(checkpoints, currentStage) {
     const body = $('shopBody');
     $('shopCoins').textContent = `🪙 ${SAVE.coins}`;
+
     if (activeTab === 'style') {
       const makeSwatches = (label, key, cols) => `
         <div style="font-weight:800;margin:8px 0 4px;color:#dfe7ff">${label}</div>
@@ -223,21 +299,12 @@ export function createUI(actions) {
       inp?.addEventListener('keydown', e => e.stopPropagation());
       $('saveNameBtn').onclick = () => {
         const v = (inp?.value || '').trim().slice(0, 18);
-        if (v) {
-          SAVE.username = v;
-          persist();
-          actions.onStyleChange();
-          SFX.buy();
-          popText(`Name: ${v}`);
-        }
+        if (v) { SAVE.username = v; persist(); actions.onStyleChange(); SFX.buy(); popText(`Name: ${v}`); }
       };
       body.querySelectorAll('.swatch').forEach(btn => {
         btn.onclick = () => {
           SAVE.style[btn.dataset.k] = btn.dataset.c;
-          persist();
-          actions.onStyleChange();
-          renderShop(checkpoints, currentStage);
-          SFX.coin();
+          persist(); actions.onStyleChange(); renderShop(checkpoints, currentStage); SFX.coin();
         };
       });
       return;
@@ -263,17 +330,43 @@ export function createUI(actions) {
       return;
     }
 
+    let prefixHtml = '';
+    if (activeTab === 'pets') {
+      prefixHtml = `
+        <div class="eggBannerHead">🥚 Mystery Pet Eggs — Hatch Rare, Legendary &amp; Mythic Pets!</div>
+        <div class="eggGrid">${EGGS.map(egg => `
+          <button class="eggShopCard" data-egg="${egg.id}" type="button">
+            <span class="itemEmoji">${egg.emoji}</span>
+            <span class="itemTitle">${egg.name}</span>
+            <span class="itemDesc">${egg.desc}</span>
+            <span class="itemPrice">Hatch · 🪙 ${egg.price}</span>
+          </button>`).join('')}
+        </div>
+        <div class="eggBannerHead" style="margin-top:12px">🐾 Pet Collection (${SAVE.owned.pets.length - 1} / ${CATALOG.pets.length - 1})</div>`;
+    }
+
     const eqKey = activeTab === 'pets' ? 'pet' : activeTab === 'hats' ? 'hat' : activeTab === 'trails' ? 'trail' : activeTab === 'gear' ? 'gear' : 'wings';
-    body.innerHTML = `<div class="shopGrid">${CATALOG[activeTab].map(it => {
+    body.innerHTML = prefixHtml + `<div class="shopGrid">${CATALOG[activeTab].map(it => {
       const owned = SAVE.owned[activeTab].includes(it.id);
       const eq = SAVE.eq[eqKey] === it.id;
+      const rMeta = it.rarity ? RARITY_META[it.rarity] : null;
+      const rBadge = (it.rarity && it.id !== 'none')
+        ? `<span class="miniRarity" style="color:${rMeta.color}">${it.rarity}</span>` : '';
       return `<button class="itemCard ${eq ? 'eq' : owned ? 'owned' : ''}" data-item="${it.id}" type="button">
+        ${rBadge}
         <span class="itemEmoji">${it.emoji}</span>
         <span class="itemTitle">${it.name}</span>
-        ${it.desc ? `<span class="itemDesc">${it.desc}</span>` : ''}
+        ${it.perk ? `<span class="itemPerk">${it.perk}</span>` : it.desc ? `<span class="itemDesc">${it.desc}</span>` : ''}
         <span class="itemPrice">${eq ? '✓ Equipped' : owned ? 'Equip' : `🪙 ${it.price}`}</span>
       </button>`;
     }).join('')}</div>`;
+
+    body.querySelectorAll('[data-egg]').forEach(btn => {
+      btn.onclick = () => {
+        audio();
+        actions.onHatchEgg(btn.dataset.egg);
+      };
+    });
     body.querySelectorAll('[data-item]').forEach(btn => {
       btn.onclick = () => actions.onBuyOrEquip(activeTab, btn.dataset.item);
     });
@@ -286,10 +379,10 @@ export function createUI(actions) {
     $('shopModal').classList.remove('hidden');
   }
 
-  /* -------- Wire Buttons & Portal -------- */
   function init(checkpoints, getStage) {
     setupChatUI();
     setupEmoteUI();
+    setupTowerMutatorUI();
 
     const nameInput = $('portalName');
     if (nameInput) {
@@ -322,7 +415,17 @@ export function createUI(actions) {
       $('portal').classList.add('hidden');
       $('hud').classList.add('on');
       $('touchWrap').classList.add('on');
-      actions.onStart();
+      actions.onStart('obby');
+    };
+    $('playTowerBtn').onclick = () => {
+      const v = (nameInput?.value || '').trim().slice(0, 18);
+      if (v) { SAVE.username = v; persist(); }
+      audio();
+      startMusicIfEnabled();
+      $('portal').classList.add('hidden');
+      $('hud').classList.add('on');
+      $('touchWrap').classList.add('on');
+      actions.onStart('tower');
     };
 
     $('shopTabs').querySelectorAll('.tabBtn').forEach(btn => {
@@ -333,28 +436,19 @@ export function createUI(actions) {
         renderShop(checkpoints, getStage());
       };
     });
-    $('shopBtn').onclick = () => {
-      audio();
-      renderShop(checkpoints, getStage());
-      $('shopModal').classList.remove('hidden');
-    };
+    $('shopBtn').onclick = () => { audio(); renderShop(checkpoints, getStage()); $('shopModal').classList.remove('hidden'); };
+    $('eggQuickBtn').onclick = () => { audio(); openShopTab('pets', checkpoints, getStage()); };
     $('closeShop').onclick = () => $('shopModal').classList.add('hidden');
     $('plazaBtn').onclick = () => { audio(); actions.onWarp(0); };
+    $('modeBtn').onclick = () => { audio(); actions.onToggleMode(); };
+    $('eventTriggerBtn').onclick = () => { audio(); actions.onTriggerCrazyEvent(); };
 
-    // Leaderboard collapse
-    $('lbToggle').onclick = () => {
-      audio();
-      $('lbBox').classList.toggle('hidden');
-    };
+    $('lbToggle').onclick = () => { audio(); $('lbBox').classList.toggle('hidden'); };
     if (window.innerWidth < 740) $('lbBox').classList.add('hidden');
 
-    // Shift-Lock toggle
     const syncShiftBtn = () => {
       const b = $('shiftBtn');
-      if (b) {
-        b.classList.toggle('active', SAVE.shiftLock);
-        b.textContent = SAVE.shiftLock ? '🔒 Lock' : '🔓';
-      }
+      if (b) { b.classList.toggle('active', SAVE.shiftLock); b.textContent = SAVE.shiftLock ? '🔒' : '🔓'; }
     };
     syncShiftBtn();
     $('shiftBtn').onclick = () => {
@@ -362,10 +456,9 @@ export function createUI(actions) {
       SAVE.shiftLock = !SAVE.shiftLock;
       persist();
       syncShiftBtn();
-      showBanner(SAVE.shiftLock ? '🔒 Shift-Lock ON (Precision Jump)' : '🔓 Shift-Lock OFF', 1.4);
+      showBanner(SAVE.shiftLock ? '🔒 Shift-Lock ON' : '🔓 Shift-Lock OFF', 1.4);
     };
 
-    // Music & SFX toggles
     const syncAudioBtns = () => {
       $('muteBtn').textContent = isMuted() ? '🔇' : '🔊';
       $('musicBtn').textContent = isMusicOn() ? '🎵' : '🔕';
@@ -386,6 +479,9 @@ export function createUI(actions) {
     tickBanner,
     popText,
     updateHud,
+    updateEventBar,
+    updateTowerHud,
+    showEggHatchOverlay,
     renderHotbar,
     renderLeaderboard,
     appendChat,
