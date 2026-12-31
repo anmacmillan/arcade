@@ -376,37 +376,7 @@
     box-shadow: 0 7px 0 #8a2c5a, 0 12px 28px rgba(0, 0, 0, .45);
   }
 
-  /* Dress to Impress Fashion Show HUD */
-  #fashionHud.hidden { display: none; }
-  #fashionThemeBar {
-    pointer-events: auto;
-    position: absolute; top: max(54px, calc(env(safe-area-inset-top) + 46px)); left: 50%;
-    transform: translateX(-50%);
-    background: rgba(42, 12, 58, .92); border: 2.5px solid #ffd44d;
-    border-radius: 18px; padding: 7px 16px; text-align: center;
-    max-width: 90vw; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,.5);
-  }
-  .fThemeBtns { display: flex; justify-content: center; gap: 7px; margin-top: 6px; }
-  .fChip.walkNow { background: linear-gradient(135deg, #ff5fa2, #ffd44d); color: #201204; border-color: #fff5c0; }
-  #fashionThemeBar strong { display: block; font-size: clamp(14px, 2vw, 19px); color: #ffe57f; }
-  .fHint { font-size: 12px; color: #f5d8ff; font-weight: 700; }
-  #fashionWardrobe {
-    pointer-events: auto;
-    position: absolute; right: max(12px, env(safe-area-inset-right));
-    top: max(118px, calc(env(safe-area-inset-top) + 110px));
-    bottom: max(14px, env(safe-area-inset-bottom));
-    width: min(320px, 46vw); overflow-y: auto;
-    background: rgba(24, 14, 48, .88); border: 2.5px solid #ff9ef0;
-    border-radius: 20px; padding: 12px; backdrop-filter: blur(8px);
-    box-shadow: 0 12px 32px rgba(0,0,0,.6); z-index: 18;
-  }
-  @media (max-width: 640px) {
-    #fashionWardrobe { width: calc(100vw - 24px); top: auto; max-height: 44vh; }
-  }
-  #fashionWardrobe.hidden, #fashionRunwayBar.hidden, #fashionPodiumBox.hidden { display: none; }
-  .fTitle { font-weight: 900; font-size: 14.5px; color: #ffe57f; margin-bottom: 6px; }
-  .fTitle small { font-weight: 700; color: #d8c8ff; font-size: 11px; }
-  .fSec { font-weight: 800; font-size: 12px; color: #ffc8f0; margin: 7px 0 4px; }
+  /* Choice chips (Shop > Avatar) */
   .fRow { display: flex; flex-wrap: wrap; gap: 5px; }
   .fChip {
     font-family: inherit; font-weight: 800; font-size: 11.5px;
@@ -415,28 +385,6 @@
     padding: 4px 9px; cursor: pointer; touch-action: manipulation;
   }
   .fChip.on { background: #ffd44d; color: #201204; border-color: #fff6c4; }
-  .fSw { width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid rgba(255,255,255,.35); cursor: pointer; }
-  .fSw.on { border-color: #ffd44d; transform: scale(1.16); }
-
-  #fashionRunwayBar, #fashionPodiumBox {
-    pointer-events: auto;
-    position: absolute; left: 50%; bottom: max(18px, env(safe-area-inset-bottom));
-    transform: translateX(-50%); width: min(560px, 92vw);
-    background: rgba(26, 12, 50, .92); border: 2.5px solid #ffd44d;
-    border-radius: 20px; padding: 12px 14px; text-align: center;
-    box-shadow: 0 12px 34px rgba(0,0,0,.65); z-index: 20;
-  }
-  .fWalkLbl { font-weight: 900; font-size: 14.5px; color: #ffe57f; margin-bottom: 8px; }
-  .fPoseRow { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
-  .starVoteBtn {
-    font-family: inherit; font-weight: 900; font-size: 13px;
-    background: linear-gradient(180deg, #fff099, #ffbf2e); color: #241404;
-    border: 0; border-radius: 999px; padding: 6px 12px; cursor: pointer;
-  }
-  .starVoteBtn:active { transform: scale(.93); }
-  .fRankList { display: flex; flex-direction: column; gap: 4px; margin: 6px 0; }
-  .fRankRow { display: flex; justify-content: space-between; padding: 5px 10px; border-radius: 10px; background: rgba(255,255,255,.08); font-weight: 800; font-size: 13.5px; }
-  .fRankRow.me { background: rgba(255,212,77,.24); color: #fff2a6; border: 1.5px solid #ffd44d; }
   .bigBtn:active { transform: translateY(4px); }
 
   /* Shop & Egg Hatching Modal */
@@ -512,15 +460,163 @@
   .swatch { width: 34px; height: 34px; border-radius: 50%; cursor: pointer; border: 3px solid rgba(255,255,255,.35); }
   .swatch.on { border-color: #ffd44d; transform: scale(1.14); }
 
-  /* Responsive cascade placed last so 2-row top HUD never overlaps Chat, Leaderboard, or Fashion Theme bar */
+  /* Responsive cascade placed last so 2-row top HUD never overlaps Chat or Leaderboard */
   @media (max-width: 1260px) {
-    #chatBox, #lbBox, #towerTopPill, #fashionThemeBar { top: max(92px, calc(env(safe-area-inset-top) + 84px)); }
-    #fashionWardrobe { top: max(154px, calc(env(safe-area-inset-top) + 146px)); }
+    #chatBox, #lbBox, #towerTopPill { top: max(92px, calc(env(safe-area-inset-top) + 84px)); }
   }
   @media (max-width: 900px) {
     #stageBanner { top: max(94px, calc(env(safe-area-inset-top) + 86px)); }
     #eventBar { top: max(130px, calc(env(safe-area-inset-top) + 122px)); }
   }
+
+  /* ================= Maison Moblox: Dress to Impress boutique UI ================= */
+  body {
+    --ink: #54203c; --ink2: #8a5670; --rasp: #cf2f68; --rasp2: #ec5f8f; --rose: #f3b9c4;
+    --gilt: #cf9a55; --cream: #fffaf4; --shell: #fdeeea; --hudB: 52px;
+    --serif: "Didot", "Bodoni 72", "Bodoni MT", Georgia, serif;
+  }
+  #fashionHud.hidden, #fashionWardrobe.hidden, #fashionRunwayBar.hidden, #fashionPodiumBox.hidden, #studioSpin.hidden { display: none; }
+
+  /* The whole HUD changes clothes in the salon */
+  body[data-mode="fashion"] .pill { background: rgba(255, 250, 244, .95); color: var(--ink); border-color: #ecc9b4; box-shadow: 0 3px 10px rgba(110, 40, 60, .20); backdrop-filter: none; }
+  body[data-mode="fashion"] .pill.stage { border-color: var(--rose); }
+  body[data-mode="fashion"] .pill.gold { border-color: var(--gilt); color: #8a5a14; }
+  body[data-mode="fashion"] .pill.rebirth { border-color: #d9b3ea; color: #6b3a86; }
+  body[data-mode="fashion"] .pillBtn.shop { background: linear-gradient(135deg, #f0628f, #cf2f68); color: #fff; border-color: #ffd7e2; }
+  body[data-mode="fashion"] .pillBtn.towerActive { background: linear-gradient(135deg, #fff, #ffeaf0); color: var(--ink); border-color: var(--rose); }
+  body[data-mode="fashion"] #shiftBtn, body[data-mode="fashion"] #lbToggle, body[data-mode="fashion"] #zoomBtn { display: none; }
+  body[data-mode="fashion"] #chatBox { background: rgba(255, 250, 244, .95); border-color: #ecc9b4; backdrop-filter: none; box-shadow: 0 6px 18px rgba(110, 40, 60, .18); top: calc(var(--hudB) + 8px); }
+  body[data-mode="fashion"] .chatLine { color: var(--ink); }
+  body[data-mode="fashion"] .chatMe, body[data-mode="fashion"] .chatSis { color: var(--rasp); }
+  body[data-mode="fashion"] .chatBot, body[data-mode="fashion"] .chatSys { color: #7d4f91; }
+  body[data-mode="fashion"] .qChip { background: #fbe3e2; color: var(--ink); border-color: #f0c8c4; }
+  body[data-mode="fashion"] #chatInput { background: #fff; color: var(--ink); border-color: #e7c5bb; }
+  body[data-mode="fashion"] #chatSend { background: var(--rasp); }
+  body[data-mode="fashion"] #stageBanner, body[data-mode="fashion"] #eventBar { top: calc(var(--hudB) + 96px); background: rgba(255, 250, 244, .97); border-color: var(--gilt); color: var(--ink); text-shadow: none; }
+  body[data-mode="fashion"] #jumpBtn { background: radial-gradient(circle at 35% 28%, #ff9dbb, #d93d74 78%); color: #fff; box-shadow: 0 6px 0 #96214c, 0 10px 22px rgba(110, 40, 60, .35); }
+  body[data-mode="fashion"] #joyBase { background: radial-gradient(circle, rgba(255,255,255,.35), rgba(207, 80, 120, .30)); border-color: rgba(255, 250, 244, .85); }
+  body[data-mode="fashion"] #joyKnob { background: radial-gradient(circle at 35% 30%, #fff, #ffd9e0); border-color: var(--rasp); }
+  body[data-mode="fashion"] #emoteBar { background: var(--cream); border-color: var(--gilt); }
+  body[data-mode="fashion"] .emBtn { background: #fbe3e2; color: var(--ink); border-color: #f0c8c4; }
+  body[data-mode="fashion"] .pop { color: #fff6dc; -webkit-text-stroke: 2px #a3275a; }
+  /* Clear the stage while she is dressing, judging or on the podium */
+  body[data-mode="fashion"][data-salon="studio"] #chatBox, body[data-mode="fashion"][data-salon="studio"] #chatToggle, body[data-mode="fashion"][data-salon="studio"] #touchWrap,
+  body[data-mode="fashion"][data-salon="judge"] #chatBox, body[data-mode="fashion"][data-salon="judge"] #touchWrap,
+  body[data-mode="fashion"][data-salon="strut"] #chatBox, body[data-mode="fashion"][data-salon="podium"] #chatBox, body[data-mode="fashion"][data-salon="podium"] #touchWrap { display: none; }
+
+  .bqBtn {
+    font-family: inherit; font-weight: 800; font-size: 14.5px; line-height: 1.1; min-height: 44px;
+    color: var(--ink); background: #fff; border: 2px solid #ecc3b6; border-radius: 999px; padding: 8px 15px;
+    cursor: pointer; touch-action: manipulation; white-space: nowrap; transition: transform .1s;
+  }
+  .bqBtn:active, .wCard:active, .wGem:active { transform: scale(.95); }
+  .bqBtn.go { color: #fff; border-color: #ffd0dc; background: linear-gradient(180deg, var(--rasp2), var(--rasp)); box-shadow: 0 3px 0 #96214c; }
+  .bqBtn:focus-visible, .wTab:focus-visible, .wCard:focus-visible, .wGem:focus-visible, .wClose:focus-visible { outline: 3px solid #6a3fb5; outline-offset: 2px; }
+
+  /* Theme invitation */
+  #fashionThemeBar {
+    pointer-events: auto; position: absolute; top: calc(var(--hudB) + 8px); left: 50%; transform: translateX(-50%);
+    background: linear-gradient(180deg, var(--cream), var(--shell)); color: var(--ink); text-align: center;
+    border: 1.5px solid var(--gilt); outline: 1.5px solid rgba(207, 154, 85, .35); outline-offset: -7px;
+    border-radius: 18px; padding: 12px 20px; box-shadow: 0 8px 22px rgba(110, 40, 60, .24); z-index: 20; max-width: 88vw; box-sizing: border-box;
+  }
+  .tcKicker { font-size: 12px; font-weight: 700; color: var(--ink2); margin-bottom: 2px; }
+  .tcName { font-family: var(--serif); font-weight: 700; font-size: 22px; line-height: 1.12; color: var(--ink); }
+  .tcHint { font-size: 13px; font-weight: 600; color: var(--ink2); line-height: 1.3; margin-top: 4px; }
+  .tcTime { font-family: "Avenir Next", system-ui, sans-serif; font-variant-numeric: tabular-nums; font-weight: 800; font-size: 15px; color: var(--rasp); }
+  .tcTime.hurry { animation: pulseFast .8s infinite; }
+  .tcBtns { display: flex; gap: 8px; justify-content: center; margin-top: 9px; }
+  body[data-salon="studio"] #fashionThemeBar { left: max(12px, env(safe-area-inset-left)); transform: none; width: 216px; text-align: left; padding: 15px 17px 13px; }
+  .tcList { list-style: none; margin: 11px 0 0; padding: 10px 0 0; border-top: 1px solid #eccdbd; display: grid; gap: 7px; }
+  .tcList li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 700; color: var(--ink2); line-height: 1.2; }
+  .tcList b { flex: none; width: 19px; height: 19px; border-radius: 50%; border: 2px solid #e3b9a9; box-sizing: border-box; font-size: 12px; line-height: 15px; text-align: center; color: #fff; }
+  .tcList li.ok { color: var(--ink); }
+  .tcList li.ok b { background: #35a573; border-color: #35a573; }
+  .tcDots { display: inline-flex; gap: 5px; } .tcDots i { width: 17px; height: 17px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 1px #d9ab9b; }
+  .tcFoot { display: flex; justify-content: space-between; align-items: center; margin-top: 11px; }
+  .tcStars { font-size: 19px; letter-spacing: 1px; color: #e09a2b; } .tcStars em { font-style: normal; color: #edd3c4; }
+
+  /* The Wardrobe */
+  #fashionWardrobe {
+    pointer-events: auto; position: absolute; right: max(12px, env(safe-area-inset-right));
+    top: calc(var(--hudB) + 8px); bottom: max(12px, env(safe-area-inset-bottom)); width: clamp(336px, 29vw, 420px);
+    display: flex; flex-direction: column; overflow: hidden; box-sizing: border-box; color: var(--ink);
+    background: linear-gradient(170deg, #fffdf9 0%, #fff3ec 46%, #fbe2e4 100%);
+    border: 1.5px solid var(--gilt); border-radius: 26px; box-shadow: 0 14px 34px rgba(110, 40, 60, .30); z-index: 18;
+  }
+  .wHead { display: flex; align-items: center; justify-content: space-between; padding: 12px 12px 6px 20px; }
+  .wHead h2 { margin: 0; font-family: var(--serif); font-weight: 700; font-size: 27px; line-height: 1; color: var(--ink); }
+  .wClose { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #f8dcd9; color: var(--ink); font-size: 17px; font-weight: 800; cursor: pointer; touch-action: manipulation; }
+  .pdPrize { margin: -4px 0 12px; text-align: center; font-weight: 800; color: #a3275a; }
+  .wTabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; padding: 0 10px; }
+  .wTab { font-family: inherit; font-weight: 800; font-size: 12px; color: var(--ink2); background: none; border: 0; border-radius: 15px; padding: 6px 0 7px; min-height: 54px; cursor: pointer; touch-action: manipulation; }
+  .wTab span { display: block; font-size: 21px; line-height: 1.2; }
+  .wTab.on { color: #fff; background: linear-gradient(180deg, var(--rasp2), var(--rasp)); box-shadow: 0 3px 9px rgba(207, 47, 104, .36); }
+  .wPanel { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 12px 14px 14px; margin-top: 6px; border-top: 1px solid #f0cfc4; scrollbar-width: thin; scrollbar-color: #e9b3b4 transparent; }
+  .wGrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+  .wCard { position: relative; font-family: inherit; color: var(--ink); background: #fff; border: 2.5px solid #f4dad2; border-radius: 19px; padding: 5px 5px 0; cursor: pointer; touch-action: manipulation; text-align: center; transition: transform .1s; }
+  .wPic { display: block; height: clamp(104px, 18.6vh, 186px); border-radius: 13px; overflow: hidden; background: radial-gradient(circle at 50% 40%, #fff8f3, #f6d3d6); background-size: cover; }
+  .wPic img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; display: block; pointer-events: none; }
+  .wCard.cloth .wPic { height: clamp(70px, 11.4vh, 118px); background-size: 118px; background-position: center; box-shadow: inset 0 0 0 1px rgba(110, 40, 60, .12); }
+  .wWait, .wNone { display: flex; height: 100%; align-items: center; justify-content: center; font-size: 34px; opacity: .55; }
+  .wNone { font-family: var(--serif); font-style: italic; font-size: 22px; color: var(--ink2); opacity: 1; }
+  .wName { display: block; font-weight: 800; font-size: 13.5px; line-height: 1.15; padding: 8px 2px 9px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .wCard.on { border-color: var(--rasp); background: #fff1f3; box-shadow: 0 4px 13px rgba(207, 47, 104, .24); }
+  .wCard.on::after, .wGem.on::after { content: "✓"; position: absolute; font-weight: 900; color: #fff; }
+  .wCard.on::after { top: -7px; right: -6px; width: 26px; height: 26px; line-height: 25px; border-radius: 50%; background: var(--rasp); border: 2px solid #fff; font-size: 15px; }
+  .wSec { font-size: 14px; font-weight: 800; color: var(--ink); margin: 15px 2px 9px; }
+  .wGems { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+  .wGem {
+    position: relative; aspect-ratio: 1; min-width: 0; padding: 0; border-radius: 50%; border: 2.5px solid #fff; cursor: pointer; touch-action: manipulation;
+    background: radial-gradient(circle at 32% 26%, rgba(255,255,255,.95) 0 7%, rgba(255,255,255,.42) 17%, rgba(255,255,255,0) 40%), radial-gradient(circle at 62% 74%, rgba(255,255,255,.34), rgba(0,0,0,.14) 78%), var(--g);
+    box-shadow: 0 0 0 1.5px #e2b7a8, 0 3px 7px rgba(110, 40, 60, .24);
+  }
+  .wGem.on { box-shadow: 0 0 0 3.5px var(--rasp), 0 4px 10px rgba(110, 40, 60, .3); }
+  .wGem.on::after { inset: 0; display: grid; place-items: center; font-size: 18px; text-shadow: 0 1px 3px rgba(60, 10, 40, .95), 0 0 2px rgba(60, 10, 40, .8); }
+  .wFoot { display: grid; grid-template-columns: 1fr 1.12fr; gap: 9px; padding: 10px 13px 14px; border-top: 1px solid #f0cfc4; background: rgba(255, 250, 244, .8); }
+  .wFoot .bqBtn { padding: 8px 4px; min-height: 48px; }
+
+  #studioSpin { pointer-events: none; position: absolute; transform: translateX(-50%); z-index: 17; display: flex; flex-direction: column; align-items: center; }
+  #studioSpin .bqBtn { pointer-events: auto; box-shadow: 0 4px 12px rgba(110, 40, 60, .26); }
+
+  #fashionRunwayBar {
+    pointer-events: auto; position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    width: max-content; max-width: min(640px, calc(100vw - 24px)); box-sizing: border-box; text-align: center; color: var(--ink);
+    background: linear-gradient(180deg, var(--cream), var(--shell)); border: 1.5px solid var(--gilt); border-radius: 24px; padding: 12px 18px 14px;
+    box-shadow: 0 10px 28px rgba(110, 40, 60, .30); z-index: 20;
+  }
+  .rwLbl { font-family: var(--serif); font-weight: 700; font-size: 20px; margin-bottom: 9px; }
+  .rwLbl small { font-family: "Avenir Next", system-ui, sans-serif; font-weight: 600; font-size: 13px; color: var(--ink2); margin-left: 6px; }
+  .rwRow { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+  .rwRow .bqBtn { font-size: 14px; padding: 8px 12px; }
+  .voteStar { font-size: 44px; line-height: 1; width: 58px; height: 54px; padding: 0; border: 0; background: none; color: #eccfbf; cursor: pointer; touch-action: manipulation; transition: transform .12s, color .12s; }
+  .voteStar.lit { color: #eda528; transform: scale(1.1); }
+
+  #fashionPodiumBox {
+    pointer-events: auto; position: absolute; right: max(12px, env(safe-area-inset-right)); top: calc(50% + 20px); transform: translateY(-50%);
+    width: clamp(290px, 27vw, 370px); box-sizing: border-box; padding: 22px 20px; display: grid; gap: 10px; text-align: center; color: var(--ink);
+    background: linear-gradient(170deg, #fffdf9, #fbe2e4); border: 1.5px solid var(--gilt); border-radius: 26px; box-shadow: 0 14px 34px rgba(110, 40, 60, .30); z-index: 20;
+  }
+  #fashionPodiumBox h2 { margin: 0 0 4px; font-family: var(--serif); font-size: 27px; line-height: 1.12; }
+  .pdList { display: grid; gap: 7px; margin-bottom: 6px; }
+  .pdRow { display: flex; align-items: center; gap: 9px; padding: 9px 13px; border-radius: 15px; background: #fff; border: 1.5px solid #f4dad2; font-weight: 800; font-size: 14.5px; text-align: left; }
+  .pdRow.me { border-color: var(--rasp); background: #fff1f3; }
+  .pdMedal { font-size: 21px; } .pdName { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .pdScore { color: #b26f0e; }
+
+  @media (max-width: 1100px) {
+    body[data-salon="studio"] #fashionThemeBar { width: 190px; padding: 13px 14px 11px; }
+    body[data-salon="studio"] .tcName { font-size: 20px; }
+  }
+  @media (max-width: 700px) { /* phones: wardrobe becomes a bottom sheet */
+    #fashionWardrobe { left: 8px; right: 8px; width: auto; top: auto; height: 50vh; border-radius: 22px; }
+    .wGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .wName { font-size: 11.5px; white-space: normal; }
+    .wHead { padding: 6px 8px 2px 16px; } .wHead h2 { font-size: 21px; }
+    body[data-salon="studio"] #fashionThemeBar { left: 50%; transform: translateX(-50%); width: max-content; text-align: center; padding: 9px 18px; }
+    body[data-salon="studio"] .tcKicker, body[data-salon="studio"] .tcHint, .tcList { display: none; } .tcFoot { margin-top: 3px; gap: 14px; justify-content: center; }
+    #fashionPodiumBox { left: 8px; right: 8px; width: auto; top: auto; bottom: 10px; transform: none; padding: 12px 14px; gap: 7px; } .pdRow { padding: 5px 11px; }
+    body[data-mode="fashion"] #chatBox, body[data-salon="strut"] #touchWrap { display: none; }
+  }
+  @media (prefers-reduced-motion: reduce) { .bqBtn, .wCard, .voteStar { transition: none; } .tcTime.hurry { animation: none; } }
 </style>
 </head>
 <body>
@@ -570,7 +666,8 @@
   <!-- Dress to Impress Fashion Show HUD -->
   <div id="fashionHud" class="hidden">
     <div id="fashionThemeBar"></div>
-    <div id="fashionWardrobe" class="hidden"></div>
+    <div id="studioSpin" class="hidden"><button class="bqBtn" id="spinBtn" type="button" title="Or drag to twirl">↻ Spin</button></div>
+    <section id="fashionWardrobe" class="hidden" aria-label="The Wardrobe"></section>
     <div id="fashionRunwayBar" class="hidden"></div>
     <div id="fashionPodiumBox" class="hidden"></div>
   </div>

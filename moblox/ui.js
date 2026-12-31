@@ -4,6 +4,8 @@ import {
   HAIRSTYLES, OUTFITS, FABRICS, SFX, audio, isMuted, toggleMute, isMusicOn, toggleMusic, startMusicIfEnabled, coinMult,
 } from './state.js';
 import { TOWER_MUTATORS } from './tower.js';
+import { themeMatch, showPets } from './fashion.js';
+import { makeFabricCanvas } from './couture.js';
 
 const $ = id => document.getElementById(id);
 
@@ -75,9 +77,9 @@ export function createUI(actions) {
     }
     $('towerHud')?.classList.toggle('hidden', mode !== 'tower');
     $('fashionHud')?.classList.toggle('hidden', mode !== 'fashion');
+    document.body.dataset.mode = mode;
     // Keep joystick & jump active in ALL modes so you can freely walk around the 3D Boutique & Runway!
     const inFashion = mode === 'fashion';
-    if ($('touchWrap')) $('touchWrap').style.display = '';
     if ($('hotbarWrap')) $('hotbarWrap').style.display = inFashion ? 'none' : '';
     if (inFashion) {
       $('lbBox')?.classList.add('hidden');
@@ -90,121 +92,239 @@ export function createUI(actions) {
     renderHotbar();
   }
 
-  /* -------- Walkable Dress to Impress Boutique & Runway HUD -------- */
-  let wardrobeOpen = false;
+  /* -------- Dress to Impress: theme invitation, boutique wardrobe, runway bar & results -------- */
+  const WARDROBE_TABS = [
+    { id: 'style',  icon: '👗', label: 'Style' },
+    { id: 'fabric', icon: '🎨', label: 'Fabric' },
+    { id: 'hair',   icon: '💇‍♀️', label: 'Hair' },
+    { id: 'wings',  icon: '🦋', label: 'Wings' },
+    { id: 'crown',  icon: '👑', label: 'Crown' },
+    { id: 'pet',    icon: '🐾', label: 'Pet' },
+  ];
+  const DRESS_COLOURS = [
+    ['#ff6ab5', 'Candy pink'], ['#ff85a2', 'Rose'], ['#ff4d6d', 'Ruby'], ['#ffb830', 'Gold'], ['#ffe46b', 'Lemon'], ['#32d583', 'Emerald'], ['#1ed2c5', 'Teal'],
+    ['#78e8ff', 'Ice blue'], ['#5e60ce', 'Sapphire'], ['#4a1c78', 'Violet'], ['#341c54', 'Plum'], ['#1f3566', 'Navy'], ['#1d1f2b', 'Midnight'], ['#f4f4f8', 'Pearl'],
+  ];
+  const HAIR_COLOURS = [['#ffd873', 'Golden'], ['#6b4228', 'Chestnut'], ['#1d1828', 'Raven'], ['#d9534f', 'Ginger'], ['#ff85d8', 'Pink'], ['#78e8ff', 'Blue'], ['#f5f5f5', 'Silver']];
+  let wardrobeOpen = false, wardrobeTab = 'style', builtTab = null;
+  let show = null; // latest { fState, style, eq, podiumInfo }
+  let rectCache = null, rectAt = 0, themeB = 0;
+  const slotPics = new Map(); // last picture shown in each card, so recolouring never flashes blank
+  const fabricPics = new Map();
+  const nameOf = (list, id) => list.find(i => i.id === id)?.name || id;
 
-  function openFashionWardrobe(tabId, fState, playerStyle, playerEq) {
-    wardrobeOpen = true;
-    fState.activeStationTab = tabId || 'dress';
-    renderFashionUI(fState, playerStyle, playerEq, null);
+  function setWardrobe(open, tab) {
+    wardrobeOpen = open;
+    if (tab) wardrobeTab = tab;
+    if (!open) builtTab = null;
   }
 
-  function renderFashionUI(fState, playerStyle, playerEq, podiumInfo = null) {
-    const themeBar = $('fashionThemeBar');
-    if (themeBar) {
-      const tStr = fState.phase === 'dress' ? ` · ⏱️ ${Math.max(0, Math.ceil(fState.timer))}s` : '';
-      themeBar.innerHTML =
-        `<div><strong>${escapeHtml(fState.theme.name)}${tStr}</strong> <span class="fHint">${escapeHtml(fState.theme.hint)}</span></div>` +
-        (fState.phase === 'dress'
-          ? `<div class="fThemeBtns"><button class="fChip on" id="toggleWardrobeBtn" type="button">${wardrobeOpen ? '✕ Hide Rack' : '👗 Open Wardrobe'}</button><button class="fChip walkNow" id="quickWalkBtn" type="button">✨ Walk Runway ▶</button></div>`
-          : '');
-      $('toggleWardrobeBtn')?.addEventListener('click', () => {
-        audio(); wardrobeOpen = !wardrobeOpen;
-        renderFashionUI(fState, playerStyle, playerEq, podiumInfo);
-      });
-      $('quickWalkBtn')?.addEventListener('click', () => {
-        audio(); wardrobeOpen = false; actions.onFashionWalk();
-      });
+  const clockText = secs => { const t = Math.max(0, Math.ceil(secs)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+
+  function renderFashionUI(fState, style, eq, podiumInfo = null) {
+    show = { fState, style, eq, podiumInfo };
+    rectCache = null;
+    const cur = fState.contestants[fState.walkIdx];
+    const view = fState.phase === 'podium' ? 'podium'
+      : fState.phase === 'runway' ? (cur?.isMe ? 'strut' : 'judge')
+      : wardrobeOpen ? 'studio' : 'walk';
+    document.body.dataset.salon = view;
+    renderThemeCard(view, cur);
+    $('fashionWardrobe').classList.toggle('hidden', view !== 'studio');
+    $('studioSpin').classList.toggle('hidden', view !== 'studio');
+    $('fashionRunwayBar').classList.toggle('hidden', fState.phase !== 'runway');
+    $('fashionPodiumBox').classList.toggle('hidden', view !== 'podium');
+    if (view === 'studio') renderWardrobe();
+    else if (fState.phase === 'runway') renderRunwayBar(cur);
+    else if (view === 'podium' && podiumInfo) renderPodium(podiumInfo);
+  }
+
+  function renderThemeCard(view, cur) {
+    const { fState, style, eq } = show, th = fState.theme, bar = $('fashionThemeBar');
+    if (view === 'studio') {
+      const m = themeMatch(style, eq, th);
+      const or = (list, ids) => ids.filter(i => i !== 'none').map(i => nameOf(list, i)).join(' or ');
+      const rows = [
+        ['colour', `<span class="tcDots">${th.colors.slice(0, 4).map(c => `<i style="background:${c}"></i>`).join('')}</span>`],
+        ['outfit', escapeHtml(or(OUTFITS, th.outfits))],
+        ['wings', escapeHtml(or(CATALOG.wings, th.wings))],
+        ['crown', escapeHtml(or(CATALOG.hats, th.hats))],
+        ['pet', 'Any pet'],
+      ];
+      const n = Object.values(m).filter(Boolean).length;
+      bar.innerHTML = `
+        <div class="tcKicker">Tonight’s theme</div>
+        <div class="tcName">${escapeHtml(th.name)}</div>
+        <div class="tcHint">${escapeHtml(th.hint)}</div>
+        <ul class="tcList">${rows.map(([k, t]) => `<li class="${m[k] ? 'ok' : ''}"><b>${m[k] ? '✓' : ''}</b><span>${t}</span></li>`).join('')}</ul>
+        <div class="tcFoot"><span class="tcStars">${'★'.repeat(n)}<em>${'★'.repeat(5 - n)}</em></span><span class="tcTime">${clockText(fState.timer)}</span></div>`;
+    } else if (view === 'walk') {
+      bar.innerHTML = `
+        <div class="tcName">${escapeHtml(th.name)} <span class="tcTime">${clockText(fState.timer)}</span></div>
+        <div class="tcBtns"><button class="bqBtn" id="openWardrobeBtn" type="button">👗 Dress up</button><button class="bqBtn go" id="quickWalkBtn" type="button">✨ Walk runway ▶</button></div>`;
+      $('openWardrobeBtn').onclick = () => { audio(); actions.onWardrobe(true, wardrobeTab); };
+      $('quickWalkBtn').onclick = () => { audio(); actions.onFashionWalk(); };
+    } else {
+      bar.innerHTML = `<div class="tcName">${escapeHtml(th.name)}</div>${view === 'podium' ? '' : `<div class="tcHint">${cur?.isMe ? 'Your moment on the catwalk' : `Now modelling: ${escapeHtml(cur?.name || '')}`}</div>`}`;
     }
-    const wardrobe = $('fashionWardrobe');
-    const runwayBar = $('fashionRunwayBar');
-    const podiumBox = $('fashionPodiumBox');
+  }
 
-    wardrobe.classList.toggle('hidden', fState.phase !== 'dress' || !wardrobeOpen);
-    runwayBar.classList.toggle('hidden', fState.phase !== 'runway');
-    podiumBox.classList.toggle('hidden', fState.phase !== 'podium');
+  function fabricPic(id, shirt) {
+    const key = `${id}|${shirt}`;
+    if (!fabricPics.has(key)) fabricPics.set(key, makeFabricCanvas(id, shirt).toDataURL('image/jpeg', 0.85));
+    return fabricPics.get(key);
+  }
 
-    if (fState.phase === 'dress' && wardrobeOpen) {
-      const mkChips = (title, items, curVal, attr) => `
-        <div class="fSec">${title}</div>
-        <div class="fRow">${items.map(it =>
-          `<button class="fChip ${curVal === it.id ? 'on' : ''}" data-${attr}="${it.id}" type="button">${it.emoji || ''} ${escapeHtml(it.name)}</button>`
-        ).join('')}</div>`;
-      const mkSwatches = (title, cols, curVal, attr) => `
-        <div class="fSec">${title}</div>
-        <div class="fRow">${cols.map(c =>
-          `<button class="fSw ${curVal === c ? 'on' : ''}" style="background:${c}" data-${attr}="${c}" type="button"></button>`
-        ).join('')}</div>`;
+  /** What each picture card should photograph. */
+  function photoFor(tab, id, style, eq) {
+    if (id === 'none') return null;
+    const look = [style.shirt, style.fabric, style.pants, style.skin, style.hair].join();
+    if (tab === 'style') return [`o|${id}|${look}|${style.hairstyle}`, { view: 'outfit', style: { ...style, outfit: id } }];
+    if (tab === 'hair') return [`h|${id}|${look}|${style.outfit}`, { view: 'head', style: { ...style, hairstyle: id } }];
+    if (tab === 'wings') return [`w|${id}|${look}|${style.outfit}|${style.hairstyle}`, { view: 'wings', style, eq: { wings: id } }];
+    if (tab === 'crown') return [`c|${id}|${look}|${style.outfit}|${style.hairstyle}`, { view: 'hat', style, eq: { hat: id } }];
+    return [`p|${id}`, { view: 'pet', pet: id }];
+  }
 
-      wardrobe.innerHTML =
-        `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
-          <div class="fTitle" style="margin:0">✨ Free Show Wardrobe</div>
-          <button class="fChip" id="closeWardrobeBtn" type="button">✕</button>
-         </div>` +
-        mkChips('Outfit Style', OUTFITS, playerStyle.outfit || 'skirt', 'foutfit') +
-        mkChips('Couture Fabric', FABRICS, playerStyle.fabric || 'satin', 'ffabric') +
-        mkSwatches('Outfit Colour', ['#ff6ab5', '#1ed2c5', '#4a1c78', '#ffb830', '#ff4d6d', '#5e60ce', '#32d583', '#f4f4f8'], playerStyle.shirt, 'fshirt') +
-        mkChips('Hairstyle', HAIRSTYLES, playerStyle.hairstyle || 'ponytails', 'fhairstyle') +
-        mkSwatches('Hair Colour', ['#ffd873', '#6b4228', '#1d1828', '#ff85d8', '#78e8ff', '#d9534f'], playerStyle.hair, 'fhair') +
-        mkChips('Wings', CATALOG.wings, playerEq.wings, 'fwings') +
-        mkChips('Hats & Crowns', CATALOG.hats, playerEq.hat, 'fhat') +
-        mkChips('Companion Pet', CATALOG.pets.slice(0, 9), playerEq.pet, 'fpet') +
-        `<button class="bigBtn" id="walkRunwayBtn" type="button" style="width:100%;margin-top:10px;font-size:16px;padding:.42em 1em">✨ WALK THE RUNWAY! ▶</button>`;
+  const card = (kind, tab, it) => `
+    <button class="wCard" data-kind="${kind}" data-val="${it.id}" type="button">
+      <span class="wPic" data-slot="${tab}|${it.id}">${it.id === 'none' ? '<span class="wNone">None</span>' : `<span class="wWait">${it.emoji}</span>`}</span>
+      <span class="wName">${it.id === 'none' ? it.name : `${it.emoji} ${escapeHtml(it.name)}`}</span>
+    </button>`;
+  const gems = (title, kind, cols) => `
+    <h3 class="wSec">${title}</h3>
+    <div class="wGems">${cols.map(([c, n]) => `<button class="wGem" data-kind="${kind}" data-val="${c}" style="--g:${c}" title="${n}" aria-label="${n}" type="button"></button>`).join('')}</div>`;
 
-      $('closeWardrobeBtn').onclick = () => { wardrobeOpen = false; renderFashionUI(fState, playerStyle, playerEq, podiumInfo); };
-      wardrobe.querySelectorAll('[data-foutfit]').forEach(b => b.onclick = () => actions.onFashionPick('outfit', b.dataset.foutfit));
-      wardrobe.querySelectorAll('[data-ffabric]').forEach(b => b.onclick = () => actions.onFashionPick('fabric', b.dataset.ffabric));
-      wardrobe.querySelectorAll('[data-fshirt]').forEach(b => b.onclick = () => actions.onFashionPick('shirt', b.dataset.fshirt));
-      wardrobe.querySelectorAll('[data-fhairstyle]').forEach(b => b.onclick = () => actions.onFashionPick('hairstyle', b.dataset.fhairstyle));
-      wardrobe.querySelectorAll('[data-fhair]').forEach(b => b.onclick = () => actions.onFashionPick('hair', b.dataset.fhair));
-      wardrobe.querySelectorAll('[data-fwings]').forEach(b => b.onclick = () => actions.onFashionPick('wings', b.dataset.fwings));
-      wardrobe.querySelectorAll('[data-fhat]').forEach(b => b.onclick = () => actions.onFashionPick('hat', b.dataset.fhat));
-      wardrobe.querySelectorAll('[data-fpet]').forEach(b => b.onclick = () => actions.onFashionPick('pet', b.dataset.fpet));
-      $('walkRunwayBtn').onclick = () => { audio(); wardrobeOpen = false; actions.onFashionWalk(); };
-    } else if (fState.phase === 'runway') {
-      const cur = fState.contestants[fState.walkIdx];
-      if (cur?.isMe) {
-        runwayBar.innerHTML = `
-          <div class="fWalkLbl">🌟 STRUT DOWN THE CATWALK! Walk freely &amp; tap poses for bonus stars!</div>
-          <div class="fPoseRow">
-            <button class="emBtn" data-fpose="starPose" type="button">✨ Star Pose</button>
-            <button class="emBtn" data-fpose="dance" type="button">💃 Dance</button>
-            <button class="emBtn" data-fpose="wave" type="button">👋 Wave</button>
-            <button class="emBtn" data-fpose="flip" type="button">🤸 Flip</button>
-            <button class="fChip on" id="doneWalkBtn" type="button">Done ⏭️</button>
-          </div>`;
-        runwayBar.querySelectorAll('[data-fpose]').forEach(b => b.onclick = () => { audio(); actions.onFashionPose(b.dataset.fpose); });
-        $('doneWalkBtn').onclick = () => { audio(); actions.onFashionNextWalker(); };
-      } else if (cur) {
-        runwayBar.innerHTML = `
-          <div class="fWalkLbl">👗 Rate <strong>${escapeHtml(cur.name)}</strong> for "${escapeHtml(fState.theme.name)}"!</div>
-          <div class="fPoseRow">${[1, 2, 3, 4, 5].map(n =>
-            `<button class="starVoteBtn" data-vote="${n}" type="button">${'⭐'.repeat(n)} ${n}</button>`
-          ).join('')}</div>`;
-        runwayBar.querySelectorAll('[data-vote]').forEach(b => b.onclick = () => { audio(); actions.onFashionVote(Number(b.dataset.vote)); });
-      }
-    } else if (fState.phase === 'podium' && podiumInfo) {
-      const medals = ['🥇', '🥈', '🥉', '🎀'];
-      podiumBox.innerHTML = `
-        <div class="fTitle" style="text-align:center">🏆 Fashion Show Results — ${escapeHtml(podiumInfo.theme.name)}</div>
-        <div class="fRankList">${podiumInfo.ranked.map((c, i) =>
-          `<div class="fRankRow ${c.isMe ? 'me' : ''}"><span>${medals[i] || '✨'} ${escapeHtml(c.name)}</span><span>⭐ ${c.score.toFixed(1)}</span></div>`
-        ).join('')}</div>
-        <div class="fPoseRow" style="margin-top:10px">
-          <button class="bigBtn" id="nextFashionBtn" type="button" style="font-size:16px;padding:.4em 1.2em">👗 Next Theme! ▶</button>
-          <button class="pill pillBtn plaza" id="exitFashionBtn" type="button" style="padding:8px 14px">🌈 Back to Obby</button>
+  function panelHtml(tab) {
+    const grid = (kind, list) => `<div class="wGrid">${list.map(it => card(kind, tab, it)).join('')}</div>`;
+    if (tab === 'style') return grid('outfit', OUTFITS) + gems('Colour', 'shirt', DRESS_COLOURS);
+    if (tab === 'fabric') return `<div class="wGrid">${FABRICS.map(it => `
+        <button class="wCard cloth" data-kind="fabric" data-val="${it.id}" type="button"><span class="wPic" data-cloth="${it.id}"></span><span class="wName">${it.emoji} ${escapeHtml(it.name)}</span></button>`).join('')}</div>` + gems('Colour', 'shirt', DRESS_COLOURS);
+    if (tab === 'hair') return grid('hairstyle', HAIRSTYLES) + gems('Hair colour', 'hair', HAIR_COLOURS);
+    if (tab === 'wings') return grid('wings', CATALOG.wings);
+    if (tab === 'crown') return grid('hat', CATALOG.hats);
+    return grid('pet', showPets(SAVE.owned.pets));
+  }
+
+  function renderWardrobe() {
+    const box = $('fashionWardrobe');
+    if (!box.firstElementChild) {
+      box.innerHTML = `
+        <header class="wHead"><h2>The Wardrobe</h2><button class="wClose" id="closeWardrobeBtn" type="button" aria-label="Close wardrobe">✕</button></header>
+        <nav class="wTabs" role="tablist">${WARDROBE_TABS.map(t => `<button class="wTab" role="tab" data-tab="${t.id}" type="button"><span>${t.icon}</span>${t.label}</button>`).join('')}</nav>
+        <div class="wPanel" id="wPanel"></div>
+        <footer class="wFoot"><button class="bqBtn" id="surpriseBtn" type="button">🎲 Surprise me!</button><button class="bqBtn go" id="walkRunwayBtn" type="button">✨ Walk runway ▶</button></footer>`;
+      $('closeWardrobeBtn').onclick = () => { audio(); actions.onWardrobe(false); };
+      $('surpriseBtn').onclick = () => { audio(); actions.onFashionSurprise(); };
+      $('walkRunwayBtn').onclick = () => { audio(); actions.onFashionWalk(); };
+      box.querySelectorAll('.wTab').forEach(b => b.onclick = () => { audio(); SFX.chat(); wardrobeTab = b.dataset.tab; actions.onStudioTab(wardrobeTab); renderWardrobe(); });
+      $('wPanel').onclick = e => {
+        const b = e.target.closest('[data-kind]');
+        if (b) { audio(); actions.onFashionPick(b.dataset.kind, b.dataset.val); }
+      };
+    }
+    const panel = $('wPanel'), { style, eq } = show;
+    if (builtTab !== wardrobeTab) {
+      builtTab = wardrobeTab;
+      actions.clearThumbs();
+      panel.innerHTML = panelHtml(wardrobeTab);
+      panel.scrollTop = 0;
+      box.querySelectorAll('.wTab').forEach(t => { const on = t.dataset.tab === wardrobeTab; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); });
+    }
+    // Ticks
+    const worn = { outfit: style.outfit || 'skirt', fabric: style.fabric || 'satin', shirt: style.shirt, hairstyle: style.hairstyle || 'ponytails', hair: style.hair, wings: eq.wings, hat: eq.hat, pet: eq.pet };
+    panel.querySelectorAll('[data-kind]').forEach(b => b.classList.toggle('on', worn[b.dataset.kind] === b.dataset.val));
+    // Pictures: real cloth & real 3D try-ons
+    panel.querySelectorAll('[data-cloth]').forEach(p => { p.style.backgroundImage = `url(${fabricPic(p.dataset.cloth, style.shirt)})`; });
+    panel.querySelectorAll('[data-slot]').forEach(p => {
+      const [tab, id] = p.dataset.slot.split('|'), photo = photoFor(tab, id, style, eq);
+      if (!photo) return;
+      const put = url => { slotPics.set(p.dataset.slot, url); if (p.isConnected && p.dataset.want === photo[0]) p.innerHTML = `<img src="${url}" alt="" draggable="false">`; };
+      if (p.dataset.want === photo[0] && p.querySelector('img')) return;
+      p.dataset.want = photo[0];
+      const now = actions.thumb(photo[0], photo[1], put);
+      if (now) put(now);
+      else if (slotPics.has(p.dataset.slot) && !p.querySelector('img')) p.innerHTML = `<img src="${slotPics.get(p.dataset.slot)}" alt="" draggable="false">`;
+    });
+  }
+
+  function renderRunwayBar(cur) {
+    const bar = $('fashionRunwayBar');
+    if (cur?.isMe) {
+      bar.innerHTML = `
+        <div class="rwLbl">Strut your stuff! <small>Strike a pose for bonus stars</small></div>
+        <div class="rwRow">
+          <button class="bqBtn" data-fpose="starPose" type="button">✨ Star pose</button>
+          <button class="bqBtn" data-fpose="dance" type="button">💃 Dance</button>
+          <button class="bqBtn" data-fpose="wave" type="button">👋 Wave</button>
+          <button class="bqBtn" data-fpose="flip" type="button">🤸 Flip</button>
+          <button class="bqBtn go" id="doneWalkBtn" type="button">Done ▶</button>
         </div>`;
-      $('nextFashionBtn').onclick = () => { audio(); wardrobeOpen = false; actions.onFashionNextRound(); };
-      $('exitFashionBtn').onclick = () => { audio(); actions.onToggleFashion(); };
+      bar.querySelectorAll('[data-fpose]').forEach(b => b.onclick = () => { audio(); actions.onFashionPose(b.dataset.fpose); });
+      $('doneWalkBtn').onclick = () => { audio(); actions.onFashionNextWalker(); };
+    } else if (cur) {
+      bar.innerHTML = `
+        <div class="rwLbl">You’re the judge! <small>How well does ${escapeHtml(cur.name)} suit the theme?</small></div>
+        <div class="rwRow stars" id="voteRow">${[1, 2, 3, 4, 5].map(n => `<button class="voteStar" data-vote="${n}" type="button" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}</div>`;
+      const row = $('voteRow'), light = n => row.querySelectorAll('[data-vote]').forEach(b => b.classList.toggle('lit', Number(b.dataset.vote) <= n));
+      row.onpointerover = e => { const b = e.target.closest('[data-vote]'); if (b) light(Number(b.dataset.vote)); };
+      row.onpointerleave = () => light(0);
+      let voted = false;
+      row.onclick = e => {
+        const b = e.target.closest('[data-vote]');
+        if (!b || voted) return;
+        voted = true; audio(); SFX.coin();
+        light(Number(b.dataset.vote)); row.onpointerleave = row.onpointerover = null;
+        const who = show.fState.walkIdx;
+        setTimeout(() => { if (show.fState.phase === 'runway' && show.fState.walkIdx === who) actions.onFashionVote(Number(b.dataset.vote)); }, 420);
+      };
     }
+  }
+
+  function renderPodium(info) {
+    const medals = ['🥇', '🥈', '🥉', '🎀'];
+    const praise = ['You won the show!', 'So close! Second place!', 'Third place, lovely look!', 'Great style! Try again?'][Math.min(info.myPlace - 1, 3)];
+    $('fashionPodiumBox').innerHTML = `
+      <h2>${praise}</h2>
+      ${info.gained ? `<p class="pdPrize">Your prize: +${info.gained} 🪙</p>` : ''}
+      <div class="pdList">${info.ranked.map((c, i) => `
+        <div class="pdRow ${c.isMe ? 'me' : ''}"><span class="pdMedal">${medals[i] || '✨'}</span><span class="pdName">${escapeHtml(c.name)}</span><span class="pdScore">★ ${c.score.toFixed(1)}</span></div>`).join('')}</div>
+      <button class="bqBtn go" id="nextFashionBtn" type="button">👗 Next theme ▶</button>
+      <button class="bqBtn" id="exitFashionBtn" type="button">🌈 Back to the obby</button>`;
+    $('nextFashionBtn').onclick = () => { audio(); actions.onFashionNextRound(); };
+    $('exitFashionBtn').onclick = () => { audio(); actions.onToggleFashion(); };
   }
 
   function updateFashionTimer(fState) {
-    const tStrong = $('fashionThemeBar')?.querySelector('strong');
-    if (tStrong && fState.phase === 'dress') {
-      tStrong.textContent = `${fState.theme.name} · ⏱️ ${Math.max(0, Math.ceil(fState.timer))}s`;
-    }
+    const el = fState.phase === 'dress' && $('fashionThemeBar').querySelector('.tcTime');
+    if (!el) return;
+    const t = clockText(fState.timer);
+    if (el.textContent !== t) { el.textContent = t; el.classList.toggle('hurry', fState.timer < 20); }
   }
+
+  /** The clear part of the screen between HUD panels: the salon camera centres the model here. */
+  function getStageRect() {
+    const now = performance.now();
+    if (rectCache && now - rectAt < 250) return rectCache;
+    rectAt = now;
+    const W = window.innerWidth, H = window.innerHeight, box = id => $(id).getBoundingClientRect(), view = document.body.dataset.salon;
+    const theme = box('fashionThemeBar'); themeB = view === 'studio' ? box('topHud').bottom : theme.bottom;
+    const r = { l: 10, t: box('topHud').bottom + 6, r: W - 10, b: H - 12 };
+    if (view === 'studio' || view === 'podium') {
+      const panel = box(view === 'studio' ? 'fashionWardrobe' : 'fashionPodiumBox');
+      if (panel.left > W * 0.3) { r.r = panel.left - 10; if (view === 'studio') r.l = theme.right + 6; } // side drawer
+      else { r.b = panel.top - 6; r.t = theme.bottom + 4; }                                               // phone: bottom sheet
+      if (view === 'podium') r.t = theme.bottom + 4;
+      if (view === 'studio') {
+        const spin = $('studioSpin');
+        spin.style.left = `${(r.l + r.r) / 2}px`; spin.style.bottom = `${H - r.b + 4}px`;
+        r.b -= 50;
+      }
+    } else if (view === 'strut' || view === 'judge') { r.t = theme.bottom + 4; r.b = box('fashionRunwayBar').top - 8; }
+    return (rectCache = r);
+  }
+
+  const getThemeBottom = () => { getStageRect(); return themeB; };
 
   /* -------- Active Crazy Event Ticker -------- */
   function updateEventBar(activeEvent) {
@@ -579,6 +699,12 @@ export function createUI(actions) {
     $('skipStageBtn').onclick = () => { audio(); actions.onSkipStage(); };
 
     renderHotbar();
+
+    // The top HUD wraps onto two rows on an iPad: publish its real height so nothing ever sits under it
+    const measureHud = () => { document.body.style.setProperty('--hudB', `${Math.ceil($('topHud').getBoundingClientRect().bottom)}px`); rectCache = null; };
+    new ResizeObserver(measureHud).observe($('topHud'));
+    addEventListener('resize', measureHud);
+    $('spinBtn').onclick = () => { audio(); actions.onStudioSpin(); };
   }
 
   return {
@@ -590,7 +716,9 @@ export function createUI(actions) {
     updateEventBar,
     updateTowerHud,
     renderFashionUI,
-    openFashionWardrobe,
+    setWardrobe,
+    getStageRect,
+    getThemeBottom,
     updateFashionTimer,
     showEggHatchOverlay,
     renderHotbar,

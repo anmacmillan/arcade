@@ -39,6 +39,7 @@ export function createEventManager(scene, callbacks = {}) {
   function triggerEvent(forceId = null, mode = 'obby', playerPos = null) {
     let pool = CRAZY_EVENTS;
     if (mode === 'tower') pool = CRAZY_EVENTS.filter(e => e.id !== 'lavaSurge');
+    if (mode === 'fashion') pool = CRAZY_EVENTS.filter(e => e.id !== 'lavaSurge' && e.id !== 'moonGrav');
     const chosen = forceId ? (pool.find(e => e.id === forceId) || pool[0]) : pick(pool);
     active = {
       id: chosen.id,
@@ -67,7 +68,7 @@ export function createEventManager(scene, callbacks = {}) {
     if (manualCooldown > 0) manualCooldown = Math.max(0, manualCooldown - dt);
 
     if (!active) {
-      nextAutoIn -= dt;
+      if (mode !== 'fashion') nextAutoIn -= dt; // no surprise chaos while she is getting dressed
       if (nextAutoIn <= 0 && playerPos) {
         triggerEvent(null, mode, playerPos);
       }
