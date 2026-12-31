@@ -379,12 +379,15 @@
   /* Dress to Impress Fashion Show HUD */
   #fashionHud.hidden { display: none; }
   #fashionThemeBar {
+    pointer-events: auto;
     position: absolute; top: max(54px, calc(env(safe-area-inset-top) + 46px)); left: 50%;
     transform: translateX(-50%);
     background: rgba(42, 12, 58, .92); border: 2.5px solid #ffd44d;
     border-radius: 18px; padding: 7px 16px; text-align: center;
     max-width: 90vw; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,.5);
   }
+  .fThemeBtns { display: flex; justify-content: center; gap: 7px; margin-top: 6px; }
+  .fChip.walkNow { background: linear-gradient(135deg, #ff5fa2, #ffd44d); color: #201204; border-color: #fff5c0; }
   #fashionThemeBar strong { display: block; font-size: clamp(14px, 2vw, 19px); color: #ffe57f; }
   .fHint { font-size: 12px; color: #f5d8ff; font-weight: 700; }
   #fashionWardrobe {

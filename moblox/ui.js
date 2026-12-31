@@ -75,34 +75,56 @@ export function createUI(actions) {
     }
     $('towerHud')?.classList.toggle('hidden', mode !== 'tower');
     $('fashionHud')?.classList.toggle('hidden', mode !== 'fashion');
-    // Hide touch joystick/jump & hotbar during Fashion Show so the studio mirror & catwalk stay uncluttered!
+    // Keep joystick & jump active in ALL modes so you can freely walk around the 3D Boutique & Runway!
     const inFashion = mode === 'fashion';
-    $('touchWrap')?.classList.toggle('on', !inFashion && !$('portal').classList.contains('hidden') === false);
-    if ($('touchWrap')) $('touchWrap').style.display = inFashion ? 'none' : '';
+    if ($('touchWrap')) $('touchWrap').style.display = '';
     if ($('hotbarWrap')) $('hotbarWrap').style.display = inFashion ? 'none' : '';
-    if (inFashion) $('lbBox')?.classList.add('hidden');
+    if (inFashion) {
+      $('lbBox')?.classList.add('hidden');
+    } else if (window.innerWidth >= 740) {
+      $('lbBox')?.classList.remove('hidden');
+    }
 
     const sc = $('shopCoins');
     if (sc) sc.textContent = `🪙 ${SAVE.coins}`;
     renderHotbar();
   }
 
-  /* -------- Dress to Impress Fashion Show HUD -------- */
+  /* -------- Walkable Dress to Impress Boutique & Runway HUD -------- */
+  let wardrobeOpen = false;
+
+  function openFashionWardrobe(tabId, fState, playerStyle, playerEq) {
+    wardrobeOpen = true;
+    fState.activeStationTab = tabId || 'dress';
+    renderFashionUI(fState, playerStyle, playerEq, null);
+  }
+
   function renderFashionUI(fState, playerStyle, playerEq, podiumInfo = null) {
     const themeBar = $('fashionThemeBar');
     if (themeBar) {
       const tStr = fState.phase === 'dress' ? ` · ⏱️ ${Math.max(0, Math.ceil(fState.timer))}s` : '';
-      themeBar.innerHTML = `<strong>${escapeHtml(fState.theme.name)}${tStr}</strong> <span class="fHint">${escapeHtml(fState.theme.hint)}</span>`;
+      themeBar.innerHTML =
+        `<div><strong>${escapeHtml(fState.theme.name)}${tStr}</strong> <span class="fHint">${escapeHtml(fState.theme.hint)}</span></div>` +
+        (fState.phase === 'dress'
+          ? `<div class="fThemeBtns"><button class="fChip on" id="toggleWardrobeBtn" type="button">${wardrobeOpen ? '✕ Hide Rack' : '👗 Open Wardrobe'}</button><button class="fChip walkNow" id="quickWalkBtn" type="button">✨ Walk Runway ▶</button></div>`
+          : '');
+      $('toggleWardrobeBtn')?.addEventListener('click', () => {
+        audio(); wardrobeOpen = !wardrobeOpen;
+        renderFashionUI(fState, playerStyle, playerEq, podiumInfo);
+      });
+      $('quickWalkBtn')?.addEventListener('click', () => {
+        audio(); wardrobeOpen = false; actions.onFashionWalk();
+      });
     }
     const wardrobe = $('fashionWardrobe');
     const runwayBar = $('fashionRunwayBar');
     const podiumBox = $('fashionPodiumBox');
 
-    wardrobe.classList.toggle('hidden', fState.phase !== 'dress');
+    wardrobe.classList.toggle('hidden', fState.phase !== 'dress' || !wardrobeOpen);
     runwayBar.classList.toggle('hidden', fState.phase !== 'runway');
     podiumBox.classList.toggle('hidden', fState.phase !== 'podium');
 
-    if (fState.phase === 'dress') {
+    if (fState.phase === 'dress' && wardrobeOpen) {
       const mkChips = (title, items, curVal, attr) => `
         <div class="fSec">${title}</div>
         <div class="fRow">${items.map(it =>
@@ -115,7 +137,10 @@ export function createUI(actions) {
         ).join('')}</div>`;
 
       wardrobe.innerHTML =
-        `<div class="fTitle">✨ Free Show Wardrobe <small>(Drag avatar to spin 360°)</small></div>` +
+        `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+          <div class="fTitle" style="margin:0">✨ Free Show Wardrobe</div>
+          <button class="fChip" id="closeWardrobeBtn" type="button">✕</button>
+         </div>` +
         mkChips('Outfit Style', OUTFITS, playerStyle.outfit || 'skirt', 'foutfit') +
         mkChips('Couture Fabric', FABRICS, playerStyle.fabric || 'satin', 'ffabric') +
         mkSwatches('Outfit Colour', ['#ff6ab5', '#1ed2c5', '#4a1c78', '#ffb830', '#ff4d6d', '#5e60ce', '#32d583', '#f4f4f8'], playerStyle.shirt, 'fshirt') +
@@ -124,8 +149,9 @@ export function createUI(actions) {
         mkChips('Wings', CATALOG.wings, playerEq.wings, 'fwings') +
         mkChips('Hats & Crowns', CATALOG.hats, playerEq.hat, 'fhat') +
         mkChips('Companion Pet', CATALOG.pets.slice(0, 9), playerEq.pet, 'fpet') +
-        `<button class="bigBtn" id="walkRunwayBtn" type="button" style="width:100%;margin-top:10px;font-size:17px;padding:.45em 1em">✨ WALK THE RUNWAY! ▶</button>`;
+        `<button class="bigBtn" id="walkRunwayBtn" type="button" style="width:100%;margin-top:10px;font-size:16px;padding:.42em 1em">✨ WALK THE RUNWAY! ▶</button>`;
 
+      $('closeWardrobeBtn').onclick = () => { wardrobeOpen = false; renderFashionUI(fState, playerStyle, playerEq, podiumInfo); };
       wardrobe.querySelectorAll('[data-foutfit]').forEach(b => b.onclick = () => actions.onFashionPick('outfit', b.dataset.foutfit));
       wardrobe.querySelectorAll('[data-ffabric]').forEach(b => b.onclick = () => actions.onFashionPick('fabric', b.dataset.ffabric));
       wardrobe.querySelectorAll('[data-fshirt]').forEach(b => b.onclick = () => actions.onFashionPick('shirt', b.dataset.fshirt));
@@ -134,33 +160,28 @@ export function createUI(actions) {
       wardrobe.querySelectorAll('[data-fwings]').forEach(b => b.onclick = () => actions.onFashionPick('wings', b.dataset.fwings));
       wardrobe.querySelectorAll('[data-fhat]').forEach(b => b.onclick = () => actions.onFashionPick('hat', b.dataset.fhat));
       wardrobe.querySelectorAll('[data-fpet]').forEach(b => b.onclick = () => actions.onFashionPick('pet', b.dataset.fpet));
-      $('walkRunwayBtn').onclick = () => { audio(); actions.onFashionWalk(); };
+      $('walkRunwayBtn').onclick = () => { audio(); wardrobeOpen = false; actions.onFashionWalk(); };
     } else if (fState.phase === 'runway') {
       const cur = fState.contestants[fState.walkIdx];
       if (cur?.isMe) {
         runwayBar.innerHTML = `
-          <div class="fWalkLbl">🌟 YOUR TURN ON THE CATWALK! Tap poses for bonus stars!</div>
+          <div class="fWalkLbl">🌟 STRUT DOWN THE CATWALK! Walk freely &amp; tap poses for bonus stars!</div>
           <div class="fPoseRow">
             <button class="emBtn" data-fpose="starPose" type="button">✨ Star Pose</button>
             <button class="emBtn" data-fpose="dance" type="button">💃 Dance</button>
             <button class="emBtn" data-fpose="wave" type="button">👋 Wave</button>
-            <button class="emBtn" data-fpose="cheer" type="button">🎉 Cheer</button>
-            <button class="emBtn" data-fpose="flip" type="button">🤸 Backflip</button>
+            <button class="emBtn" data-fpose="flip" type="button">🤸 Flip</button>
+            <button class="fChip on" id="doneWalkBtn" type="button">Done ⏭️</button>
           </div>`;
-        runwayBar.querySelectorAll('[data-fpose]').forEach(b => b.onclick = () => {
-          audio();
-          actions.onFashionPose(b.dataset.fpose);
-        });
+        runwayBar.querySelectorAll('[data-fpose]').forEach(b => b.onclick = () => { audio(); actions.onFashionPose(b.dataset.fpose); });
+        $('doneWalkBtn').onclick = () => { audio(); actions.onFashionNextWalker(); };
       } else if (cur) {
         runwayBar.innerHTML = `
           <div class="fWalkLbl">👗 Rate <strong>${escapeHtml(cur.name)}</strong> for "${escapeHtml(fState.theme.name)}"!</div>
           <div class="fPoseRow">${[1, 2, 3, 4, 5].map(n =>
             `<button class="starVoteBtn" data-vote="${n}" type="button">${'⭐'.repeat(n)} ${n}</button>`
           ).join('')}</div>`;
-        runwayBar.querySelectorAll('[data-vote]').forEach(b => b.onclick = () => {
-          audio();
-          actions.onFashionVote(Number(b.dataset.vote));
-        });
+        runwayBar.querySelectorAll('[data-vote]').forEach(b => b.onclick = () => { audio(); actions.onFashionVote(Number(b.dataset.vote)); });
       }
     } else if (fState.phase === 'podium' && podiumInfo) {
       const medals = ['🥇', '🥈', '🥉', '🎀'];
@@ -173,15 +194,15 @@ export function createUI(actions) {
           <button class="bigBtn" id="nextFashionBtn" type="button" style="font-size:16px;padding:.4em 1.2em">👗 Next Theme! ▶</button>
           <button class="pill pillBtn plaza" id="exitFashionBtn" type="button" style="padding:8px 14px">🌈 Back to Obby</button>
         </div>`;
-      $('nextFashionBtn').onclick = () => { audio(); actions.onFashionNextRound(); };
+      $('nextFashionBtn').onclick = () => { audio(); wardrobeOpen = false; actions.onFashionNextRound(); };
       $('exitFashionBtn').onclick = () => { audio(); actions.onToggleFashion(); };
     }
   }
 
   function updateFashionTimer(fState) {
-    const themeBar = $('fashionThemeBar');
-    if (themeBar && fState.phase === 'dress') {
-      themeBar.innerHTML = `<strong>${escapeHtml(fState.theme.name)} · ⏱️ ${Math.max(0, Math.ceil(fState.timer))}s</strong> <span class="fHint">${escapeHtml(fState.theme.hint)}</span>`;
+    const tStrong = $('fashionThemeBar')?.querySelector('strong');
+    if (tStrong && fState.phase === 'dress') {
+      tStrong.textContent = `${fState.theme.name} · ⏱️ ${Math.max(0, Math.ceil(fState.timer))}s`;
     }
   }
 
@@ -569,6 +590,7 @@ export function createUI(actions) {
     updateEventBar,
     updateTowerHud,
     renderFashionUI,
+    openFashionWardrobe,
     updateFashionTimer,
     showEggHatchOverlay,
     renderHotbar,

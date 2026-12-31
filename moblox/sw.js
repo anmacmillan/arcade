@@ -1,5 +1,5 @@
 // Moblox offline Service Worker — caches the entire 3D game on first visit for Eurostar / offline iPad play.
-const CACHE = 'moblox-v8';
+const CACHE = 'moblox-v9';
 const ASSETS = [
   './',
   './index.html',

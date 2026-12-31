@@ -151,7 +151,15 @@ let fashionTempEq = null;
 let lastPodiumInfo = null;
 const fashion = createFashionManager(scene, {
   onPhaseChange(fState) {
+    if (fState.phase === 'runway' && fState.contestants[fState.walkIdx]?.isMe) {
+      P.x = 0; P.y = 0.4; P.z = -5.0; P.vx = P.vy = P.vz = 0;
+      P.facing = Math.PI; P.camYaw = Math.PI;
+    }
     ui.renderFashionUI(fState, fashionTempStyle || SAVE.style, fashionTempEq || SAVE.eq, lastPodiumInfo);
+  },
+  onEnterStation(stationId) {
+    SFX.coin();
+    ui.openFashionWardrobe(stationId, fashion.state, fashionTempStyle || SAVE.style, fashionTempEq || SAVE.eq);
   },
   onPodium(info) {
     lastPodiumInfo = info;
@@ -300,12 +308,16 @@ const ui = createUI({
     } else if (kind === 'wings' || kind === 'hat' || kind === 'pet') {
       fashionTempEq[kind] = val;
     }
+    fashion.syncPlayerLook(SAVE.username, fashionTempStyle, fashionTempEq);
     SFX.coin();
     rebuildMyAvatar(fashionTempStyle, fashionTempEq);
     ui.renderFashionUI(fashion.state, fashionTempStyle, fashionTempEq, lastPodiumInfo);
   },
   onFashionWalk() {
     fashion.beginRunway(SAVE.username, fashionTempStyle || SAVE.style, fashionTempEq || SAVE.eq);
+  },
+  onFashionNextWalker() {
+    fashion.advanceWalker();
   },
   onFashionPose(emoteId) {
     P.emote = emoteId; P.emoteT = 0;
@@ -454,10 +466,14 @@ function enterMode(mode) {
     lastPodiumInfo = null;
     fashionTempStyle = { ...SAVE.style };
     fashionTempEq = { ...SAVE.eq, gear: 'none' };
+    P.x = 0; P.y = 0.4; P.z = -3.8;
+    P.vx = P.vy = P.vz = 0;
+    P.facing = Math.PI; P.camYaw = Math.PI; P.camPitch = 0.34;
+    P.emote = null;
     rebuildMyAvatar(fashionTempStyle, fashionTempEq);
     fashion.startNewRound(SAVE.username, fashionTempStyle, fashionTempEq);
     ui.updateHud(P.stage, W.checkpoints.length, 'fashion', 1);
-    ui.showBanner(`👗 FASHION SHOW! Theme: ${fashion.state.theme.name}`, 3.6);
+    ui.showBanner(`👗 Walk to any Boutique Station! Theme: ${fashion.state.theme.name}`, 3.8);
     SFX.checkpoint();
   } else {
     tower.setVisible(false);
@@ -810,12 +826,8 @@ addEventListener('pointermove', e => {
     if (pinchPrevDist > 10 && curDist > 10) P.camDist = clamp(P.camDist * (pinchPrevDist / curDist), 1.2, 22);
     pinchPrevDist = curDist;
   } else if (camPointers.size === 1) {
-    if (P.mode === 'fashion' && fashion.state.phase === 'dress') {
-      fashion.state.spinYaw += dx * 0.012;
-    } else {
-      P.camYaw -= dx * 0.006;
-      P.camPitch = clamp(P.camPitch + dy * 0.0045, 0.08, 1.05);
-    }
+    P.camYaw -= dx * 0.006;
+    P.camPitch = clamp(P.camPitch + dy * 0.0045, 0.08, 1.05);
   }
 });
 const endCam = e => {
@@ -847,11 +859,12 @@ let clock = 0, lastMs = 0, fireworkT = 0, lbRefreshT = 0;
 
 function stepGame(dt) {
   const inTower = P.mode === 'tower';
-  const activeWorld = inTower ? tower.state : W;
+  const inFashion = P.mode === 'fashion';
+  const activeWorld = inTower ? tower.state : inFashion ? fashion.state : W;
   const petData = getEquippedPetData();
 
   // Animate Obby Plaza props when in Obby mode
-  if (!inTower) {
+  if (!inTower && !inFashion) {
     for (const tex of W.animatedTextures) tex.offset.x -= dt * 0.9;
     const discoCols = [0xff5fa2, 0xffd44d, 0x4dff9b, 0x4dc8ff, 0xc06bff];
     const stepIdx = Math.floor(clock * 2.4);
@@ -878,6 +891,9 @@ function stepGame(dt) {
       if (W.eggStand.cool > 0) W.eggStand.cool -= dt;
     }
     if (W.adminBtn && W.adminBtn.cool > 0) W.adminBtn.cool -= dt;
+  } else if (inFashion) {
+    fashion.update(dt, clock, P, spawnBurst);
+    ui.updateFashionTimer(fashion.state);
   } else {
     // Tower of Hell timer, Halo spin, Win pad & round cycling
     if (tower.state.haloMesh) tower.state.haloMesh.rotation.y = clock * 2.0;
@@ -972,7 +988,7 @@ function stepGame(dt) {
   }
 
   // Obby-only interactables (Secret Chests, Plaza Tycoon Pads, Tower Portal, Egg Stand, Admin Button)
-  if (!inTower) {
+  if (!inTower && !inFashion) {
     for (const ch of W.chests) {
       ch.halo.rotation.z = clock * 2.4;
       if (!ch.opened && Math.hypot(P.x - ch.x, (P.y + 0.6) - ch.y, P.z - ch.z) < 1.75) {
@@ -1195,6 +1211,10 @@ function stepGame(dt) {
     P.x += P.vx * dt;
     P.y += P.vy * dt;
     P.z += P.vz * dt;
+    if (inFashion) {
+      P.x = clamp(P.x, -12.6, 12.6);
+      P.z = clamp(P.z, -13.6, 13.8);
+    }
 
     // Platform collision with generous feet hitbox (0.68m) + Auto Ledge-Mantle / Clamber!
     P.onGround = false;
@@ -1206,16 +1226,17 @@ function stepGame(dt) {
       const withinXZ = Math.abs(P.x - p.x) <= p.w / 2 + R && Math.abs(P.z - p.z) <= p.d / 2 + R;
       if (!withinXZ) continue;
       const normalLand = P.vy <= 0 && prevY >= top - 0.55 && P.y <= top + 0.16;
-      // Auto Ledge-Mantle: if a jump grazes up to 1.05m below the lip of a safe platform, gracefully clamber up!
-      const ledgeMantle = p.type !== 'lava' && p.type !== 'fakeGlass'
+      // Smooth auto step-up for low stairs/runway curb (<0.42m) + Auto Ledge-Mantle for obby edges!
+      const lowStepUp = p.type !== 'lava' && p.type !== 'fakeGlass' && P.y >= top - 0.42 && P.y < top && P.vy <= 1.0;
+      const ledgeMantle = !lowStepUp && p.type !== 'lava' && p.type !== 'fakeGlass'
         && P.y >= top - 1.05 && P.y < top - 0.12 && P.vy <= 4.5
         && (mag > 0.12 || P.jumpHeld);
-      if (normalLand || ledgeMantle) {
+      if (normalLand || lowStepUp || ledgeMantle) {
         if (p.type === 'lava' && !invincible) {
           triggerRespawn('🔥 OOF! LAVA!');
           return;
         }
-        if (ledgeMantle && !normalLand) {
+        if (ledgeMantle && !normalLand && !lowStepUp) {
           P.y = top + 0.04;
           P.vy = 2.8;
           P.onGround = false;
@@ -1323,7 +1344,7 @@ function stepGame(dt) {
     // Tower floor HUD update
     ui.updateTowerHud(tower.state, P.y, bots.getTowerMarkers(tower.state.summitY));
     $('stagePill').textContent = `🗼 Floor ${currentTowerFloor()} / 6`;
-  } else {
+  } else if (!inFashion) {
     for (const cp of W.checkpoints) {
       cp.ringMesh.rotation.z = clock * 2.2;
       if (cp.stage > P.stage && Math.hypot(P.x - cp.x, P.z - cp.z) < 2.2 && Math.abs(P.y - cp.y) < 2.0) {
@@ -1421,12 +1442,20 @@ function stepGame(dt) {
   motePoints.rotation.y = clock * 0.06;
 
   // Sparkling water fountain droplets on Pet Plaza!
-  if (!inTower && P.stage === 0 && Math.random() < dt * 7) {
+  if (!inTower && !inFashion && P.stage === 0 && Math.random() < dt * 7) {
     spawnBurst(0, 2.25, 8.0, [0x6ef3ff, 0xffffff, 0xffe46b], 1, 2.6);
   }
 
-  // Sky / Fog transitions (Day -> Gothic Midnight in Obby, Neon Twilight / Disco Fog in Tower!)
-  if (inTower) {
+  // Sky / Fog transitions (Warm bright rose-cream studio in Fashion Show, Day -> Gothic Midnight in Obby, Neon Twilight in Tower!)
+  if (inFashion) {
+    scene.background.setHex(0xffdced);
+    scene.fog.color.setHex(0xffdced);
+    scene.fog.near = 48; scene.fog.far = 140;
+    nightSkyMat.opacity = 0;
+    starMat.opacity = 0;
+    sunLight.intensity = 1.35;
+    hemiLight.intensity = 1.15;
+  } else if (inTower) {
     if (tower.state.mutators.fogDisco || events.isDisco()) {
       scene.background.setHSL((clock * 0.15) % 1, 0.55, 0.22);
       scene.fog.near = 24; scene.fog.far = 85;
@@ -1476,41 +1505,13 @@ function animate(ms) {
   clock += dt;
 
   if (P.started) {
-    if (P.mode === 'fashion') {
-      const fCam = fashion.update(dt, clock, P, spawnBurst);
-      ui.updateFashionTimer(fashion.state);
-      ui.tickBanner(dt);
-      scene.background.setHex(0x281242);
-      scene.fog.color.setHex(0x281242);
-      nightSkyMat.opacity = 0.85;
-      starMat.opacity = 0.9;
-      dropShadow.visible = false;
-      if (P.avatar) {
-        P.avatar.root.visible = fashion.state.phase !== 'podium';
-        P.avatar.body.visible = true;
-        P.avatar.root.position.set(P.x, P.y, P.z);
-        P.avatar.root.rotation.y = P.facing;
-        animateAvatar(P.avatar, {
-          onGround: true,
-          moving: fashion.state.phase === 'runway' && fashion.state.walkT < 2.7 && fashion.state.contestants[fashion.state.walkIdx]?.isMe,
-          walkPh: P.walkPh,
-          emote: P.emote,
-          emoteT: P.emoteT,
-        }, dt, clock);
-        if (P.emote) {
-          P.emoteT += dt;
-          if (P.emote === 'flip' && P.emoteT >= 0.72) P.emote = 'starPose';
-        }
-      }
-      sunLight.position.set(6, 14, 10);
-      sunLight.target.position.set(0, 1, 0);
-      sunLight.target.updateMatrixWorld();
-      if (fCam) {
-        camera.position.lerp(fCam.camPos, Math.min(1, dt * 8));
-        camera.lookAt(fCam.camLook);
-      }
+    stepGame(dt);
+    if (P.mode === 'fashion' && fashion.state.phase === 'podium') {
+      if (P.avatar) P.avatar.root.visible = false;
+      camera.position.lerp(new THREE.Vector3(Math.sin(clock * 0.35) * 1.8, 3.9, 16.5), Math.min(1, dt * 8));
+      camera.lookAt(0, 2.4, 7.2);
     } else {
-      stepGame(dt);
+      if (P.avatar && P.respawnT <= 0) P.avatar.root.visible = true;
       const dist = P.camDist;
       if (dist < 2.4) {
         camera.position.set(P.x, P.y + 1.98, P.z);
@@ -1519,9 +1520,14 @@ function animate(ms) {
         const shOff = SAVE.shiftLock ? 0.85 : 0;
         const rx = Math.cos(P.camYaw) * shOff;
         const rz = -Math.sin(P.camYaw) * shOff;
-        const cx = P.x + rx + Math.sin(P.camYaw) * Math.cos(P.camPitch) * dist;
+        let cx = P.x + rx + Math.sin(P.camYaw) * Math.cos(P.camPitch) * dist;
         const cy = P.y + 1.9 + Math.sin(P.camPitch) * dist;
-        const cz = P.z + rz + Math.cos(P.camYaw) * Math.cos(P.camPitch) * dist;
+        let cz = P.z + rz + Math.cos(P.camYaw) * Math.cos(P.camPitch) * dist;
+        // Keep camera cleanly inside the Boutique Salon walls so walls never block your view!
+        if (P.mode === 'fashion') {
+          cx = clamp(cx, -12.6, 12.6);
+          cz = clamp(cz, -13.6, 13.8);
+        }
         camera.position.lerp(new THREE.Vector3(cx, cy, cz), Math.min(1, dt * 13));
         camera.lookAt(P.x + rx * 0.55, P.y + 1.48, P.z + rz * 0.55);
       }

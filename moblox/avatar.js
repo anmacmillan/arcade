@@ -43,68 +43,63 @@ function makeSpeechTex(text) {
   return tex;
 }
 
-// High-res 512x512 glossy kawaii Roblox face texture mapped cleanly onto the rounded sculpted head!
-function makeKawaiiFaceTex(skinHex = '#ffe0c4') {
+// High-res 512x512 TRANSPARENT glossy kawaii face decal — blends seamlessly onto the lit 3D head with ZERO sticker seam!
+function makeKawaiiFaceTex() {
   const c = document.createElement('canvas');
   c.width = 512; c.height = 512;
   const g = c.getContext('2d');
-  g.fillStyle = skinHex;
-  g.fillRect(0, 0, 512, 512);
-
-  // Subtle warm studio cheek/forehead glow
-  const warm = g.createRadialGradient(256, 280, 30, 256, 280, 250);
-  warm.addColorStop(0, 'rgba(255,255,255,0.14)');
-  warm.addColorStop(1, 'rgba(220,140,120,0.08)');
-  g.fillStyle = warm; g.fillRect(0, 0, 512, 512);
+  g.clearRect(0, 0, 512, 512);
 
   const drawEye = (cx, isLeft) => {
-    // Cute curved eyebrow
+    // Soft curved eyebrow
     g.strokeStyle = '#3b2442'; g.lineWidth = 10; g.lineCap = 'round';
-    g.beginPath(); g.arc(cx, 204, 42, Math.PI * 1.18, Math.PI * 1.82); g.stroke();
-    // Soft white sclera rim
+    g.beginPath(); g.arc(cx, 198, 42, Math.PI * 1.18, Math.PI * 1.82); g.stroke();
+    // White sclera
     g.fillStyle = '#ffffff';
     g.beginPath(); g.ellipse(cx, 248, 44, 52, 0, 0, Math.PI * 2); g.fill();
     // Rich multi-stop glossy iris
     const ig = g.createLinearGradient(cx, 198, cx, 298);
     ig.addColorStop(0, '#17102a');
-    ig.addColorStop(0.55, '#4c2c96');
-    ig.addColorStop(0.88, '#9b6bff');
-    ig.addColorStop(1, '#d8b4ff');
+    ig.addColorStop(0.52, '#4c2c96');
+    ig.addColorStop(0.86, '#9b6bff');
+    ig.addColorStop(1, '#e0c0ff');
     g.fillStyle = ig;
-    g.beginPath(); g.ellipse(cx, 250, 38, 46, 0, 0, Math.PI * 2); g.fill();
-    // Deep pupil
+    g.beginPath(); g.ellipse(cx, 250, 37, 45, 0, 0, Math.PI * 2); g.fill();
+    // Pupil
     g.fillStyle = '#120b24';
-    g.beginPath(); g.ellipse(cx, 246, 21, 26, 0, 0, Math.PI * 2); g.fill();
-    // Thick cute upper lash wing
+    g.beginPath(); g.ellipse(cx, 246, 20, 25, 0, 0, Math.PI * 2); g.fill();
+    // Upper lash + cute winged corner
     g.strokeStyle = '#171026'; g.lineWidth = 14; g.lineCap = 'round';
-    g.beginPath(); g.arc(cx, 244, 47, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
-    const wingX = isLeft ? cx - 48 : cx + 48;
-    g.beginPath(); g.moveTo(isLeft ? cx - 40 : cx + 40, 224); g.lineTo(wingX, 210); g.stroke();
+    g.beginPath(); g.arc(cx, 244, 46, Math.PI * 1.08, Math.PI * 1.92); g.stroke();
+    const wingX = isLeft ? cx - 49 : cx + 49;
+    g.beginPath(); g.moveTo(isLeft ? cx - 40 : cx + 40, 224); g.lineTo(wingX, 208); g.stroke();
     // Sparkling double catchlights
     g.fillStyle = '#ffffff';
     g.beginPath(); g.arc(cx - 14, 226, 15, 0, Math.PI * 2); g.fill();
     g.beginPath(); g.arc(cx + 14, 266, 8, 0, Math.PI * 2); g.fill();
-    // Soft rosy airbrushed blush oval
-    const bg = g.createRadialGradient(cx + (isLeft ? -34 : 34), 312, 4, cx + (isLeft ? -34 : 34), 312, 42);
-    bg.addColorStop(0, 'rgba(255, 110, 165, 0.56)');
-    bg.addColorStop(1, 'rgba(255, 110, 165, 0)');
+    // Soft airbrushed rosy blush
+    const bx = cx + (isLeft ? -34 : 34);
+    const bg = g.createRadialGradient(bx, 314, 4, bx, 314, 44);
+    bg.addColorStop(0, 'rgba(255, 100, 155, 0.52)');
+    bg.addColorStop(1, 'rgba(255, 100, 155, 0)');
     g.fillStyle = bg;
-    g.beginPath(); g.ellipse(cx + (isLeft ? -34 : 34), 312, 42, 24, 0, 0, Math.PI * 2); g.fill();
+    g.beginPath(); g.ellipse(bx, 314, 44, 24, 0, 0, Math.PI * 2); g.fill();
   };
   drawEye(168, true);
   drawEye(344, false);
 
-  // Tiny cute nose shine dot
-  g.fillStyle = 'rgba(255,255,255,0.45)';
-  g.beginPath(); g.ellipse(256, 286, 9, 6, 0, 0, Math.PI * 2); g.fill();
-
-  // Happy Roblox smile with tiny rosy tongue hint
+  // Cute glossy smile
   g.strokeStyle = '#c4426b'; g.lineWidth = 11; g.lineCap = 'round';
-  g.beginPath(); g.arc(256, 304, 34, 0.16 * Math.PI, 0.84 * Math.PI); g.stroke();
+  g.beginPath(); g.arc(256, 306, 34, 0.16 * Math.PI, 0.84 * Math.PI); g.stroke();
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
+}
+let SHARED_FACE_TEX = null;
+function getFaceTex() {
+  if (!SHARED_FACE_TEX) SHARED_FACE_TEX = makeKawaiiFaceTex();
+  return SHARED_FACE_TEX;
 }
 
 function makeCoilMesh(hex) {
@@ -412,6 +407,48 @@ function makeFabricTex(fabricId, baseHex = '#ff6ab5') {
   return tex;
 }
 
+// Shared sculpted LatheGeometry silhouettes for fairytale ballgown & flared pleated skirt (no stacked cylinders!)
+let BALLGOWN_GEO = null;
+let SKIRT_GEO = null;
+function getBallgownGeo() {
+  if (BALLGOWN_GEO) return BALLGOWN_GEO;
+  // Bell-curve couture profile: pinched waist -> flowing hip curve -> wide ruffled bell hem
+  const pts = [
+    new THREE.Vector2(0.01, 0.08),
+    new THREE.Vector2(0.76, 0.10),
+    new THREE.Vector2(0.80, 0.18),
+    new THREE.Vector2(0.72, 0.34),
+    new THREE.Vector2(0.60, 0.56),
+    new THREE.Vector2(0.46, 0.78),
+    new THREE.Vector2(0.32, 0.94),
+    new THREE.Vector2(0.28, 1.02),
+  ];
+  BALLGOWN_GEO = new THREE.LatheGeometry(pts, 28);
+  BALLGOWN_GEO.computeVertexNormals();
+  return BALLGOWN_GEO;
+}
+function getSkirtGeo() {
+  if (SKIRT_GEO) return SKIRT_GEO;
+  const pts = [
+    new THREE.Vector2(0.52, 0.62),
+    new THREE.Vector2(0.54, 0.68),
+    new THREE.Vector2(0.44, 0.82),
+    new THREE.Vector2(0.31, 0.98),
+    new THREE.Vector2(0.28, 1.02),
+  ];
+  SKIRT_GEO = new THREE.LatheGeometry(pts, 24);
+  SKIRT_GEO.computeVertexNormals();
+  return SKIRT_GEO;
+}
+const OUTLINE_MAT = new THREE.MeshBasicMaterial({ color: 0x381c4a, side: THREE.BackSide });
+function addOutline(parent, geo, scale = 1.04, pos = null) {
+  const m = new THREE.Mesh(geo, OUTLINE_MAT);
+  m.scale.setScalar(scale);
+  if (pos) m.position.copy(pos);
+  parent.add(m);
+  return m;
+}
+
 /* -------- Smooth Modern Stylized Roblox Character Builder -------- */
 export function buildRobloxAvatar(style, eq = {}, opts = {}) {
   const root = new THREE.Group();
@@ -445,56 +482,78 @@ export function buildRobloxAvatar(style, eq = {}, opts = {}) {
   const lLeg = makeLeg(-1); body.add(lLeg);
   const rLeg = makeLeg(1); body.add(rLeg);
 
-  // Sleek rounded torso + selectable 3D Outfit Silhouette (skirt, ballgown, hoodie, cape!)
+  // Sleek rounded bodice + selectable multi-tiered 3D Couture Outfit Silhouette!
   const outfit = style.outfit || 'skirt';
-  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 0.66, 16), shirtMat);
-  torso.position.y = 1.24; body.add(torso);
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.18, 12), skinMat);
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xffd85a, metalness: 0.55, roughness: 0.22 });
+  const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.29, 0.62, 18), shirtMat);
+  torso.position.y = 1.26; body.add(torso);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.115, 0.2, 12), skinMat);
   neck.position.y = 1.62; body.add(neck);
-  const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), shirtMat);
-  shoulders.scale.set(1.2, 0.5, 0.85); shoulders.position.y = 1.52; body.add(shoulders);
-  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.04, 8, 16), shoeMat);
-  collar.rotation.x = Math.PI / 2; collar.position.y = 1.58; body.add(collar);
-  const badge = new THREE.Mesh(new THREE.OctahedronGeometry(0.085), new THREE.MeshBasicMaterial({ color: 0xffe46b }));
-  badge.scale.set(1, 1, 0.3); badge.position.set(0, 1.32, -0.32); body.add(badge);
+  const shoulders = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), shirtMat);
+  shoulders.scale.set(1.25, 0.52, 0.88); shoulders.position.y = 1.52; body.add(shoulders);
+  const collar = new THREE.Mesh(new THREE.TorusGeometry(0.145, 0.036, 8, 18), shoeMat);
+  collar.rotation.x = Math.PI / 2; collar.position.y = 1.57; body.add(collar);
+  const badge = new THREE.Mesh(new THREE.OctahedronGeometry(0.075), goldMat);
+  badge.scale.set(1, 1, 0.35); badge.position.set(0, 1.34, -0.27); body.add(badge);
 
   if (outfit === 'ballgown') {
-    const gown = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.72, 0.88, 20), shirtMat);
-    gown.position.y = 0.54; body.add(gown);
-    const sash = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.055, 8, 20), new THREE.MeshStandardMaterial({ color: 0xffd44d, metalness: 0.45, roughness: 0.25 }));
-    sash.rotation.x = Math.PI / 2; sash.position.y = 0.96; body.add(sash);
+    // Sculpted single-piece LatheGeometry fairytale ballgown + subtle cartoon silhouette outline + gold waist bow!
+    const gownGeo = getBallgownGeo();
+    const gown = new THREE.Mesh(gownGeo, shirtMat);
+    body.add(gown);
+    addOutline(body, gownGeo, 1.032);
+    const hemLace = new THREE.Mesh(new THREE.TorusGeometry(0.77, 0.04, 8, 28), goldMat);
+    hemLace.rotation.x = Math.PI / 2; hemLace.position.y = 0.14; body.add(hemLace);
+    const sash = new THREE.Mesh(new THREE.TorusGeometry(0.305, 0.052, 8, 22), goldMat);
+    sash.rotation.x = Math.PI / 2; sash.position.y = 1.0; body.add(sash);
+    for (const bz of [-0.31, 0.31]) {
+      for (const bx of [-0.09, 0.09]) {
+        const bowL = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), goldMat);
+        bowL.scale.set(1.3, 0.75, 0.55); bowL.position.set(bx, 1.0, bz); body.add(bowL);
+      }
+    }
   } else if (outfit === 'hoodie') {
-    const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.38, 0.24, 16), shirtMat);
-    hem.position.y = 0.86; body.add(hem);
-    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 10), shirtMat);
-    hood.scale.set(1.15, 0.7, 0.75); hood.position.set(0, 1.56, 0.24); body.add(hood);
-    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.08), shoeMat);
-    pocket.position.set(0, 0.98, -0.33); body.add(pocket);
+    const hem = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, 0.26, 18), shirtMat);
+    hem.position.y = 0.88; body.add(hem);
+    const hood = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), shirtMat);
+    hood.scale.set(1.15, 0.72, 0.78); hood.position.set(0, 1.56, 0.22); body.add(hood);
+    const pocket = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.07), shoeMat);
+    pocket.position.set(0, 1.0, -0.28); body.add(pocket);
   } else if (outfit === 'cape') {
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.48, 0.32, 16), shirtMat);
-    skirt.position.y = 0.82; body.add(skirt);
+    const skirt = new THREE.Mesh(getSkirtGeo(), shirtMat);
+    body.add(skirt);
     const cape = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.24, 0.62, 1.05, 12, 1, true, -0.95, 1.9),
-      new THREE.MeshStandardMaterial({ color: style.shirt || '#4a1c78', side: THREE.DoubleSide, roughness: 0.35 })
+      new THREE.CylinderGeometry(0.24, 0.68, 1.15, 16, 1, true, -1.0, 2.0),
+      new THREE.MeshStandardMaterial({ color: style.shirt || '#4a1c78', map: fabricTex, side: THREE.DoubleSide, roughness: 0.3 })
     );
-    cape.position.set(0, 1.04, 0.16); cape.rotation.x = 0.16; body.add(cape);
+    cape.position.set(0, 1.02, 0.15); cape.rotation.x = 0.18; body.add(cape);
+    const clasp = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), goldMat);
+    clasp.position.set(0, 1.52, -0.26); body.add(clasp);
   } else {
-    const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.5, 0.32, 18), shirtMat);
-    skirt.position.y = 0.82; body.add(skirt);
-    const trim = new THREE.Mesh(new THREE.TorusGeometry(0.49, 0.032, 6, 20), shoeMat);
-    trim.rotation.x = Math.PI / 2; trim.position.y = 0.67; body.add(trim);
+    // Sculpted LatheGeometry flared pleated skirt + cartoon outline + white ruffle hem!
+    const skGeo = getSkirtGeo();
+    const skirt = new THREE.Mesh(skGeo, shirtMat);
+    body.add(skirt);
+    addOutline(body, skGeo, 1.036);
+    const ruffle = new THREE.Mesh(new THREE.TorusGeometry(0.515, 0.038, 8, 24), shoeMat);
+    ruffle.rotation.x = Math.PI / 2; ruffle.position.y = 0.64; body.add(ruffle);
+    const belt = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.04, 8, 20), goldMat);
+    belt.rotation.x = Math.PI / 2; belt.position.y = 0.99; body.add(belt);
   }
 
-  // Smooth rounded capsule arms with sleeves & rounded hands!
+  // Connected puff-sleeve shoulders & naturally angled arms (tucked neatly into torso — zero floating sausages!)
   const makeArm = side => {
     const p = new THREE.Group();
-    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.22, 6, 10), shirtMat);
-    sleeve.position.y = -0.16; p.add(sleeve);
-    const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.28, 6, 10), skinMat);
-    forearm.position.y = -0.44; p.add(forearm);
-    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 8), skinMat);
-    hand.position.y = -0.62; p.add(hand);
-    p.position.set(side * 0.48, 1.52, 0);
+    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.145, 12, 10), shirtMat);
+    puff.position.y = -0.05; p.add(puff);
+    const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.1, 0.18, 6, 10), shirtMat);
+    sleeve.position.y = -0.18; p.add(sleeve);
+    const forearm = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.27, 6, 10), skinMat);
+    forearm.position.y = -0.43; p.add(forearm);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.098, 10, 8), skinMat);
+    hand.position.y = -0.6; p.add(hand);
+    p.position.set(side * 0.34, 1.5, 0);
+    p.rotation.z = side * 0.16;
     return p;
   };
   const lArm = makeArm(-1); body.add(lArm);
@@ -512,46 +571,81 @@ export function buildRobloxAvatar(style, eq = {}, opts = {}) {
   const headGrp = new THREE.Group();
   headGrp.position.y = 1.98; body.add(headGrp);
 
-  const headSphere = new THREE.Mesh(new THREE.SphereGeometry(0.35, 20, 16), skinMat);
+  const headGeo = new THREE.SphereGeometry(0.35, 22, 16);
+  const headSphere = new THREE.Mesh(headGeo, skinMat);
   headSphere.scale.set(1.04, 1.02, 0.98);
   headGrp.add(headSphere);
+  const headOutline = new THREE.Mesh(headGeo, OUTLINE_MAT);
+  headOutline.scale.set(1.08, 1.06, 1.02);
+  headGrp.add(headOutline);
 
-  // Curved front face decal panel so kawaii eyes & smile sit crisply on front (-Z)!
-  const faceTex = makeKawaiiFaceTex(skinCol);
-  const faceMat = new THREE.MeshBasicMaterial({ map: faceTex });
+  // Seamless transparent-backed lit kawaii face overlay (NO unlit skin-tone seam!)
+  const faceMat = new THREE.MeshStandardMaterial({
+    map: getFaceTex(),
+    transparent: true,
+    roughness: 0.25,
+    metalness: 0.05,
+    depthWrite: false,
+  });
   const facePatch = new THREE.Mesh(
-    new THREE.SphereGeometry(0.362, 18, 12, Math.PI * 1.18, Math.PI * 0.64, Math.PI * 0.34, Math.PI * 0.48),
+    new THREE.SphereGeometry(0.358, 18, 12, Math.PI * 1.18, Math.PI * 0.64, Math.PI * 0.34, Math.PI * 0.48),
     faceMat
   );
   facePatch.scale.set(1.04, 1.02, 0.98);
   headGrp.add(facePatch);
 
-  // Sculpted 3D Modern Hairstyles (ponytails, wavy, bob, bun)
+  // Sculpted 3D Modern Hairstyles with soft parted forehead bangs!
   const hs = style.hairstyle || 'ponytails';
-  const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.382, 18, 14, 0, Math.PI * 2, 0, Math.PI * 0.41), hairMat);
+  const hairCrown = new THREE.Mesh(new THREE.SphereGeometry(0.382, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.42), hairMat);
   hairCrown.position.set(0, 0.05, 0.02); headGrp.add(hairCrown);
-  const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.355, 16, 12), hairMat);
-  hairBack.scale.set(1.04, 1.05, 0.62); hairBack.position.set(0, -0.02, 0.24); headGrp.add(hairBack);
-
+  const hairBack = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), hairMat);
+  hairBack.scale.set(1.04, 1.08, 0.64); hairBack.position.set(0, -0.04, 0.22); headGrp.add(hairBack);
+  // Soft curved swept curtain bangs framing the forehead!
   for (const sx of [-1, 1]) {
-    const bang = new THREE.Mesh(new THREE.CapsuleGeometry(0.082, 0.22, 6, 8), hairMat);
-    bang.position.set(sx * 0.31, -0.06, -0.1); bang.rotation.z = sx * 0.14; headGrp.add(bang);
+    const sweep = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), hairMat);
+    sweep.scale.set(1.35, 0.52, 0.72);
+    sweep.position.set(sx * 0.16, 0.2, -0.26);
+    sweep.rotation.z = -sx * 0.26;
+    headGrp.add(sweep);
+    const bang = new THREE.Mesh(new THREE.CapsuleGeometry(0.08, 0.24, 6, 8), hairMat);
+    bang.position.set(sx * 0.31, -0.04, -0.1); bang.rotation.z = sx * 0.14; headGrp.add(bang);
   }
   if (hs === 'ponytails') {
+    // S-curved flowing TubeGeometry twin ponytails (no stiff cylinders!)
     for (const sx of [-1, 1]) {
       const tie = new THREE.Mesh(new THREE.TorusGeometry(0.08, 0.032, 6, 12), new THREE.MeshBasicMaterial({ color: 0xffe46b }));
-      tie.position.set(sx * 0.38, 0.14, 0.14); tie.rotation.y = Math.PI / 2; headGrp.add(tie);
-      const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.38, 6, 10), hairMat);
-      tail.position.set(sx * 0.46, -0.06, 0.18); tail.rotation.z = sx * 0.32; headGrp.add(tail);
+      tie.position.set(sx * 0.36, 0.14, 0.14); tie.rotation.y = Math.PI / 2; headGrp.add(tie);
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(sx * 0.36, 0.14, 0.14),
+        new THREE.Vector3(sx * 0.50, -0.02, 0.20),
+        new THREE.Vector3(sx * 0.44, -0.24, 0.16),
+        new THREE.Vector3(sx * 0.56, -0.44, 0.24),
+      ]);
+      const tailGeo = new THREE.TubeGeometry(curve, 16, 0.105, 10, false);
+      headGrp.add(new THREE.Mesh(tailGeo, hairMat));
+      addOutline(headGrp, tailGeo, 1.04);
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 8), hairMat);
+      tip.position.set(sx * 0.56, -0.44, 0.24); headGrp.add(tip);
     }
   } else if (hs === 'wavy') {
-    for (const sx of [-0.24, 0, 0.24]) {
-      const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.13, 0.48, 6, 10), hairMat);
-      lock.position.set(sx, -0.22, 0.28); lock.rotation.x = 0.14; headGrp.add(lock);
+    // Flowing layered S-curve waves along back & shoulders!
+    for (const sx of [-0.26, 0, 0.26]) {
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(sx, 0.14, 0.26),
+        new THREE.Vector3(sx * 1.15, -0.10, 0.34),
+        new THREE.Vector3(sx * 0.9, -0.34, 0.26),
+        new THREE.Vector3(sx * 1.2, -0.56, 0.34),
+      ]);
+      const lockGeo = new THREE.TubeGeometry(curve, 16, 0.11, 10, false);
+      headGrp.add(new THREE.Mesh(lockGeo, hairMat));
     }
     for (const sx of [-1, 1]) {
-      const sideLock = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.36, 6, 8), hairMat);
-      sideLock.position.set(sx * 0.35, -0.18, 0.06); sideLock.rotation.z = sx * 0.1; headGrp.add(sideLock);
+      const sCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(sx * 0.33, 0.08, 0.04),
+        new THREE.Vector3(sx * 0.40, -0.14, 0.06),
+        new THREE.Vector3(sx * 0.34, -0.36, 0.0),
+      ]);
+      headGrp.add(new THREE.Mesh(new THREE.TubeGeometry(sCurve, 12, 0.085, 8, false), hairMat));
     }
   } else if (hs === 'bob') {
     for (const sx of [-1, 1]) {
@@ -777,8 +871,8 @@ export function animateAvatar(av, st, dt, clock) {
       lArm.rotation.set(-2.35, 0, 0);
       rArm.rotation.set(-2.35, 0, 0);
     } else {
-      lArm.rotation.set(-sw * 0.85, 0, 0);
-      rArm.rotation.set(sw * 0.85, 0, 0);
+      lArm.rotation.set(-sw * 0.85, 0, -0.16);
+      rArm.rotation.set(sw * 0.85, 0, 0.16);
     }
   }
 
