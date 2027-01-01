@@ -2,7 +2,7 @@
 import * as THREE from './three.module.js';
 import {
   SAVE, persist, CATALOG, EGGS, SFX, audio, clamp, rnd,
-  addCoins, coinMult, getEquippedPetData, rollEgg,
+  addCoins, coinMult, getEquippedPetData, rollEgg, addFashionStars, myRank, setMusicVibe,
 } from './state.js';
 import {
   buildRobloxAvatar, animateAvatar, disposeAvatar, spawnOofRagdoll, updateOofRagdolls,
@@ -10,7 +10,9 @@ import {
 import { buildWorld } from './world.js';
 import { createTowerManager, TOWER_MUTATORS } from './tower.js';
 import { createFashionManager, themedLook, showPets, ROOM, RUNWAY, DAIS } from './fashion.js';
-import { buildSalonEnv } from './salon.js';
+import { HOUSES, houseById, buildHouseEnv } from './houses.js';
+import { createDirector, CAM_MODES } from './director.js';
+import { POSE_DUR, POSE_PEAK, isMove } from './poses.js';
 import { createThumbs } from './thumbs.js';
 import { createEventManager } from './events.js';
 import { createBotManager } from './bots.js';
@@ -56,8 +58,8 @@ scene.fog = new THREE.Fog(DAY_SKY.clone(), 60, 175);
   pmrem.dispose();
 })();
 const SKY_ENV = scene.environment;
-let salonEnv = null; // warm boutique reflections, built the first time the salon opens
-const thumbs = createThumbs(renderer, () => salonEnv || SKY_ENV);
+const houseEnvs = new Map(); // each Fashion House has its own reflections, built on first visit
+const thumbs = createThumbs(renderer, () => houseEnvs.get('maison') || scene.environment);
 
 const makeFov = () => (window.innerWidth < window.innerHeight ? 78 : 64);
 const camera = new THREE.PerspectiveCamera(makeFov(), window.innerWidth / window.innerHeight, 0.1, 280);
@@ -159,30 +161,47 @@ let lastPodiumInfo = null;
 const fashion = createFashionManager(scene, {
   onPhaseChange(fState) {
     if (fState.phase === 'runway' && fState.contestants[fState.walkIdx]?.isMe) {
-      closeStudio();
+      closeStudio(); closeBooth();
       P.x = 0; P.y = RUNWAY.top; P.z = RUNWAY.z0; P.vx = P.vy = P.vz = 0;
       P.facing = Math.PI; P.camYaw = 0; P.emote = null;
-      runwayManual = false;
+      runwayManual = false; autoPose = 0; $('stageBanner').classList.remove('on');
     }
-    cam.t = 0;
-    ui.renderFashionUI(fState, fashionTempStyle || SAVE.style, fashionTempEq || SAVE.eq, lastPodiumInfo);
+    director.cue();
+    setMusicVibe(fashion.vibe, fState.phase === 'runway');
+    refreshFashionUI();
   },
   onEnterStation(station) {
+    if (studio.open || booth.open) return;
     SFX.coin();
-    openStudio(station.id, station);
+    if (station.id === 'booth') openBooth(station);
+    else if (station.id === 'houses') ui.showHouses(true);
+    else if (station.id === 'makeup' || station.id === 'nails') openStudio('beauty', station, station.id);
+    else openStudio(station.id, station);
+    if (station.id === 'pet') SFX.chirp();
+  },
+  onWing(wing) { if (!studio.open && !booth.open) ui.showWing(wing[1]); if (wing[0] === 'pets') SFX.chirp(); },
+  onPose(id) { if (id === 'flip') SFX.dblJump(); else SFX.emote(); },
+  onFlash(n, bright) { shutter(bright); },
+  onAllGems() {
+    ui.popText('💎 All style gems! +2 ★');
+    earnStars(2); refreshFashionUI();
   },
   onTimeUp() {
-    closeStudio();
+    closeStudio(); closeBooth();
     fashion.beginRunway(SAVE.username, fashionTempStyle || SAVE.style, fashionTempEq || SAVE.eq);
   },
   onPodium(info) {
     const rewards = [80, 55, 35, 20];
     const baseCoin = rewards[Math.min(info.myPlace - 1, 3)] || 20;
-    const gained = addCoins(baseCoin);
-    lastPodiumInfo = { ...info, gained };
+    const gained = addCoins(baseCoin * (myRank().n >= 5 ? 2 : 1)); // Top Models earn double
+    const total = info.stars.show + info.stars.place + info.stars.theme;
+    SAVE.fashionShows++;
+    const up = addFashionStars(total);
+    lastPodiumInfo = { ...info, gained, total };
+    if (up) setTimeout(() => { if (P.mode === 'fashion') { SFX.rankUp(); ui.showRankUp(up); } }, 2600);
     if (info.myPlace === 1) { SAVE.fashionWins++; persist(); }
     const placeTxt = ['🥇 1ST PLACE!', '🥈 2ND PLACE!', '🥉 3RD PLACE!', '🎀 GREAT STYLE!'][Math.min(info.myPlace - 1, 3)];
-    ui.popText(`${placeTxt} +${gained} 🪙`);
+    ui.popText(`${placeTxt} +${total} ★`);
     ui.appendChat('', `👗 ${SAVE.username} placed #${info.myPlace} in "${info.theme.name}"! (+${gained} 🪙)`, 'sys');
     ui.updateHud(P.stage, W.checkpoints.length, 'fashion', 1);
   },
@@ -245,6 +264,8 @@ const P = {
   grappleTarget: null,
   emote: null,
   emoteT: 0,
+  poseLockT: 0,
+  poseBurstDone: false,
   respawnT: 0,
   walkPh: 0,
   trailT: 0,
@@ -338,8 +359,12 @@ const ui = createUI({
   onFashionPick(kind, val) {
     if (P.mode !== 'fashion' || fashion.state.phase !== 'dress') return;
     if (kind === 'wings' || kind === 'hat' || kind === 'pet') fashionTempEq[kind] = val;
-    else fashionTempStyle[kind] = val;
-    SFX.coin();
+    else {
+      fashionTempStyle[kind] = val;
+      // Makeup, lashes, nails and jewels are hers to keep: she wears them in every game mode
+      if (['makeup', 'lashes', 'nails', 'jewels', 'glow'].includes(kind)) { SAVE.style[kind] = val; persist(); }
+    }
+    if (kind === 'makeup' || kind === 'lashes' || kind === 'nails') SFX.brush(); else SFX.coin();
     wearFashionLook(kind === 'outfit' || kind === 'wings');
   },
   onFashionSurprise() {
@@ -354,33 +379,31 @@ const ui = createUI({
   },
   onWardrobe(open, tab) { if (open) openStudio(tab); else closeStudio(); },
   onStudioSpin() { studio.twirl += Math.PI * 2; SFX.emote(); },
-  onStudioTab(tab) { studio.tab = tab; },
+  onStudioTab(tab, part = 'makeup') { studio.tab = tab; studio.part = part; P.emote = tab === 'beauty' && part === 'nails' ? 'showNails' : null; P.emoteT = 0; studio.spin = studio.vel = studio.twirl = 0; },
   thumb: (key, spec, cb) => thumbs.get(key, spec, cb),
   clearThumbs: () => thumbs.clearQueue(),
   onFashionWalk() {
+    if (fashion.state.preview) return;
     fashion.beginRunway(SAVE.username, fashionTempStyle || SAVE.style, fashionTempEq || SAVE.eq);
   },
   onFashionNextWalker() {
     fashion.advanceWalker();
   },
-  onFashionPose(emoteId) {
-    P.emote = emoteId; P.emoteT = 0;
-    fashion.recordMyPose();
-    SFX.cameraFlash();
-    spawnBurst(P.x, P.y + 1.8, P.z, [0xffd44d, 0xff78d4, 0xffffff], 12, 3.8);
-    ui.popText('📸 Slay! +⭐');
+  onFashionPose(emoteId) { strikePose(emoteId); },
+  onFreeRoam() {
+    const f = fashion.state; f.freeRoam = !f.freeRoam; SFX.coin();
+    ui.showBanner(f.freeRoam ? '🕊️ Free Roam: the clock has stopped. Explore every wing!' : '⏱️ The clock is running again', 2.4);
+    refreshFashionUI();
   },
+  onLeaveBooth() { closeBooth(); },
+  onCamMode() { const id = director.cycle(); SFX.coin(); return CAM_MODES.find(m => m[0] === id)[1]; },
+  camMode: () => CAM_MODES.find(m => m[0] === director.cam.mode)[1],
+  onVisitHouse(id) { travelTo(id); },
+  onPanel(open) { fashion.state.hold = open; },
   onFashionVote(stars) {
     fashion.rateCurrentContestant(stars);
   },
-  onFashionNextRound() {
-    lastPodiumInfo = null;
-    fashionTempStyle = { ...SAVE.style };
-    fashionTempEq = { ...SAVE.eq, gear: 'none' };
-    rebuildMyAvatar(fashionTempStyle, fashionTempEq);
-    fashion.startNewRound(SAVE.username, fashionTempStyle, fashionTempEq);
-    openStudio('style');
-  },
+  onFashionNextRound() { nextRound(); },
   onBuyOrEquip(cat, itemId) { buyOrEquip(cat, itemId); },
   onHotbarPress(gearId) { handleHotbarPress(gearId); },
   onHatchEgg(eggId) { hatchEgg(eggId); },
@@ -418,6 +441,7 @@ const ui = createUI({
     ui.showBanner(labels[next], 1.4);
   },
   onTeleportSister() {
+    if (P.mode === 'fashion' && fashion.state.phase !== 'dress') return; // not in the middle of a show
     const active = coop.getFirstActivePeer();
     if (!active) return;
     P.x = active.tx; P.y = active.ty + 1.5; P.z = active.tz + 1.2;
@@ -464,29 +488,130 @@ function refreshFashionUI() {
 }
 
 /* -------- Dressing-room studio: front-facing portrait camera with drag-to-spin -------- */
-const studio = { open: false, tab: 'style', yaw: 0, spin: 0, vel: 0, twirl: 0, zoom: 1 };
-const cam = { look: new THREE.Vector3(0, 1.5, 0), ox: 0, oy: 0, t: 0 };
-let runwayManual = false;
-function openStudio(tab = 'style', station = null) {
+const studio = { open: false, tab: 'style', part: 'makeup', yaw: 0, spin: 0, vel: 0, twirl: 0, zoom: 1 };
+const booth = { open: false, yaw: 0, snap: false, shots: [] };
+const director = createDirector(camera, { P, fashion, studio, booth, ui, look: () => fashionTempEq || SAVE.eq });
+const cam = director.cam;
+let runwayManual = false, autoPose = 0;
+function openStudio(tab = 'style', station = null, part = 'makeup') {
   if (P.mode !== 'fashion' || fashion.state.phase !== 'dress') return;
+  closeBooth();
   if (!studio.open) {
     const m = station || { x: DAIS.x, z: DAIS.z, yaw: 0 };
     P.x = m.x; P.z = m.z; P.y = station ? 0 : RUNWAY.top;
-    P.vx = P.vy = P.vz = 0; P.emote = null;
+    P.vx = P.vy = P.vz = 0;
     Object.assign(studio, { open: true, yaw: m.yaw, spin: 0, vel: 0, twirl: 0, zoom: 1 });
     cam.t = 0;
   }
-  studio.tab = tab;
-  ui.setWardrobe(true, tab);
+  studio.tab = tab; studio.part = part;
+  P.emote = tab === 'beauty' && part === 'nails' ? 'showNails' : null; P.emoteT = 0;
+  ui.setWardrobe(true, tab, part);
   refreshFashionUI();
 }
+/** Back to exploring, camera behind her shoulder and looking into the hall. */
+function resumeWalk(yaw = P.camYaw) { P.emote = null; P.camYaw = yaw; P.camPitch = 0.20; P.camDist = 7.6; cam.t = 0; }
 function closeStudio() {
   if (!studio.open) return;
   studio.open = false;
-  P.camYaw = 0; P.camPitch = 0.20; P.camDist = 8.4;
-  cam.t = 0;
+  resumeWalk(studio.yaw);
   ui.setWardrobe(false);
   refreshFashionUI();
+}
+
+/* -------- Selfie Photo Booth -------- */
+function openBooth(station) {
+  if (booth.open || fashion.state.phase !== 'dress') return;
+  P.x = station.x; P.z = station.z; P.y = 0; P.vx = P.vy = P.vz = 0; P.emote = null;
+  Object.assign(booth, { open: true, yaw: station.yaw, snap: false }); cam.t = 0;
+  ui.setBooth(true); refreshFashionUI();
+}
+function closeBooth() {
+  if (!booth.open) return;
+  booth.open = false; resumeWalk(booth.yaw);
+  ui.setBooth(false); refreshFashionUI();
+}
+/** Copy the middle of the finished frame on to a polaroid (must run straight after the render). */
+const polaroid = document.createElement('canvas'); polaroid.width = polaroid.height = 220;
+function takePolaroid() {
+  booth.snap = false;
+  const dom = renderer.domElement, k = dom.width / window.innerWidth, r = ui.getStageRect(), side = Math.min(r.r - r.l, r.b - r.t) * k;
+  polaroid.getContext('2d').drawImage(dom, ((r.l + r.r) / 2) * k - side / 2, ((r.t + r.b) / 2) * k - side / 2, side, side, 0, 0, 220, 220);
+  booth.shots.push(polaroid.toDataURL('image/jpeg', 0.85)); if (booth.shots.length > 4) booth.shots.shift();
+  ui.setPolaroids(booth.shots);
+}
+
+/* -------- Camera flashes -------- */
+const calm = matchMedia('(prefers-reduced-motion: reduce)');
+let shutterAt = 0, veilAt = 0;
+/** Shutter click for every flashgun; the white veil only for `bright` ones (never more than two a second). */
+function shutter(bright) {
+  const now = performance.now();
+  if (now - shutterAt > 90) { shutterAt = now; SFX.cameraFlash(); }
+  if (!bright || calm.matches || now - veilAt < 540) return;
+  veilAt = now;
+  const v = $('flashOverlay'); v.classList.remove('on'); void v.offsetWidth; v.classList.add('on');
+}
+
+const POSE_FX = {
+  starPose: ['✨ Slay!', [0xffd44d, 0xff78d4, 0xffffff], 14, 3.8], dance: ['💃 Groove!', [0xff6ab5, 0xffd44d, 0xc79bff, 0xffffff], 16, 4.0], twirl: ['🌀 Twirl!', [0xff9ef0, 0xffe28a, 0xffffff, 0x9ce8ff], 18, 4.2],
+  wave: ['👋 Hello!', [0xffe599, 0xffb3d9, 0xffffff], 12, 3.4], flip: ['🤸 Flip!', [0xffd44d, 0xff78d4, 0xffffff], 14, 4.4],
+};
+/** Strike a pose on the catwalk or in the booth. */
+function strikePose(id) {
+  const onStage = fashion.state.phase === 'runway' && fashion.state.contestants[fashion.state.walkIdx]?.isMe;
+  if (P.mode !== 'fashion' || !(onStage || booth.open) || !POSE_FX[id]) return;
+  const [cheer, cols, n, spd] = POSE_FX[id];
+  P.emote = id; P.emoteT = 0; P.poseBurstDone = false; P.vx = P.vz = 0;
+  P.poseLockT = isMove(id) ? POSE_DUR[id] - 0.1 : 0.45;
+  if (onStage) {
+    P.facing = Math.PI;
+    const fresh = fashion.recordMyPose(id); fashion.extendMyTurnIfNeeded();
+    ui.popText(cheer + (fresh ? ' +★' : ''));
+  }
+  if (id === 'flip') SFX.dblJump(); else if (id === 'wave') SFX.coin(); else SFX.emote();
+  spawnBurst(P.x, P.y + (id === 'flip' ? 0.5 : 1.6), P.z, cols, n, spd);
+  ui.setActiveFashionPose(id);
+}
+
+/* -------- Fashion Houses -------- */
+function earnStars(n) { const up = addFashionStars(n); if (up) { SFX.rankUp(); ui.showRankUp(up); } }
+function applyHouseLook() {
+  const H = fashion.state.house, L = H.look;
+  if (!houseEnvs.has(H.id)) houseEnvs.set(H.id, buildHouseEnv(renderer, H));
+  scene.environment = houseEnvs.get(H.id);
+  sunLight.color.setHex(L.sun); sunLight.intensity = L.sunI; hemiLight.color.setHex(L.hemi); hemiLight.groundColor.setHex(L.ground); hemiLight.intensity = L.hemiI; rimLight.color.setHex(L.rim); rimLight.intensity = L.rimI;
+}
+/** Start of a visit: on the dais, looking down the hall towards the stage. */
+function toFoyer() {
+  closeStudio(); closeBooth();
+  P.x = DAIS.x; P.y = RUNWAY.top; P.z = DAIS.z + 1.2; P.vx = P.vy = P.vz = 0; P.facing = 0; P.emote = null;
+  P.camYaw = 0; P.camPitch = 0.16; P.camDist = 7.6; cam.t = 0;
+}
+let travelling = false;
+function travelTo(id) {
+  const f = fashion.state, H = houseById(id);
+  if (travelling || P.mode !== 'fashion' || f.phase === 'runway' || f.houseId === id) return;
+  travelling = true; $('travelVeil').textContent = `${H.emoji} ${H.name}`; $('travelVeil').classList.add('on'); SFX.checkpoint();
+  setTimeout(() => {
+    const open = myRank().n >= H.rank, podium = f.phase === 'podium';
+    f.preview = !open;
+    if (open) { SAVE.fashionHouse = id; persist(); }
+    fashion.setHouse(id); applyHouseLook();
+    if (podium) nextRound(); else { toFoyer(); refreshFashionUI(); }
+    camera.position.set(0, 4.4, 13.8); cam.look.set(0, 3, -8);
+    setTimeout(() => {
+      travelling = false; $('travelVeil').classList.remove('on');
+      ui.showBanner(open ? `${H.emoji} Welcome to ${H.name}, ${H.city}!` : `👀 Previewing ${H.name}: wander as long as you like`, 3.2);
+    }, 260);
+  }, 320);
+}
+function nextRound() {
+  lastPodiumInfo = null;
+  fashionTempStyle = { ...SAVE.style };
+  fashionTempEq = { ...SAVE.eq, gear: 'none' };
+  fashion.startNewRound(SAVE.username, fashionTempStyle, fashionTempEq);
+  rebuildMyAvatar(fashionTempStyle, fashionTempEq);
+  toFoyer();
 }
 
 function rebuildMyAvatar(overrideStyle = null, overrideEq = null) {
@@ -532,31 +657,25 @@ function spawnInTower() {
 /** Sky, reflections and base light for each world. */
 function applyModeLook(mode) {
   const salon = mode === 'fashion';
-  if (salon && !salonEnv) salonEnv = buildSalonEnv(renderer);
-  scene.environment = salon ? salonEnv : SKY_ENV;
-  clouds.visible = skyDomeDay.visible = skyDomeNight.visible = !salon;
-  motePoints.material.opacity = salon ? 0.4 : 0.75;
-  motePoints.material.size = salon ? 0.12 : 0.32;
-  sunLight.color.setHex(salon ? 0xffe3cb : 0xfff2cc);
-  hemiLight.color.setHex(salon ? 0xffefe4 : 0xfffdf5);
-  hemiLight.groundColor.setHex(salon ? 0xc98a7c : 0x5c6ec4);
-  rimLight.intensity = salon ? 0.7 : 0.55;
-  sunLight.intensity = salon ? 1.0 : 1.35;
-  hemiLight.intensity = salon ? 0.85 : 1.15;
-  if (!salon) {
-    studio.open = false;
-    ui.setWardrobe(false);
-    fashion.clearModels();
-    cam.ox = cam.oy = 0;
-    camera.clearViewOffset();
-    camera.fov = makeFov();
-    camera.updateProjectionMatrix();
-  }
+  clouds.visible = skyDomeDay.visible = skyDomeNight.visible = motePoints.visible = !salon;
+  if (salon) { applyHouseLook(); return; }
+  scene.environment = SKY_ENV;
+  sunLight.color.setHex(0xfff2cc); sunLight.intensity = 1.35;
+  hemiLight.color.setHex(0xfffdf5); hemiLight.groundColor.setHex(0x5c6ec4); hemiLight.intensity = 1.15;
+  rimLight.color.setHex(0xffb8f0); rimLight.intensity = 0.55;
+  studio.open = booth.open = false;
+  ui.setWardrobe(false); ui.setBooth(false); ui.showHouses(false);
+  fashion.clearModels(); fashion.state.preview = false;
+  setMusicVibe(null);
+  director.release();
+  camera.fov = makeFov();
+  camera.updateProjectionMatrix();
 }
 
 function enterMode(mode) {
   const wasFashion = P.mode === 'fashion';
   P.mode = mode;
+  if (mode === 'fashion') fashion.setVisible(true);
   if (wasFashion || mode === 'fashion') applyModeLook(mode);
   if (wasFashion && mode !== 'fashion') { P.camPitch = 0.36; P.camDist = 9.2; P.emote = null; }
   P.grappleT = 0;
@@ -572,7 +691,7 @@ function enterMode(mode) {
   } else if (mode === 'fashion') {
     W.world.visible = false;
     tower.setVisible(false);
-    fashion.setVisible(true);
+    $('chatBox').classList.add('hidden'); // the salon is for looking, not reading
     bots.bots.forEach(b => { b.av.root.visible = false; });
     lastPodiumInfo = null;
     fashionTempStyle = { ...SAVE.style };
@@ -580,13 +699,15 @@ function enterMode(mode) {
     P.vx = P.vy = P.vz = 0;
     P.boostT = 0; P.climbing = false; P.emote = null;
     studio.open = false;
-    rebuildMyAvatar();
     ui.updateHud(P.stage, W.checkpoints.length, 'fashion', 1);
     fashion.startNewRound(SAVE.username, fashionTempStyle, fashionTempEq);
-    // Wide establishing shot of the salon, then the camera glides in to her portrait
-    camera.position.set(0, 4.6, 14.2);
+    rebuildMyAvatar();
+    // Wide establishing shot of the house, then the camera glides in behind her: free to explore
+    toFoyer();
+    camera.position.set(0, 5.0, 14.4);
     cam.look.set(0, 3.2, -10);
-    openStudio('style');
+    refreshFashionUI();
+    ui.showBanner('👗 Explore the wings, dress up, then walk the runway!', 3.6);
     SFX.checkpoint();
   } else {
     tower.setVisible(false);
@@ -647,7 +768,7 @@ function triggerEmote(emoteId) {
     P.facing = P.camYaw + Math.PI;
   }
   SFX.emote();
-  const labels = { dance: '💃 Dancing!', wave: '👋 Hello!', cheer: '🎉 Woohoo!', starPose: '✨ Slay!', sit: '🪑 Chilling', flip: '🤸 Backflip!' };
+  const labels = { dance: '💃 Dancing!', wave: '👋 Hello!', cheer: '🎉 Woohoo!', starPose: '✨ Slay!', sit: '🪑 Chilling', flip: '🤸 Flip!' };
   P.avatar?.setSpeech(labels[emoteId] || '✨', 2.4);
 }
 
@@ -879,8 +1000,10 @@ addEventListener('keydown', e => {
   if (e.code === 'Space') { e.preventDefault(); P.jumpBuf = 0.14; P.jumpHeld = true; }
   if (e.code === 'KeyR') triggerRespawn('OOF! (Reset)');
   if (P.mode === 'fashion') {
-    if (e.code === 'Escape' && studio.open) closeStudio();
+    if (e.code === 'Escape') { closeStudio(); closeBooth(); ui.showHouses(false); }
     if (e.code === 'KeyC' && !studio.open) P.camYaw = P.facing;
+    const pose = ['Digit1', 'Digit2', 'Digit3', 'Digit4', 'Digit5'].indexOf(e.code);
+    if (pose >= 0 && !e.repeat) strikePose(['starPose', 'dance', 'twirl', 'wave', 'flip'][pose]);
     return; // gear hotbar is packed away in the salon
   }
   if (e.code === 'KeyC') { P.camYaw = P.facing; ui.showBanner('🎯 Camera Centered', 0.9); }
@@ -1034,6 +1157,7 @@ function stepGame(dt) {
     if (W.adminBtn && W.adminBtn.cool > 0) W.adminBtn.cool -= dt;
   } else if (inFashion) {
     fashion.update(dt, clock, P, spawnBurst);
+    if (fashion.state.phase === 'dress') fashion.state.hold = ui.panelOpen();
     ui.updateFashionTimer(fashion.state);
   } else {
     // Tower of Hell timer, Halo spin, Win pad & round cycling
@@ -1256,18 +1380,45 @@ function stepGame(dt) {
     } else if (myTurn) {
       // The camera is out front, so "up" struts towards it. Left alone she walks the catwalk herself.
       P.camYaw = 0;
-      if (mag > 0.15) { runwayManual = true; iz = -iz; }
+      if (P.emote && P.emoteT >= POSE_DUR[P.emote]) { P.emote = null; ui.setActiveFashionPose(null); }
+      if (mag > 0.15 && P.poseLockT <= 0) { runwayManual = true; iz = -iz; }
+      else if (P.poseLockT > 0) { ix = iz = mag = 0; }
       else if (!runwayManual && P.z < DAIS.z - 0.08) {
-        if (P.emote && P.emoteT > 1.7) P.emote = null;
         if (!P.emote) { iz = 1; ix = clamp(-P.x, -0.4, 0.4); mag = 1; }
-      } else if (!P.emote && P.onGround && !runwayManual) { P.emote = 'starPose'; P.emoteT = 0; }
-    } else if (fashion.state.phase !== 'dress') { ix = iz = mag = 0; P.jumpBuf = 0; }
+      } else if (!P.emote && P.onGround && !runwayManual) {
+        // Left alone on the dais she keeps the cameras happy by herself
+        P.emote = ['starPose', 'wave', 'dance'][autoPose++ % 3]; P.emoteT = 0; P.poseBurstDone = false; ui.setActiveFashionPose(P.emote); fashion.volley(4);
+      }
+      if (P.emote) {
+        // Keep the performer facing the judges/camera during runway poses
+        let df = Math.PI - P.facing;
+        while (df > Math.PI) df -= Math.PI * 2;
+        while (df < -Math.PI) df += Math.PI * 2;
+        P.facing += df * Math.min(1, dt * 12);
+        // Every photographer fires on the peak of the pose
+        if (!P.poseBurstDone && P.emoteT >= (POSE_PEAK[P.emote] || 0.5)) {
+          P.poseBurstDone = true;
+          fashion.snap(4);
+          spawnBurst(P.x, P.y + 1.5, P.z, [0xffd978, 0xff7fc4, 0xffffff, 0x9ce8ff], 20, 4.8);
+        }
+      }
+    } else if (booth.open) {
+      if (P.emote && P.emoteT >= POSE_DUR[P.emote]) { P.emote = null; ui.setActiveFashionPose(null); }
+      if (P.emote && !P.poseBurstDone && P.emoteT >= (POSE_PEAK[P.emote] || 0.5)) { P.poseBurstDone = true; booth.snap = true; shutter(true); spawnBurst(P.x, P.y + 1.8, P.z, [0xffffff, 0xffe9a8], 8, 3.2); }
+      ix = iz = mag = 0; P.jumpBuf = 0;
+    } else if (fashion.state.phase !== 'dress' || ui.panelOpen()) { ix = iz = mag = 0; P.jumpBuf = 0; }
   }
 
+  if (P.poseLockT > 0) P.poseLockT = Math.max(0, P.poseLockT - dt);
   if (P.emote) {
     P.emoteT += dt;
-    if (P.emote === 'flip' && P.emoteT >= 0.72) P.emote = null;
-    else if (P.emote !== 'flip' && mag > 0.25) P.emote = null;
+    if (isMove(P.emote) && P.emoteT >= POSE_DUR[P.emote]) {
+      P.emote = null;
+      if (inFashion) ui.setActiveFashionPose?.(null);
+    } else if (P.emote && !isMove(P.emote) && mag > 0.25 && P.poseLockT <= 0) {
+      P.emote = null;
+      if (inFashion) ui.setActiveFashionPose?.(null);
+    }
   }
 
   const sinY = Math.sin(P.camYaw), cosY = Math.cos(P.camYaw);
@@ -1286,8 +1437,8 @@ function stepGame(dt) {
     P.vx += (targetVx - P.vx) * Math.min(1, dt * accel);
     P.vz += (targetVz - P.vz) * Math.min(1, dt * accel);
 
-    if (inFashion && (studio.open || (myTurn && mag <= 0.08))) {
-      const want = studio.open ? studio.yaw + Math.PI + 0.30 + studio.spin : Math.PI;
+    if (inFashion && (studio.open || booth.open || (myTurn && mag <= 0.08))) {
+      const want = studio.open ? studio.yaw + Math.PI + (studio.tab === 'beauty' ? 0.10 : 0.30) + studio.spin : booth.open ? booth.yaw + Math.PI : Math.PI;
       P.facing += Math.atan2(Math.sin(want - P.facing), Math.cos(want - P.facing)) * Math.min(1, dt * (studio.open ? 22 : 8));
     } else if (!inFashion && (SAVE.shiftLock || P.camDist < 2.4)) {
       P.facing = P.camYaw;
@@ -1384,7 +1535,7 @@ function stepGame(dt) {
         P.x = clamp(P.x, -ROOM.hx + 0.8, ROOM.hx - 0.8);
         P.z = clamp(P.z, ROOM.back + 1.7, ROOM.front - 1.0);
         // Furniture is solid: slide round it instead of walking through
-        if (!studio.open) for (const [cx, cz, r] of fashion.state.colliders) {
+        if (!studio.open && !booth.open) for (const [cx, cz, r] of fashion.state.colliders) {
           const dx = P.x - cx, dz = P.z - cz, d = Math.hypot(dx, dz) || 1, min = r + 0.35;
           if (d < min) { P.x = cx + (dx / d) * min; P.z = cz + (dz / d) * min; }
         }
@@ -1623,9 +1774,9 @@ function stepGame(dt) {
 
   // Sky / Fog transitions (the salon keeps the warm light set in applyModeLook; Day -> Gothic Midnight in Obby; Neon Twilight in Tower)
   if (inFashion) {
-    scene.background.setHex(0xe9b9ae);
-    scene.fog.color.setHex(0xf0c4b4);
-    scene.fog.near = 34; scene.fog.far = 120;
+    const L = fashion.state.house.look;
+    scene.background.setHex(L.bg); scene.fog.color.setHex(L.fog); scene.fog.near = L.near; scene.fog.far = L.far;
+    rimLight.color.setHex(L.rim).lerp(fashion.accent, fashion.state.phase === 'runway' ? 0.7 : 0.2); // the theme lights her shoulders
     starMat.opacity = 0;
   } else if (inTower) {
     if (tower.state.mutators.fogDisco || events.isDisco()) {
@@ -1670,78 +1821,17 @@ function stepGame(dt) {
   }
 }
 
-/**
- * One smooth camera for the whole salon. `rect` is the clear part of the screen between HUD panels:
- * the subject is centred there with a lens shift, so she is never hidden behind the wardrobe.
- */
-const camWant = new THREE.Vector3(), lookWant = new THREE.Vector3();
-function glideCamera(dt, rate, fov, rect) {
-  const k = 1 - Math.exp(-dt * rate), w = window.innerWidth, h = window.innerHeight;
-  camera.position.lerp(camWant, k);
-  cam.look.lerp(lookWant, k);
-  camera.fov += (fov - camera.fov) * k;
-  cam.ox += (w / 2 - (rect ? (rect.l + rect.r) / 2 : w / 2) - cam.ox) * k;
-  cam.oy += (h / 2 - (rect ? (rect.t + rect.b) / 2 : h / 2) - cam.oy) * k;
-  camera.setViewOffset(w, h, cam.ox, cam.oy, w, h);
-  camera.lookAt(cam.look);
-}
-/** Distance at which `units` (wide x tall) just fills the clear rectangle. */
-function fitDistance(fov, rect, wide, tall) {
-  const span = 2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)) / window.innerHeight;
-  return Math.max(tall / (span * Math.max(120, rect.b - rect.t)), wide / (span * Math.max(120, rect.r - rect.l)));
-}
-/** Keep the camera inside the room: when it cannot back up any further, widen the lens instead. */
-function fitLens(fov, rect, wide, tall, maxD) {
-  const d = fitDistance(fov, rect, wide, tall);
-  if (d <= maxD) return { d, fov };
-  const t = Math.tan(THREE.MathUtils.degToRad(fov / 2)) * (d / maxD);
-  return { d: maxD, fov: Math.min(72, THREE.MathUtils.radToDeg(Math.atan(t)) * 2) };
-}
-const signPt = new THREE.Vector3();
+let themeMood = 0;
+/** Who is on screen in the salon, then hand over to the broadcast director. */
 function updateFashionCamera(dt) {
   const f = fashion.state, myTurn = f.phase === 'runway' && f.contestants[f.walkIdx]?.isMe;
-  cam.t += dt;
+  f.eye = camera.position; f.vanity = studio.open ? studio.yaw : booth.open ? booth.yaw : null;
+  // The whole room takes on the theme's colour, more so once the show starts; true white light at the mirror
+  themeMood += ((studio.open ? 0 : f.phase === 'dress' ? 0.2 : 0.36) - themeMood) * Math.min(1, dt * 2.5);
+  hemiLight.color.setHex(f.house.look.hemi).lerp(fashion.accent, themeMood);
   if (P.avatar) P.avatar.root.visible = f.phase === 'dress' || !!myTurn;
   if (f.phase !== 'dress' && !myTurn) dropShadow.visible = false;
-
-  if (f.phase === 'podium') {
-    const rect = ui.getStageRect(), { d, fov } = fitLens(38, rect, 9.3, 4.9, 13.2 - f.podiumZ);
-    camWant.set(Math.sin(clock * 0.3) * 1.1, 2.9, f.podiumZ + d);
-    lookWant.set(0, 2.05, f.podiumZ);
-    glideCamera(dt, 2.6, fov, rect);
-  } else if (studio.open) {
-    const rect = ui.getStageRect(), witch = fashionTempEq?.hat === 'witch';
-    const close = studio.tab === 'hair' || studio.tab === 'crown'; // step in for hair and hats
-    const tall = close ? (witch ? 2.7 : 2.15) : (witch ? 3.75 : 3.25), mid = close ? (witch ? 2.30 : 2.05) : (witch ? 1.72 : 1.48);
-    // How far the camera can back up along its line before meeting a wall or the judges' desk
-    const sx = Math.sin(studio.yaw), sz = Math.cos(studio.yaw);
-    const maxD = Math.max(3.4, Math.min((ROOM.hx - 0.8 - Math.sign(sx) * P.x) / Math.max(0.001, Math.abs(sx)), sz > 0 ? (13.4 - P.z) / Math.max(0.001, sz) : (P.z - ROOM.back - 2.4) / Math.max(0.001, -sz)));
-    const pet = !close && fashionTempEq?.pet && fashionTempEq.pet !== 'none' ? 0.3 : 0; // leave room for a pet at her shoulder
-    const lens = fitLens(30, rect, close ? 2.0 : pet ? 3.3 : 2.75, tall, maxD), d = Math.min(maxD, lens.d * studio.zoom);
-    camWant.set(P.x + sx * d - sz * pet, P.y + mid + 0.30, P.z + sz * d + sx * pet);
-    lookWant.set(P.x - sz * pet, P.y + mid, P.z + sx * pet);
-    glideCamera(dt, cam.t < 1.6 ? 2.6 : 6, lens.fov, rect);
-  } else if (f.phase === 'runway') {
-    // Judges'-eye view: backing away in front of the model as she struts
-    const rect = ui.getStageRect(), { d, fov } = fitLens(36, rect, 3.2, 3.8, 13.2 - f.walker.z);
-    camWant.set(f.walker.x * 0.4 + Math.sin(clock * 0.55) * 0.9, 1.75, f.walker.z + d);
-    lookWant.set(f.walker.x, RUNWAY.top + 1.5, f.walker.z);
-    if (cam.t < dt * 1.5) { camera.position.copy(camWant); cam.look.copy(lookWant); }
-    glideCamera(dt, 5, fov, rect);
-  } else {
-    const c = Math.cos(P.camPitch) * P.camDist;
-    camWant.set(
-      clamp(P.x + Math.sin(P.camYaw) * c, -ROOM.hx + 0.7, ROOM.hx - 0.7),
-      Math.min(P.y + 1.9 + Math.sin(P.camPitch) * P.camDist, ROOM.h - 1.6),
-      clamp(P.z + Math.cos(P.camYaw) * c, ROOM.back + 1.9, ROOM.front - 0.7));
-    lookWant.set(P.x, P.y + 1.9, P.z);
-    glideCamera(dt, 3 + 10 * Math.min(1, cam.t / 1.1), window.innerWidth < window.innerHeight ? 74 : 56, { l: 0, r: window.innerWidth, t: 130, b: window.innerHeight });
-  }
-  // The shop sign bows out whenever it would sit behind the HUD
-  camera.updateMatrixWorld();
-  signPt.set(0, f.sign.position.y + 0.5, f.sign.position.z).project(camera);
-  const signY = (1 - signPt.y) * 0.5 * window.innerHeight, clear = signY > ui.getThemeBottom() + 2;
-  f.sign.material.opacity += ((clear ? 1 : 0) - f.sign.material.opacity) * Math.min(1, dt * 9);
+  director.update(dt, clock);
 }
 
 function animate(ms) {
@@ -1784,7 +1874,7 @@ function animate(ms) {
       towerTargets: tower.state.botTargets,
     });
   }
-  coop.update(dt, clock);
+  coop.update(dt, clock, P.mode === 'fashion' && fashion.state.phase !== 'dress'); // sisters keep off the catwalk during the show
   updateOofRagdolls(scene, dt);
 
   if (W.summitTrophy) W.summitTrophy.rotation.y = clock * 1.4;
@@ -1804,6 +1894,7 @@ function animate(ms) {
   }
 
   renderer.render(scene, camera);
+  if (booth.snap) takePolaroid();
 }
 
 ui.init(W.checkpoints, () => P.stage);
@@ -1813,7 +1904,7 @@ refreshLeaderboard();
 requestAnimationFrame(animate);
 
 window.__moblox = {
-  P, SAVE, W, tower, fashion, events, bots, studio, thumbs, camera, renderer, openStudio, closeStudio,
+  P, SAVE, W, tower, fashion, events, bots, studio, thumbs, camera, renderer, openStudio, closeStudio, director, booth, openBooth, closeBooth, strikePose, travelTo, scene,
   enterMode, warpToStage, buyOrEquip, handleHotbarPress,
   hatchEgg, buyTowerMutator, triggerEmote, triggerRespawn, triggerRebirth,
 };

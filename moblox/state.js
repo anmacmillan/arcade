@@ -35,7 +35,64 @@ export const FABRICS = [
   { id: 'floral',  name: 'Pastel Floral',emoji: '🌸' },
   { id: 'brocade', name: 'Royal Gold',   emoji: '👑' },
   { id: 'rainbow', name: 'Rainbow Silk', emoji: '🌈' },
+  { id: 'crystal', name: 'Crystal Frost', emoji: '💎', vip: 3 },
 ];
+
+/* -------- Beauty counter: every look is free unless it carries a `vip` model rank -------- */
+export const MAKEUP = [
+  { id: 'none',      name: 'Natural',         emoji: '🙂' },
+  { id: 'rose',      name: 'Soft Rose',       emoji: '🌸', lip: '#ff6f9c', lid: '#ffb3cf', cheek: '255, 96, 140' },
+  { id: 'berry',     name: 'Berry Glam',      emoji: '🫐', lip: '#a3195f', lid: '#a45bd0', cheek: '222, 60, 130' },
+  { id: 'coral',     name: 'Coral Peach',     emoji: '🍑', lip: '#ff6a4a', lid: '#ffb070', cheek: '255, 120, 84' },
+  { id: 'shimmer',   name: 'Starry Shimmer',  emoji: '🌟', lip: '#e86fc0', lid: '#7f8cff', cheek: '255, 110, 190', glitter: '#fff2b0' },
+  { id: 'ruby',      name: 'Royal Ruby',      emoji: '❤️', lip: '#d3122f', lid: '#d9a441', cheek: '255, 80, 96' },
+  { id: 'starlight', name: 'Starlight Glam',  emoji: '💫', lip: '#b56bff', lid: '#38d6ff', cheek: '190, 110, 255', glitter: '#bff6ff', gems: true, vip: 2 },
+];
+export const LASHES = [
+  { id: 'soft',    name: 'Soft Lashes',   emoji: '👁️' },
+  { id: 'flutter', name: 'Big Flutter',   emoji: '🦋' },
+  { id: 'sparkle', name: 'Eye Sparkle',   emoji: '✨' },
+  { id: 'hearts',  name: 'Heart Blush',   emoji: '💗' },
+];
+export const NAILS = [
+  { id: 'none',     name: 'Natural',         emoji: '🤍', cols: ['#ffd9cc'] },
+  { id: 'pink',     name: 'Pastel Pink',     emoji: '🩷', cols: ['#ff8fc4'] },
+  { id: 'french',   name: 'French Tip',      emoji: '🤍', cols: ['#ffcfc6'], tip: '#ffffff' },
+  { id: 'gold',     name: 'Gold Glitter',    emoji: '⭐', cols: ['#f3b63a'], glitter: true },
+  { id: 'lavender', name: 'Lavender Chrome', emoji: '🔮', cols: ['#a88bff'], chrome: true },
+  { id: 'ruby',     name: 'Ruby Red',        emoji: '❤️', cols: ['#d8122e'] },
+  { id: 'rainbow',  name: 'Rainbow Tips',    emoji: '🌈', cols: ['#ff4f9a', '#ff9a3d', '#ffd93d', '#35cf8a', '#3aa8ff'] },
+];
+export const JEWELS = [
+  { id: 'none',     name: 'No Jewels',       emoji: '✖️' },
+  { id: 'pearl',    name: 'Pearl Drops',     emoji: '🤍', gem: 0xfff4ee, metal: 0xf6c25c },
+  { id: 'star',     name: 'Starlight Set',   emoji: '🌟', gem: 0x58e6ff, metal: 0xff8fdc, vip: 2 },
+  { id: 'sapphire', name: 'Sapphire Set',    emoji: '💙', gem: 0x2f6bff, metal: 0xe8f0ff, vip: 3 },
+  { id: 'sun',      name: 'Sunburst Set',    emoji: '☀️', gem: 0xff8a2a, metal: 0xffc94d, vip: 4 },
+];
+export const GLOWS = [
+  { id: 'none', name: 'No Glow', emoji: '✖️' },
+  { id: 'sol',  name: 'Couture Glow', emoji: '🌞', vip: 4 },
+];
+
+/* -------- Fashion career: stars are earned in every show and never lost -------- */
+export const RANKS = [
+  { n: 1, at: 0,  name: 'New Model',    emoji: '🎀', perk: 'Maison Moblox in Paris' },
+  { n: 2, at: 10, name: 'Rising Star',  emoji: '🌟', perk: 'Starlight Studio, Starlight Wings, Glam makeup & jewels' },
+  { n: 3, at: 24, name: 'Fashionista',  emoji: '💎', perk: 'Château Lumière, Crystal Tiara, Crystal Frost fabric & sapphires' },
+  { n: 4, at: 42, name: 'Runway Queen', emoji: '👠', perk: 'Atelier Sol, Couture Glow & sunburst jewels' },
+  { n: 5, at: 65, name: 'Top Model',    emoji: '👑', perk: 'Golden crown badge & double show coins' },
+];
+export const rankFor = stars => RANKS.filter(r => stars >= r.at).pop();
+export const myRank = () => rankFor(SAVE.fashionStars);
+export const vipOpen = item => !item?.vip || myRank().n >= item.vip;
+/** Bank stars; returns the new rank if she has just gone up, else null. */
+export function addFashionStars(n) {
+  const before = myRank().n;
+  SAVE.fashionStars += Math.max(0, Math.round(n));
+  persist();
+  return myRank().n > before ? myRank() : null;
+}
 
 export const RARITY_META = {
   Common:    { color: '#b8c8e8', glow: 'rgba(184,200,232,0.35)' },
@@ -120,6 +177,7 @@ export const CATALOG = {
     { id: 'angel',     name: 'Angel Wings',     emoji: '🪽', price: 55 },
     { id: 'butterfly', name: 'Rainbow Monarch', emoji: '🌈', price: 65 },
     { id: 'dragon',    name: 'Dragon Wings',    emoji: '🔥', price: 75 },
+    { id: 'starlight', name: 'Starlight Wings', emoji: '🌟', price: 0, vip: 2 },
   ],
   hats: [
     { id: 'none',    name: 'No Hat',       emoji: '✖️', price: 0 },
@@ -128,6 +186,7 @@ export const CATALOG = {
     { id: 'witch',   name: 'Witch Hat',    emoji: '🧙', price: 35 },
     { id: 'crown',   name: 'Royal Crown',  emoji: '👑', price: 40 },
     { id: 'halo',    name: 'Angel Halo',   emoji: '😇', price: 45 },
+    { id: 'tiara',   name: 'Crystal Tiara', emoji: '💎', price: 0, vip: 3 },
   ],
   trails: [
     { id: 'none',    name: 'No Trail',     emoji: '✖️', price: 0 },
@@ -163,6 +222,9 @@ function loadSave() {
     rebirths: 0,
     towerWins: 0,
     fashionWins: 0,
+    fashionStars: 0,
+    fashionShows: 0,
+    fashionHouse: 'maison',
     preset: 'pink',
     style: { ...PRESETS.pink },
     owned: {
@@ -199,6 +261,9 @@ function loadSave() {
       rebirths: Number.isFinite(raw.rebirths) ? Math.max(0, Math.floor(raw.rebirths)) : 0,
       towerWins: Number.isFinite(raw.towerWins) ? Math.max(0, Math.floor(raw.towerWins)) : 0,
       fashionWins: Number.isFinite(raw.fashionWins) ? Math.max(0, Math.floor(raw.fashionWins)) : 0,
+      fashionStars: Number.isFinite(raw.fashionStars) ? Math.max(0, Math.floor(raw.fashionStars)) : 0,
+      fashionShows: Number.isFinite(raw.fashionShows) ? Math.max(0, Math.floor(raw.fashionShows)) : 0,
+      fashionHouse: typeof raw.fashionHouse === 'string' ? raw.fashionHouse : 'maison',
       style: { ...def.style, ...(raw.style || {}) },
       owned: {
         gear: [...new Set(['cola', ...(raw.owned?.gear || [])])],
@@ -314,8 +379,64 @@ const BASS = [
   146.83, 0, 196.00, 0, 130.81, 0, 130.81, 0,
 ];
 
+/* Show music: each theme has its own scale, tempo and voice. Degrees index into `scale`; '.' rests. */
+const VIBES = {
+  waltz:  { ms: 205, root: 261.63, scale: [0, 2, 4, 7, 9], wave: 'triangle', mel: '4.2.3.5.4.2.', bass: '0..2..3..2..' },
+  pop:    { ms: 118, root: 220.00, scale: [0, 3, 5, 7, 10], wave: 'square', mel: '0.24.2.05.42.0..', bass: '0...0.3.2...2.4.' },
+  epic:   { ms: 165, root: 146.83, scale: [0, 2, 3, 7, 8], wave: 'sawtooth', mel: '0..3..4.3..2..1.', bass: '0...0...2...1...' },
+  ocean:  { ms: 178, root: 293.66, scale: [0, 2, 4, 7, 11], wave: 'sine', mel: '0.1.2.4.5.4.2.1.', bass: '0...3...2...1...' },
+  regal:  { ms: 172, root: 196.00, scale: [0, 4, 5, 7, 9], wave: 'triangle', mel: '0.13.3.45.43.1.0', bass: '0...2...3...2...' },
+  cosmic: { ms: 150, root: 246.94, scale: [0, 2, 5, 7, 9], wave: 'sine', mel: '5.3.6.4.7.5.4.2.', bass: '0.....2.3.....1.' },
+  spooky: { ms: 160, root: 174.61, scale: [0, 2, 3, 7, 8], wave: 'triangle', mel: '0.2.5.4.2.1.2...', bass: '0..0..2.0..0..1.' },
+  candy:  { ms: 128, root: 329.63, scale: [0, 2, 4, 7, 9], wave: 'square', mel: '02.4.24.5.42.0..', bass: '0..0..3.2..2..3.' },
+  garden: { ms: 160, root: 261.63, scale: [0, 2, 4, 5, 9], wave: 'triangle', mel: '2.4.5..4.2.1.2..', bass: '0...3...2...1...' },
+};
+let vibe = null, runwayBeat = false;
+
+/** Theme music for the salon (null returns to the plaza tune); `beat` adds kick, clap & hats for the catwalk. */
+export function setMusicVibe(id, beat = false) {
+  const next = VIBES[id] || null;
+  if (next === vibe && beat === runwayBeat) return;
+  const tempo = next !== vibe;
+  vibe = next; runwayBeat = beat;
+  if (tempo) { musicStep = 0; if (musicTimer) { stopMusicLoop(); startMusicIfEnabled(); } }
+}
+
+let noiseBuf = null;
+/** A puff of filtered noise: camera shutters, hats and claps. */
+function hiss(v, d, freq, delay = 0) {
+  const ctx = audio();
+  if (!ctx) return;
+  if (!noiseBuf) {
+    noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 0.25, ctx.sampleRate);
+    const ch = noiseBuf.getChannelData(0);
+    for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+  }
+  const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain(), t = ctx.currentTime + delay;
+  src.buffer = noiseBuf; f.type = 'highpass'; f.frequency.value = freq;
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+  src.connect(f).connect(g).connect(ctx.destination);
+  src.start(t); src.stop(t + d + 0.02);
+}
+
 function stopMusicLoop() {
   if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+}
+
+function vibeStep(v, i) {
+  const note = (ch, oct) => {
+    if (ch === '.' || ch === undefined) return 0;
+    const d = Number(ch), n = v.scale.length;
+    return v.root * oct * Math.pow(2, (v.scale[d % n] + 12 * Math.floor(d / n)) / 12);
+  };
+  const m = note(v.mel[i % v.mel.length], 2), b = note(v.bass[i % v.bass.length], 0.5), soft = v.wave === 'square' || v.wave === 'sawtooth' ? 0.5 : 1;
+  if (m) tone(m, 0.024 * soft, v.ms / 1000 * 1.5, v.wave);
+  if (b) tone(b, 0.030, v.ms / 1000 * 1.8, 'sine');
+  if (!runwayBeat) return;
+  const k = Math.max(2, Math.round(480 / v.ms / 2) * 2); // steps per beat, near 125 bpm
+  if (i % k === 0) tone(125, 0.13, 0.13, 'sine', 0, 46);
+  if (i % (k * 2) === k) hiss(0.035, 0.09, 1800);
+  if (i % k === k / 2) hiss(0.022, 0.035, 7000);
 }
 
 export function startMusicIfEnabled() {
@@ -324,12 +445,13 @@ export function startMusicIfEnabled() {
   if (!ctx) return;
   musicTimer = setInterval(() => {
     if (muted || !SAVE.musicOn || !AC || AC.state !== 'running') return;
+    if (vibe) { vibeStep(vibe, musicStep++); return; }
     const m = MELODY[musicStep % MELODY.length];
     const b = BASS[musicStep % BASS.length];
     if (m > 0) tone(m, 0.024, 0.14, 'triangle', 0);
     if (b > 0) tone(b, 0.02, 0.18, 'sine', 0);
     musicStep++;
-  }, 190);
+  }, vibe ? vibe.ms : 190);
 }
 
 export const SFX = {
@@ -365,7 +487,10 @@ export const SFX = {
     tone(880, 0.14, 0.16, 'sawtooth', 0.18, 660);
     tone(988, 0.16, 0.26, 'triangle', 0.36, 1318);
   },
-  cameraFlash() { tone(1400, 0.09, 0.05, 'sine', 0, 2200); tone(900, 0.08, 0.08, 'triangle', 0.04, 1500); },
+  cameraFlash() { hiss(0.10, 0.028, 3200); hiss(0.07, 0.04, 2200, 0.055); tone(2100, 0.025, 0.09, 'sine', 0.02, 3100); },
+  chirp() { const f = 700 + Math.random() * 500; tone(f, 0.05, 0.08, 'sine', 0, f * 1.5); tone(f * 1.2, 0.05, 0.1, 'sine', 0.1, f * 1.8); },
+  brush() { hiss(0.03, 0.12, 5200); tone(1174, 0.05, 0.12, 'sine', 0.05, 1568); },
+  rankUp() { [392, 523, 659, 784, 1046, 784, 1046, 1318, 1568].forEach((f, i) => tone(f, 0.15, 0.42, 'triangle', i * 0.09)); },
   podium() { [523, 659, 784, 1046, 1318, 1568, 2093].forEach((f, i) => tone(f, 0.16, 0.38, 'triangle', i * 0.07)); },
   emote() { tone(587, 0.1, 0.09, 'triangle', 0); tone(880, 0.11, 0.14, 'triangle', 0.07); },
   chat() { tone(740, 0.07, 0.07, 'sine', 0, 920); },

@@ -138,7 +138,7 @@ export function createCoopManager(scene, callbacks = {}) {
     });
   }
 
-  function update(dt, clock) {
+  function update(dt, clock, hidden = false) {
     let anyLive = false;
     for (const [id, peer] of peers.entries()) {
       if (Date.now() - peer.t > 22000) {
@@ -148,6 +148,9 @@ export function createCoopManager(scene, callbacks = {}) {
       }
       anyLive = true;
       const r = peer.avatar.root;
+      r.visible = !hidden;
+      if (peer.emote !== peer.emoteWas) { peer.emoteWas = peer.emote; peer.emoteT = 0; }
+      peer.emoteT = (peer.emoteT || 0) + dt;
       const moved = Math.hypot(peer.tx - r.position.x, peer.tz - r.position.z);
       r.position.x += (peer.tx - r.position.x) * Math.min(1, dt * 10);
       r.position.y += (peer.ty - r.position.y) * Math.min(1, dt * 10);
@@ -161,7 +164,7 @@ export function createCoopManager(scene, callbacks = {}) {
         moving: moved > 0.05,
         walkPh: clock * 12,
         emote: peer.emote,
-        emoteT: clock,
+        emoteT: peer.emoteT,
       }, dt, clock);
     }
     callbacks.onPeerSeen?.(anyLive);

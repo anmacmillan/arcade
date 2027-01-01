@@ -1,4 +1,4 @@
-// Moblox — Couture workshop: face decals, fabrics, sculpted hair, hats, painted wings & garments.
+// Moblox — Couture workshop: fabrics, sculpted hair, hats, painted wings & garments.
 // Every geometry is built once and shared, so dressing up never leaks GPU memory on an iPad.
 import * as THREE from './three.module.js';
 import { mergeGeos, place, taperTube, pleatedLathe, weldNormals } from './geom.js';
@@ -12,7 +12,7 @@ export function sharedGeo(key, make) {
 }
 const sstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const TAU = Math.PI * 2;
-const ball = (r, x, y, z, sx = 1, sy = sx, sz = sx, seg = 14) =>
+export const ball = (r, x, y, z, sx = 1, sy = sx, sz = sx, seg = 14) =>
   place(new THREE.SphereGeometry(r, seg, Math.round(seg * 0.75)), x, y, z, 0, 0, 0, sx, sy, sz);
 
 export const tint = (hex, toward, k) => new THREE.Color(hex).lerp(new THREE.Color(toward), k);
@@ -21,71 +21,6 @@ export const softMat = (color, o = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.58, metalness: 0, envMapIntensity: 0.42, ...o });
 export const goldMat = () =>
   new THREE.MeshStandardMaterial({ color: 0xf6c25c, metalness: 0.45, roughness: 0.28, emissive: 0x7a4a10, emissiveIntensity: 0.32, envMapIntensity: 0.9 });
-
-/* ================= Face ================= */
-// 512x512 transparent kawaii decal (open + blinking), laid over the lit 3D head
-function paintFace(blink) {
-  const c = document.createElement('canvas');
-  c.width = 512; c.height = 512;
-  const g = c.getContext('2d');
-  g.lineCap = 'round'; g.lineJoin = 'round';
-  g.translate(256, 262); g.scale(1.15, 1.15); g.translate(-256, -262);
-  for (const s of [-1, 1]) {
-    const cx = 256 + s * 92, cy = 252;
-    const bx = 256 + s * 138, bg = g.createRadialGradient(bx, 326, 3, bx, 326, 44);
-    bg.addColorStop(0, 'rgba(255, 92, 130, 0.50)');
-    bg.addColorStop(1, 'rgba(255, 92, 130, 0)');
-    g.fillStyle = bg;
-    g.beginPath(); g.ellipse(bx, 326, 44, 28, 0, 0, TAU); g.fill();
-    // Brow
-    g.strokeStyle = 'rgba(74, 40, 58, 0.85)'; g.lineWidth = 8;
-    g.beginPath(); g.moveTo(cx - s * 26, 176); g.quadraticCurveTo(cx + s * 10, 158, cx + s * 42, 178); g.stroke();
-    if (blink) {
-      g.strokeStyle = '#2a1430'; g.lineWidth = 11;
-      g.beginPath(); g.arc(cx, 240, 40, 0.14 * Math.PI, 0.86 * Math.PI); g.stroke();
-      continue;
-    }
-    // Eye white with the iris clipped inside, so the lid sits naturally over it
-    g.save();
-    g.beginPath(); g.ellipse(cx, cy, 45, 55, 0, 0, TAU);
-    g.fillStyle = '#fffdfb'; g.fill(); g.clip();
-    const ig = g.createLinearGradient(0, 200, 0, 306);
-    ig.addColorStop(0, '#24123f'); ig.addColorStop(0.45, '#5b34b0');
-    ig.addColorStop(0.8, '#a274ff'); ig.addColorStop(1, '#eac8ff');
-    g.fillStyle = ig;
-    g.beginPath(); g.ellipse(cx - s * 4, cy + 4, 37, 48, 0, 0, TAU); g.fill();
-    g.fillStyle = '#160b28';
-    g.beginPath(); g.ellipse(cx - s * 4, cy, 18, 25, 0, 0, TAU); g.fill();
-    const sh = g.createLinearGradient(0, 196, 0, 236);
-    sh.addColorStop(0, 'rgba(40, 16, 56, 0.55)'); sh.addColorStop(1, 'rgba(40, 16, 56, 0)');
-    g.fillStyle = sh; g.fillRect(cx - 50, 190, 100, 50);
-    g.restore();
-    g.fillStyle = '#ffffff';
-    g.beginPath(); g.ellipse(cx - 15, 232, 13, 16, 0.3, 0, TAU); g.fill();
-    g.beginPath(); g.arc(cx + 13, 279, 7.5, 0, TAU); g.fill();
-    // Lash line + three flicked lashes
-    g.strokeStyle = '#2a1430'; g.lineWidth = 13;
-    g.beginPath(); g.ellipse(cx, cy, 47, 56, 0, Math.PI * 1.10, Math.PI * 1.90); g.stroke();
-    g.lineWidth = 8;
-    for (const [a, l] of [[0.14, 24], [0.24, 22], [0.33, 16]]) {
-      const an = -a * Math.PI, ex = cx + s * Math.cos(an) * 49, ey = cy + Math.sin(an) * 58;
-      g.beginPath(); g.moveTo(ex, ey); g.quadraticCurveTo(ex + s * l * 0.7, ey - 2, ex + s * l, ey - l * 0.62); g.stroke();
-    }
-  }
-  g.strokeStyle = '#b8375f'; g.lineWidth = 9;
-  g.beginPath(); g.moveTo(222, 344); g.quadraticCurveTo(256, 374, 290, 344); g.stroke();
-  g.strokeStyle = 'rgba(255, 130, 160, 0.65)'; g.lineWidth = 8;
-  g.beginPath(); g.moveTo(244, 374); g.quadraticCurveTo(256, 379, 268, 374); g.stroke();
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
-  return tex;
-}
-const FACES = {};
-export function getFaceTex(blink = false) {
-  const k = blink ? 'blink' : 'open';
-  return (FACES[k] = FACES[k] || paintFace(blink));
-}
 
 /* ================= Fabrics ================= */
 // One canvas paints both the 3D dress and the wardrobe swatch, so the preview is the real cloth
@@ -155,6 +90,21 @@ export function makeFabricCanvas(id, baseHex = '#ff6ab5') {
         g.beginPath(); g.arc(x, y, 5 * k, 0, TAU); g.fill();
       });
     }
+  } else if (id === 'crystal') {
+    // Frosted facets with white frost flowers
+    const tri = (a, col) => { g.fillStyle = col; g.beginPath(); a.forEach(q => g.lineTo(...q)); g.fill(); };
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const X = x * 32, Y = y * 32, h = Math.abs(Math.sin(x * 7.7 + y * 31.3));
+      tri([[X, Y], [X + 32, Y], [X + 16, Y + 16]], `rgba(255,255,255,${0.12 + h * 0.42})`);
+      tri([[X + 32, Y], [X + 32, Y + 32], [X + 16, Y + 16]], `rgba(190,236,255,${0.16 + (1 - h) * 0.4})`);
+      tri([[X, Y + 32], [X + 32, Y + 32], [X + 16, Y + 16]], 'rgba(40,70,160,0.10)');
+    }
+    g.strokeStyle = '#ffffff'; g.lineCap = 'round';
+    for (const [fx, fy, r] of [[64, 60, 26], [192, 124, 30], [70, 196, 24]]) for (let k = 0; k < 6; k++) {
+      const a = (k * TAU) / 6, at = (b, q) => [fx + Math.cos(b) * r * q, fy + Math.sin(b) * r * q];
+      g.lineWidth = 4; g.beginPath(); g.moveTo(fx, fy); g.lineTo(...at(a, 1)); g.stroke(); g.lineWidth = 3;
+      for (const d of [-0.5, 0.5]) { g.beginPath(); g.moveTo(...at(a, 0.55)); g.lineTo(...at(a + d, 0.85)); g.stroke(); }
+    }
   } else if (id === 'brocade') {
     g.strokeStyle = '#f7cf6b'; g.fillStyle = '#f7cf6b'; g.lineWidth = 3;
     for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
@@ -189,7 +139,7 @@ function makeFabricTex(id, baseHex) {
 }
 export function clothMat(fabric, hex, o = {}) {
   const map = makeFabricTex(fabric, hex);
-  const glitz = fabric === 'sequins' || fabric === 'brocade';
+  const glitz = fabric === 'sequins' || fabric === 'brocade' || fabric === 'crystal';
   return softMat(map ? 0xffffff : hex, {
     map,
     roughness: glitz ? 0.32 : fabric === 'satin' || !fabric ? 0.4 : 0.55,
@@ -204,7 +154,7 @@ export function clothMat(fabric, hex, o = {}) {
 // Head-local space: head radius ~0.35, face looks down -Z.
 // The mesh rows are fitted to the hairline itself, so the fringe edge is a clean moulded lip rather than a jagged cut.
 function hairCap(kind) {
-  const COLS = 120, ROWS = 34, NAPE = -0.78;
+  const COLS = 80, ROWS = 17, NAPE = -0.78;
   const hairline = az => {
     const a = Math.abs(az);
     const l = kind === 'part'
@@ -245,7 +195,7 @@ function hairCap(kind) {
   return weldNormals(geo);
 }
 const lockShade = t => 0.80 + 0.26 * t;
-const lock = (pts, r, { start = 0.2, ...o } = {}) => taperTube(pts, r, t => (0.55 + 0.75 * Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.08))) * (1 - sstep(0.72, 1, t) * 0.88) * (start + (1 - start) * sstep(0, 0.2, t)), { shade: lockShade, ...o });
+const lock = (pts, r, { start = 0.2, ...o } = {}) => taperTube(pts, r, t => (0.55 + 0.75 * Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.08))) * (1 - sstep(0.72, 1, t) * 0.88) * (start + (1 - start) * sstep(0, 0.2, t)), { seg: 14, rad: 8, shade: lockShade, ...o });
 
 function backWaves(y0, y1, r, n, spread) {
   const out = [];
@@ -272,8 +222,8 @@ export function hairParts(style) {
     if (k === 'bob') {
       const parts = [hairCap('fringe')];
       // One smooth, rounded bob that swells out of the crown, curls under at the jaw and rolls in at the cheeks
-      const prof = new THREE.SplineCurve([[0.012, 0.434], [0.17, 0.402], [0.30, 0.305], [0.392, 0.16], [0.436, -0.02], [0.452, -0.18], [0.434, -0.30], [0.372, -0.378], [0.29, -0.35]].map(q => new THREE.Vector2(...q))).getPoints(34);
-      const COLS = 110, N = prof.length, P = [], K = [], I = [];
+      const prof = new THREE.SplineCurve([[0.012, 0.434], [0.17, 0.402], [0.30, 0.305], [0.392, 0.16], [0.436, -0.02], [0.452, -0.18], [0.434, -0.30], [0.372, -0.378], [0.29, -0.35]].map(q => new THREE.Vector2(...q))).getPoints(24);
+      const COLS = 90, N = prof.length, P = [], K = [], I = [];
       for (let c = 0; c <= COLS; c++) {
         const u = (c / COLS) * 2 - 1, a = u * 2.06, edge = sstep(1, 0.86, Math.abs(u));
         prof.forEach((q, r) => {
@@ -295,7 +245,7 @@ export function hairParts(style) {
     if (k === 'bun') {
       const parts = [hairCap('part')];
       // Smooth ballet bun with combed strands, wrapped in a plaited ring
-      const bun = new THREE.SphereGeometry(0.185, 40, 22), p = bun.attributes.position, col = new Float32Array(p.count * 3);
+      const bun = new THREE.SphereGeometry(0.185, 36, 14), p = bun.attributes.position, col = new Float32Array(p.count * 3);
       for (let i = 0; i < p.count; i++) {
         const a = Math.atan2(p.getX(i), p.getZ(i)), e = p.getY(i) / 0.185, w = Math.sin(a * 9 + e * 2.4), q = 1 + 0.022 * w * Math.sqrt(Math.max(0, 1 - e * e));
         p.setXYZ(i, p.getX(i) * q, p.getY(i) * 0.86, p.getZ(i) * q);
@@ -336,7 +286,7 @@ export function hairParts(style) {
 export const bowGeo = (tails = true) => sharedGeo(`bow_${tails}`, () => {
   const parts = [ball(0.07, 0, 0, 0, 1, 1.05, 0.9)];
   for (const s of [-1, 1]) {
-    const loop = new THREE.SphereGeometry(0.15, 18, 12), p = loop.attributes.position;
+    const loop = new THREE.SphereGeometry(0.15, 14, 9), p = loop.attributes.position;
     for (let i = 0; i < p.count; i++) {
       const t = (p.getX(i) * s) / 0.15 * 0.5 + 0.5; // 0 at the knot, 1 at the outer edge
       p.setXYZ(i, p.getX(i) * 1.05 + s * 0.155, p.getY(i) * (0.35 + 0.72 * t), p.getZ(i) * (0.3 + 0.28 * t));
@@ -351,10 +301,10 @@ export const bowGeo = (tails = true) => sharedGeo(`bow_${tails}`, () => {
 /* ================= Hats ================= */
 const FLOWER_COLS = [0xff7fb0, 0xfff4e8, 0xffc45e, 0xc79bff, 0xff9d8a, 0x9fd8ff];
 function flowerGeo(hex, size) {
-  const parts = [[ball(0.32, 0, 0, 0.14, 1, 1, 0.7, 8), 0xffc93c]];
+  const parts = [[ball(0.32, 0, 0, 0.14, 1, 1, 0.7, 6), 0xffc93c]];
   for (let p = 0; p < 5; p++) {
     const a = (p * TAU) / 5;
-    parts.push([place(new THREE.SphereGeometry(0.42, 9, 7), Math.cos(a) * 0.52, Math.sin(a) * 0.52, 0, 0, 0, a, 1.05, 0.82, 0.34), hex]);
+    parts.push([place(new THREE.SphereGeometry(0.42, 6, 4), Math.cos(a) * 0.52, Math.sin(a) * 0.52, 0, 0, 0, a, 1.05, 0.82, 0.34), hex]);
   }
   return place(mergeGeos(parts, true), 0, 0, 0, 0, 0, 0, size);
 }
@@ -364,7 +314,7 @@ export function buildHat(id, hairHex = '#ffd873') {
   const add = (geo, mat) => { const m = new THREE.Mesh(geo, mat); grp.add(m); return m; };
   if (id === 'crown') {
     const band = sharedGeo('hat_crown', () => {
-      const g = new THREE.CylinderGeometry(0.255, 0.215, 0.24, 70, 6, true), p = g.attributes.position;
+      const g = new THREE.CylinderGeometry(0.255, 0.215, 0.24, 56, 4, true), p = g.attributes.position;
       for (let i = 0; i < p.count; i++) {
         const t = (p.getY(i) + 0.12) / 0.24, a = Math.atan2(p.getX(i), p.getZ(i));
         const peak = 0.42 + 0.58 * Math.pow(Math.abs(Math.cos(a * 3.5)), 1.5);
@@ -382,6 +332,18 @@ export function buildHat(id, hairHex = '#ffd873') {
       return [place(new THREE.OctahedronGeometry(0.036), Math.sin(a) * 0.236, 0.065, Math.cos(a) * 0.236, 0, a, 0, 1, 1.25, 0.6), i % 2 ? 0x58d6ff : 0xff3d86];
     }), true)), softMat(0xffffff, { vertexColors: true, roughness: 0.12, envMapIntensity: 1.2, emissive: 0x401028, emissiveIntensity: 0.5 }));
     grp.position.set(0, 0.345, -0.03); grp.rotation.x = -0.05;
+  } else if (id === 'tiara') {
+    // Crystal tiara: a silver arc of ice drops that rises to a point over the brow
+    const N = 11, U = i => (i / (N - 1)) * 2 - 1, high = i => 0.05 + 0.17 * Math.pow(Math.cos(U(i) * 1.35), 2) * (i % 2 ? 0.62 : 1);
+    const at = u => [Math.sin(u * 1.45) * 0.352, 0.02 - 0.05 * u * u, -Math.cos(u * 1.45) * 0.352];
+    add(sharedGeo('hat_tiara', () => mergeGeos([taperTube([-1, -0.6, -0.2, 0.2, 0.6, 1].map(at), 0.019, () => 1, { seg: 26, rad: 7 }),
+      ...Array.from({ length: N }, (_, i) => { const h = high(i), [x, y, z] = at(U(i)); return taperTube([[x, y, z], [x * 1.01, y + h * 0.5, z * 1.01], [x * 1.02, y + h, z * 1.02]], 0.012, t => 1 - 0.5 * t, { seg: 4, rad: 5 }); })])),
+    softMat(0xeaf4ff, { metalness: 0.7, roughness: 0.16, envMapIntensity: 1.5, emissive: 0x88aaff, emissiveIntensity: 0.18 }));
+    add(sharedGeo('hat_tiara_gems', () => mergeGeos(Array.from({ length: N }, (_, i) => {
+      const [x, y, z] = at(U(i));
+      return [place(new THREE.OctahedronGeometry(i === 5 ? 0.056 : 0.032), x * 1.03, y + 0.01 + high(i), z * 1.03, 0, -U(i) * 1.45, 0, 0.8, 1.4, 0.6), i % 2 ? 0xd8f4ff : 0x59b8ff];
+    }), true)), softMat(0xffffff, { vertexColors: true, roughness: 0.06, envMapIntensity: 1.8, emissive: 0x3f7dff, emissiveIntensity: 0.35 }));
+    grp.position.set(0, 0.245, -0.075); grp.rotation.x = 0.16;
   } else if (id === 'witch') {
     const felt = softMat(0x3a1c66, { roughness: 0.85, side: THREE.DoubleSide });
     add(sharedGeo('hat_witch', () => {
@@ -416,7 +378,7 @@ export function buildHat(id, hairHex = '#ffd873') {
         const a = (i * TAU) / N, big = i % 2 === 0;
         const s = Math.sin(a), c = Math.cos(a), y = 0.215 - c * -0.05;
         parts.push(place(flowerGeo(FLOWER_COLS[i % 6], big ? 0.098 : 0.066), s * 0.405, y, c * 0.395, -0.32, a, 0));
-        parts.push([place(new THREE.SphereGeometry(0.07, 8, 6), Math.sin(a + 0.2) * 0.395, y - 0.025 + (i % 3) * 0.02, Math.cos(a + 0.2) * 0.385, 0, a, 0.7, 1.15, 0.42, 0.3), 0x5dac6b]);
+        parts.push([place(new THREE.SphereGeometry(0.07, 6, 4), Math.sin(a + 0.2) * 0.395, y - 0.025 + (i % 3) * 0.02, Math.cos(a + 0.2) * 0.385, 0, a, 0.7, 1.15, 0.42, 0.3), 0x5dac6b]);
       }
       return mergeGeos(parts.map(p => (Array.isArray(p) ? p : p)), true);
     }), softMat(0xffffff, { vertexColors: true, roughness: 0.7 }));
@@ -439,16 +401,16 @@ function paintWing(type) {
   const upper = () => { g.beginPath(); g.moveTo(8, 332); g.bezierCurveTo(50, 110, 250, -20, 420, 26); g.bezierCurveTo(536, 62, 500, 262, 372, 332); g.bezierCurveTo(270, 388, 110, 384, 8, 340); g.closePath(); };
   const lower = () => { g.beginPath(); g.moveTo(8, 344); g.bezierCurveTo(120, 366, 300, 366, 356, 440); g.bezierCurveTo(398, 530, 306, 632, 214, 610); g.bezierCurveTo(118, 580, 44, 450, 8, 352); g.closePath(); };
 
-  if (type === 'fairy' || type === 'butterfly') {
-    const mon = type === 'butterfly';
+  if (type === 'fairy' || type === 'butterfly' || type === 'starlight') {
+    const mon = type === 'butterfly', neon = type === 'starlight';
     for (const [lobe, stops] of [
-      [upper, mon ? ['#ff4f9a', '#ff9a3d', '#ffdf4f'] : ['#ffb3de', '#d9b3ff', '#a6ecff']],
-      [lower, mon ? ['#3ddc9c', '#35b8ff', '#9a6bff'] : ['#ffc6e8', '#c9b6ff', '#b4f5ec']],
+      [upper, mon ? ['#ff4f9a', '#ff9a3d', '#ffdf4f'] : neon ? ['#2b1a78', '#7a2bff', '#ff4fd0'] : ['#ffb3de', '#d9b3ff', '#a6ecff']],
+      [lower, mon ? ['#3ddc9c', '#35b8ff', '#9a6bff'] : neon ? ['#1b2a8c', '#1f8bff', '#38f0ff'] : ['#ffc6e8', '#c9b6ff', '#b4f5ec']],
     ]) {
       g.save(); lobe(); g.clip();
       const gr = g.createRadialGradient(8, 338, 20, 8, 338, 520);
       stops.forEach((k, i) => gr.addColorStop(0.12 + i * 0.38, k));
-      g.globalAlpha = mon ? 0.97 : 0.80; g.fillStyle = gr; g.fillRect(0, 0, 512, 640); g.globalAlpha = 1;
+      g.globalAlpha = mon || neon ? 0.97 : 0.80; g.fillStyle = gr; g.fillRect(0, 0, 512, 640); g.globalAlpha = 1;
       // Veins fan out from the root
       g.strokeStyle = mon ? 'rgba(46, 16, 60, 0.85)' : 'rgba(255,255,255,0.85)'; g.lineWidth = mon ? 7 : 4;
       const top = lobe === upper;
@@ -458,11 +420,16 @@ function paintWing(type) {
       }
       g.restore();
       lobe();
-      g.lineWidth = mon ? 30 : 12; g.strokeStyle = mon ? '#2e103c' : 'rgba(255,255,255,0.95)';
+      g.lineWidth = mon ? 30 : neon ? 20 : 12; g.strokeStyle = mon ? '#2e103c' : neon ? '#8dfbff' : 'rgba(255,255,255,0.95)';
       g.save(); g.clip(); g.stroke(); g.restore();
     }
     const dots = [[418, 52], [458, 108], [468, 170], [446, 232], [404, 290], [352, 44], [286, 40], [352, 470], [346, 530], [300, 584], [236, 596]];
     for (const [x, y] of dots) { g.fillStyle = mon ? '#fff8e6' : 'rgba(255,255,255,0.9)'; g.beginPath(); g.arc(x - 6, y + 4, mon ? 7 : 6, 0, TAU); g.fill(); }
+    if (neon) for (const [x, y, r] of [[300, 130, 30], [200, 210, 20], [400, 180, 22], [330, 250, 16], [240, 470, 24], [170, 420, 14], [290, 540, 16], [110, 280, 12]]) {
+      g.fillStyle = '#fffbe0'; g.beginPath();
+      for (let k = 0; k < 10; k++) { const q = k % 2 ? r * 0.42 : r, a = (k * TAU) / 10 - Math.PI / 2; g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); }
+      g.fill();
+    }
   } else if (type === 'angel') {
     // Three tiers of overlapping feathers, longest at the back
     const feather = (x, y, len, w, a, k) => {
@@ -502,7 +469,7 @@ function paintWing(type) {
 export function buildWings(type) {
   const map = paintWing(type), sheer = type === 'fairy';
   const mat = softMat(0xffffff, {
-    map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: sheer ? 0.42 : 0.26, side: THREE.DoubleSide,
+    map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: sheer ? 0.42 : type === 'starlight' ? 0.75 : 0.26, side: THREE.DoubleSide,
     transparent: sheer, depthWrite: !sheer, alphaTest: sheer ? 0.05 : 0.5, roughness: 0.4,
   });
   const mk = s => {
@@ -524,25 +491,32 @@ const G = {
   torso: () => sharedGeo('g_torso', () => pleatedLathe([[0.20, 0.86], [0.222, 1.00], [0.245, 1.16], [0.262, 1.30], [0.250, 1.42], [0.175, 1.515], [0.092, 1.57], [0.086, 1.68]], { seg: 32, flatZ: 0.84 })),
   bodice: () => sharedGeo('g_bodice', () => pleatedLathe([[0.236, 0.98], [0.242, 1.05], [0.262, 1.18], [0.280, 1.30], [0.272, 1.40]], { seg: 40, su: 2, sv: 0.5, flatZ: 0.85 })),
   topFull: () => sharedGeo('g_top', () => pleatedLathe([[0.238, 0.96], [0.245, 1.05], [0.264, 1.18], [0.280, 1.31], [0.262, 1.43], [0.185, 1.53], [0.110, 1.585]], { seg: 40, su: 2, sv: 0.6, flatZ: 0.86 })),
-  gown: () => sharedGeo('g_gown', () => pleatedLathe([[0.80, 0.05], [0.775, 0.16], [0.70, 0.36], [0.595, 0.58], [0.46, 0.79], [0.31, 0.95], [0.240, 1.02]], { folds: 14, amp: t => 0.055 * Math.pow(1 - t, 0.8), seg: 140, hem: 0.05, su: 4 })),
-  overskirt: () => sharedGeo('g_over', () => pleatedLathe([[0.655, 0.50], [0.625, 0.60], [0.53, 0.76], [0.37, 0.93], [0.250, 1.025]], { folds: 7, amp: t => 0.05 * (1 - t), seg: 140, hem: 0.16, su: 4, sv: 0.6 })),
-  petticoat: () => sharedGeo('g_petti', () => pleatedLathe([[0.785, 0.012], [0.755, 0.10], [0.67, 0.30]], { folds: 14, amp: t => 0.055 * Math.pow(1 - t * 0.3, 0.8), seg: 140 })),
-  skirt: () => sharedGeo('g_skirt', () => pleatedLathe([[0.545, 0.60], [0.515, 0.68], [0.42, 0.83], [0.30, 0.955], [0.246, 1.00]], { folds: 16, amp: t => 0.075 * Math.pow(1 - t, 0.7), seg: 160, sharp: true, su: 4, sv: 0.6 })),
-  frill: () => sharedGeo('g_frill', () => pleatedLathe([[0.575, 0.545], [0.535, 0.60], [0.45, 0.72]], { folds: 26, amp: t => 0.05 * (1 - t), seg: 156 })),
+  gown: () => sharedGeo('g_gown', () => pleatedLathe([[0.80, 0.05], [0.775, 0.16], [0.70, 0.36], [0.595, 0.58], [0.46, 0.79], [0.31, 0.95], [0.240, 1.02]], { folds: 14, amp: t => 0.055 * Math.pow(1 - t, 0.8), seg: 112, hem: 0.05, su: 4 })),
+  overskirt: () => sharedGeo('g_over', () => pleatedLathe([[0.655, 0.50], [0.625, 0.60], [0.53, 0.76], [0.37, 0.93], [0.250, 1.025]], { folds: 7, amp: t => 0.05 * (1 - t), seg: 84, hem: 0.16, su: 4, sv: 0.6 })),
+  petticoat: () => sharedGeo('g_petti', () => pleatedLathe([[0.785, 0.012], [0.755, 0.10], [0.67, 0.30]], { folds: 14, amp: t => 0.055 * Math.pow(1 - t * 0.3, 0.8), seg: 98 })),
+  skirt: () => sharedGeo('g_skirt', () => pleatedLathe([[0.545, 0.60], [0.515, 0.68], [0.42, 0.83], [0.30, 0.955], [0.246, 1.00]], { folds: 16, amp: t => 0.075 * Math.pow(1 - t, 0.7), seg: 96, sharp: true, su: 4, sv: 0.6 })),
+  frill: () => sharedGeo('g_frill', () => pleatedLathe([[0.575, 0.545], [0.535, 0.60], [0.45, 0.72]], { folds: 26, amp: t => 0.05 * (1 - t), seg: 78 })),
   hoodie: () => sharedGeo('g_hoodie', () => pleatedLathe([[0.292, 0.76], [0.325, 0.82], [0.338, 0.95], [0.326, 1.14], [0.305, 1.31], [0.250, 1.45], [0.160, 1.55], [0.120, 1.60]], { seg: 44, su: 2, sv: 1, flatZ: 0.88 })),
-  hoodieRib: () => sharedGeo('g_rib', () => pleatedLathe([[0.284, 0.715], [0.300, 0.74], [0.296, 0.80]], { folds: 40, amp: () => 0.012, seg: 160, flatZ: 0.88 })),
+  hoodieRib: () => sharedGeo('g_rib', () => pleatedLathe([[0.284, 0.715], [0.300, 0.74], [0.296, 0.80]], { folds: 32, amp: () => 0.012, seg: 96, flatZ: 0.88 })),
 };
+
+// Four little fingers and a thumb; `tip` marks where the polish goes (see beauty.js)
+export const FINGERS = [
+  ...[-1.5, -0.5, 0.5, 1.5].map(i => ({ x: i * 0.034, y: -0.650 + Math.abs(i) * 0.008, z: -0.074, r: 0.0195, l: 0.045, rx: 0.10, rz: i * 0.13, tip: [i * 0.0395, -0.692 + Math.abs(i) * 0.009, -0.078] })),
+  { x: 0, y: -0.585, z: -0.128, r: 0.021, l: 0.03, rx: 0.75, rz: 0, tip: [0, -0.606, -0.150] },
+];
 
 const armGeo = kind => sharedGeo(`arm_${kind}`, () => {
   const path = [[0, 0.02, 0], [0, -0.20, 0.012], [0, -0.36, -0.004], [0, -0.53, -0.055]];
   if (kind === 'skin') {
     return mergeGeos([
-      taperTube(path, 0.078, t => 1 - 0.28 * t, { rad: 12 }),
-      ball(0.078, 0, -0.585, -0.068, 0.92, 1.1, 0.82), ball(0.034, 0, -0.565, -0.128, 0.9, 1.25, 1, 8), ball(0.078, 0, 0.02, 0),
+      taperTube(path, 0.078, t => 1 - 0.28 * t, { rad: 10, seg: 10 }),
+      ball(0.074, 0, -0.580, -0.066, 0.98, 1.0, 0.80, 12), ball(0.078, 0, 0.02, 0, 1, 1, 1, 10),
+      ...FINGERS.map(q => place(new THREE.CapsuleGeometry(q.r, q.l, 2, 6), q.x, q.y, q.z, q.rx, 0, q.rz)),
     ]);
   }
   if (kind === 'puff') {
-    const s = new THREE.SphereGeometry(0.155, 30, 18), p = s.attributes.position;
+    const s = new THREE.SphereGeometry(0.155, 24, 13), p = s.attributes.position;
     for (let i = 0; i < p.count; i++) { const a = Math.atan2(p.getX(i), p.getZ(i)), t = 1 - Math.abs(p.getY(i)) / 0.155, k = 1 + 0.05 * Math.cos(a * 9) * t; p.setXYZ(i, p.getX(i) * k, p.getY(i) * 0.9, p.getZ(i) * k); }
     s.computeVertexNormals();
     return place(weldNormals(s), 0, -0.05, 0);
@@ -556,7 +530,7 @@ const armGeo = kind => sharedGeo(`arm_${kind}`, () => {
 
 const legGeo = kind => sharedGeo(`leg_${kind}`, () => {
   const shoe = (w, h, l, y) => {
-    const s = new THREE.SphereGeometry(1, 20, 14), p = s.attributes.position;
+    const s = new THREE.SphereGeometry(1, 16, 11), p = s.attributes.position;
     for (let i = 0; i < p.count; i++) p.setY(i, Math.max(p.getY(i), -0.42));
     s.computeVertexNormals();
     return place(s, 0, y, -0.052, 0, 0, 0, w, h, l);
@@ -572,7 +546,7 @@ const legGeo = kind => sharedGeo(`leg_${kind}`, () => {
 });
 
 const capeGeo = () => sharedGeo('g_cape', () => {
-  const g = new THREE.PlaneGeometry(1, 1, 60, 16), p = g.attributes.position, uv = g.attributes.uv;
+  const g = new THREE.PlaneGeometry(1, 1, 48, 10), p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) {
     const u = p.getX(i) * 2, v = 0.5 - p.getY(i);
     const a = u * 1.42, r = 0.255 + 0.46 * Math.pow(v, 1.15) + 0.045 * v * Math.cos(a * 8);
@@ -654,7 +628,9 @@ export function buildGarment(body, style) {
     cape = new THREE.Group(); body.add(cape);
     const outer = clothMat(style.fabric, shirt, { side: THREE.BackSide });
     const lining = softMat(tint(shirt, '#ffd9a0', 0.55), { side: THREE.FrontSide, roughness: 0.6 });
+    cape.position.set(0, 1.49, 0.10); // hinged at the shoulders
     cape.add(new THREE.Mesh(capeGeo(), outer), new THREE.Mesh(capeGeo(), lining));
+    cape.children.forEach(m => m.position.set(0, -1.49, -0.10));
     const fur = new THREE.Mesh(sharedGeo('g_fur', () => {
       const puffs = [];
       for (let i = 0; i < 15; i++) { const a = ((i / 14) * 2 - 1) * 2.75; puffs.push(ball(0.072 + 0.008 * (i % 2), Math.sin(a) * 0.200, 1.515 - 0.03 * (1 - Math.cos(a)), Math.cos(a) * 0.170 + 0.012, 1, 0.92, 1, 10)); }
@@ -692,5 +668,6 @@ export function buildGarment(body, style) {
     return p;
   };
   const mkArm = limb(arms, armGeo, 0.268, 1.435), mkLeg = limb(legs, legGeo, 0.118, 0.78);
-  return { skin, cape, armOut, lArm: mkArm(-1), rArm: mkArm(1), lLeg: mkLeg(-1), rLeg: mkLeg(1) };
+  const hem = outfit === 'ballgown' ? { r: 0.85, y: 0.012 } : null; // how far a tilted hem reaches, so poses can keep it off the floor
+  return { skin, cape, armOut, hem, lArm: mkArm(-1), rArm: mkArm(1), lLeg: mkLeg(-1), rLeg: mkLeg(1) };
 }

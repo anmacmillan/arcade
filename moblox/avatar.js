@@ -2,7 +2,9 @@
 import * as THREE from './three.module.js';
 import { rnd } from './state.js';
 import { mergeGeos, place } from './geom.js';
-import { sharedGeo, softMat, getFaceTex, hairParts, bowGeo, buildHat, buildWings, buildGarment } from './couture.js';
+import { sharedGeo, softMat, hairParts, bowGeo, buildHat, buildWings, buildGarment } from './couture.js';
+import { getFaceTex, buildNails, buildJewels, buildAura } from './beauty.js';
+import { applyPose, blendLimbs, ground } from './poses.js';
 
 function makeNametagTex(name, rebirths = 0, isSister = false, boutique = false) {
   const c = document.createElement('canvas');
@@ -286,7 +288,10 @@ export function buildRobloxAvatar(style, eq = {}, opts = {}) {
   root.add(body);
 
   // Clothes, arms & legs
-  const { skin, cape, armOut, lArm, rArm, lLeg, rLeg } = buildGarment(body, style);
+  const { skin, cape, armOut, hem, lArm, rArm, lLeg, rLeg } = buildGarment(body, style);
+
+  const nails = [buildNails(style.nails), buildNails(style.nails)];
+  if (nails[0]) { lArm.add(nails[0]); rArm.add(nails[1]); }
 
   // Visible 3D Gears
   const speedCoil = makeCoilMesh(0xff3048); speedCoil.visible = eq.gear === 'speed'; rArm.add(speedCoil);
@@ -300,13 +305,13 @@ export function buildRobloxAvatar(style, eq = {}, opts = {}) {
   const headGrp = new THREE.Group();
   headGrp.position.y = 1.98; headGrp.scale.setScalar(HEAD_SCALE); body.add(headGrp);
   const head = new THREE.Mesh(sharedGeo('head', () => mergeGeos([
-    place(new THREE.SphereGeometry(0.35, 40, 28), 0, 0, 0, 0, 0, 0, 1.04, 1.02, 0.98),
+    place(new THREE.SphereGeometry(0.35, 30, 18), 0, 0, 0, 0, 0, 0, 1.04, 1.02, 0.98),
     place(new THREE.SphereGeometry(0.030, 14, 10), 0, -0.085, -0.325, 0, 0, 0, 1.1, 0.7, 0.9),
   ])), skin);
   headGrp.add(head);
-  const faceMat = softMat(0xffffff, { map: getFaceTex(), transparent: true, roughness: 0.35, depthWrite: false, envMapIntensity: 0.2 });
+  const faceMat = softMat(0xffffff, { map: getFaceTex(false, style), transparent: true, roughness: 0.35, depthWrite: false, envMapIntensity: 0.2 });
   headGrp.add(new THREE.Mesh(sharedGeo('face', () => place(
-    new THREE.SphereGeometry(0.356, 28, 20, Math.PI * 1.18, Math.PI * 0.64, Math.PI * 0.34, Math.PI * 0.48),
+    new THREE.SphereGeometry(0.356, 20, 15, Math.PI * 1.18, Math.PI * 0.64, Math.PI * 0.34, Math.PI * 0.48),
     0, 0, 0, 0, 0, 0, 1.04, 1.02, 0.98)), faceMat));
 
   // Hair (twin tails hang on their own pivots so they bounce)
@@ -324,6 +329,10 @@ export function buildRobloxAvatar(style, eq = {}, opts = {}) {
   });
   const hatGrp = buildHat(eq.hat, style.hair || '#ffd873');
   headGrp.add(hatGrp);
+  const jewels = buildJewels(style.jewel, style.outfit);
+  if (jewels) { headGrp.add(jewels.ears); body.add(jewels.neck); }
+  const aura = style.glow === 'sol' ? buildAura() : null;
+  if (aura) body.add(aura);
 
   // Painted wings
   let lWing = null, rWing = null;
@@ -360,7 +369,7 @@ export function buildRobloxAvatar(style, eq = {}, opts = {}) {
 
   const av = {
     root, body, headGrp, lLeg, rLeg, lArm, rArm, lWing, rWing, petGrp,
-    cape, tails, faceMat, armOut, blinkSeed: Math.random() * 4,
+    cape, tails, faceMat, armOut, hem, style, aura, blinkSeed: Math.random() * 4,
     gearMeshes: { speed: speedCoil, gravity: gravCoil, cola: colaCan, carpet: carpetMesh, grapple: grappleGun, balloons: balloonsMesh },
     nametagSprite,
     speechSprite,
@@ -398,7 +407,7 @@ export function buildRobloxAvatar(style, eq = {}, opts = {}) {
 /** Free the per-avatar GPU buffers (pets, gears, name tags). Sculpted parts are shared and stay cached. */
 export function disposeAvatar(av) {
   if (!av) return;
-  av.root.traverse(o => { if (o.isMesh && !o.geometry.userData.shared) o.geometry.dispose(); });
+  av.root.traverse(o => { if ((o.isMesh || o.isPoints) && !o.geometry.userData.shared) o.geometry.dispose(); });
   av.nametagSprite?.material.map?.dispose();
   av.speechSprite.material.map?.dispose();
 }
@@ -418,54 +427,26 @@ export function animateAvatar(av, st, dt, clock) {
   headGrp.position.y = 1.98 + (curS - HEAD_SCALE) * 0.32;
   headGrp.rotation.set(0, 0, 0);
   const blink = (clock + av.blinkSeed) % 3.6 < 0.13;
-  if (av.blinking !== blink) { av.blinking = blink; av.faceMat.map = getFaceTex(blink); }
+  if (av.blinking !== blink) { av.blinking = blink; av.faceMat.map = getFaceTex(blink, av.style); }
 
-  body.position.y = 0;
+  body.position.set(0, 0, 0);
   body.rotation.set(0, 0, 0);
+  body.scale.set(1, 1, 1);
+  lArm.scale.y = rArm.scale.y = 1;
 
-  if (st.emote === 'dance') {
-    const b = Math.sin(clock * 9), b2 = Math.cos(clock * 9);
-    body.position.y = Math.abs(b) * 0.22;
-    body.rotation.z = b * 0.16;
-    lArm.rotation.set(-1.6 + b * 0.8, 0, -0.4);
-    rArm.rotation.set(-1.6 - b * 0.8, 0, 0.4);
-    lLeg.rotation.set(b2 * 0.45, 0, 0);
-    rLeg.rotation.set(-b2 * 0.45, 0, 0);
-  } else if (st.emote === 'wave') {
-    lArm.rotation.set(0, 0, 0);
-    rArm.rotation.set(-2.6, 0, 0.25 + Math.sin(clock * 12) * 0.42);
-    lLeg.rotation.set(0, 0, 0);
-    rLeg.rotation.set(0, 0, 0);
-  } else if (st.emote === 'cheer') {
-    const hop = Math.abs(Math.sin(clock * 10));
-    body.position.y = hop * 0.38;
-    lArm.rotation.set(-2.85, 0, -0.25);
-    rArm.rotation.set(-2.85, 0, 0.25);
-    lLeg.rotation.set(0.2 * hop, 0, 0);
-    rLeg.rotation.set(-0.2 * hop, 0, 0);
-  } else if (st.emote === 'starPose') {
-    // Glamorous Dress-to-Impress runway pose (hip tilt, one arm raised sparkling!)
-    body.rotation.z = 0.08 * Math.sin(clock * 3);
-    body.rotation.y = Math.sin(clock * 2.5) * 0.22;
-    lArm.rotation.set(-0.15, 0, -0.95);
-    rArm.rotation.set(-0.25, 0, 2.55 + Math.sin(clock * 5) * 0.08);
-    headGrp.rotation.set(0, 0, -0.10);
-    lLeg.rotation.set(0.18, 0, -0.14);
-    rLeg.rotation.set(-0.14, 0, 0.14);
+  const hipOut = Math.max(armOut + 0.28, 0.62);
+  let wingExcite = 0;
+  let hairFlare = 0;
+
+  const pose = st.emote && applyPose(av, st.emote, st.emoteT ?? clock);
+  if (pose) {
+    wingExcite = pose.wing; hairFlare = pose.hair;
   } else if (st.emote === 'sit') {
     body.position.y = -0.34;
-    lLeg.rotation.set(-1.45, 0, -0.12);
-    rLeg.rotation.set(-1.45, 0, 0.12);
-    lArm.rotation.set(-0.35, 0, -0.18);
-    rArm.rotation.set(-0.35, 0, 0.18);
-  } else if (st.emote === 'flip') {
-    const p = Math.min(1, (st.emoteT || 0) / 0.72);
-    body.position.y = Math.sin(p * Math.PI) * 1.15;
-    body.rotation.x = -p * Math.PI * 2;
-    lArm.rotation.set(-2.2, 0, 0);
-    rArm.rotation.set(-2.2, 0, 0);
-    lLeg.rotation.set(0.4, 0, 0);
-    rLeg.rotation.set(0.4, 0, 0);
+    lLeg.rotation.set(1.38, 0, -0.12);
+    rLeg.rotation.set(1.38, 0, 0.12);
+    lArm.rotation.set(0.35, 0, -hipOut * 0.6);
+    rArm.rotation.set(0.35, 0, hipOut * 0.6);
   } else if (st.climbing) {
     const cl = Math.sin(clock * 14);
     lArm.rotation.set(-2.2 + cl * 0.7, 0, 0);
@@ -503,11 +484,18 @@ export function animateAvatar(av, st, dt, clock) {
       }
     }
   }
-  if (cape) cape.rotation.x = st.moving ? 0.16 + Math.sin((st.walkPh || 0) * 2) * 0.05 : Math.sin(clock * 1.6) * 0.018;
+  if (!pose) av.stance = null;
+  blendLimbs(av, !!pose, dt);
+  if (!pose && st.strut && st.moving && st.onGround) ground(av); // every catwalk step lands on the carpet, hems included
+  if (cape) cape.rotation.x = -(st.moving
+    ? 0.15 + Math.sin((st.walkPh || 0) * 2) * 0.05
+    : 0.02 + Math.sin(clock * 1.6) * 0.018 + hairFlare * 0.45);
   if (tails) for (const t of tails) {
     const s = t.userData.side;
-    t.rotation.z = s * (st.moving ? 0.16 + Math.sin((st.walkPh || 0) * 2 + 0.6) * 0.13 : Math.sin(clock * 1.8 + s) * 0.03);
-    t.rotation.x = st.moving ? 0.14 : 0;
+    t.rotation.z = s * (st.moving
+      ? 0.16 + Math.sin((st.walkPh || 0) * 2 + 0.6) * 0.13
+      : Math.sin(clock * 1.8 + s) * 0.03 + hairFlare * 0.85);
+    t.rotation.x = st.moving ? 0.14 : hairFlare * 0.25;
   }
 
   if (st.colaSipT > 0) rArm.rotation.set(-2.15, -0.4, 0);
@@ -522,13 +510,19 @@ export function animateAvatar(av, st, dt, clock) {
   }
 
   if (lWing && rWing) {
-    const flap = Math.sin(clock * (st.onGround ? 2.6 : 15)) * (st.onGround ? 0.14 : 0.55);
+    const wSpd = !st.onGround ? 15 : (2.6 + wingExcite * 9.5);
+    const wAmp = !st.onGround ? 0.55 : (0.14 + wingExcite * 0.28);
+    const flap = Math.sin(clock * wSpd) * wAmp;
     lWing.rotation.y = 0.24 + flap;
     rWing.rotation.y = -0.24 - flap;
   }
 
+  if (av.aura) { av.aura.rotation.y = clock * 0.9; av.aura.material.size = 0.16 + Math.sin(clock * 5) * 0.035; }
+
   if (petGrp) {
     petGrp.position.y = 1.94 + Math.sin(clock * 4.2) * 0.22;
+    // Clever pets give a posing model room, and dodge right out of the way of a star-flip
+    petGrp.position.x += ((st.emote === 'flip' ? 2.35 : pose ? 1.55 : 1.18) - petGrp.position.x) * Math.min(1, dt * 9);
     petGrp.rotation.y = Math.sin(clock * 1.6) * 0.35;
   }
 }

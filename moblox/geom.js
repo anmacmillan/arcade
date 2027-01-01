@@ -151,7 +151,7 @@ export function taperTube(pts, radius, taper, { seg = 18, rad = 9, flatZ = 1, sh
  * `amp(t)` = pleat depth (t 0 at hem, 1 at waist); `hem` lifts the hemline into scallops.
  */
 export function pleatedLathe(profile, { folds = 12, amp = () => 0, seg = 96, sharp = false, hem = 0, su = 4, sv = 1, flatZ = 1 } = {}) {
-  const smooth = new THREE.SplineCurve(profile.map(p => new THREE.Vector2(p[0], p[1]))).getPoints(profile.length * 3);
+  const smooth = new THREE.SplineCurve(profile.map(p => new THREE.Vector2(p[0], p[1]))).getPoints(profile.length * 2);
   const geo = new THREE.LatheGeometry(smooth, seg);
   const pos = geo.attributes.position, uv = geo.attributes.uv;
   const y0 = profile[0][1], y1 = profile[profile.length - 1][1];

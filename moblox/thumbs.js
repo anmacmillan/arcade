@@ -3,6 +3,7 @@
 // so there is no second WebGL context to exhaust on an iPad.
 import * as THREE from './three.module.js';
 import { buildRobloxAvatar, animateAvatar, buildPetMesh, disposeAvatar } from './avatar.js';
+import { buildManicureHand } from './beauty.js';
 
 const VIEWS = { //       look-at y, visible height, turn
   outfit: { y: 1.33, h: 2.94, yaw: Math.PI + 0.45 },
@@ -11,6 +12,8 @@ const VIEWS = { //       look-at y, visible height, turn
   wings:  { y: 1.36, h: 2.62, yaw: 0.30 },
   bust:   { y: 1.86, h: 1.45, yaw: Math.PI + 0.10 },
   pet:    { y: 0.02, h: 1.15, yaw: Math.PI + 0.45 },
+  face:   { y: 2.06, h: 0.92, yaw: Math.PI + 0.16 },
+  hand:   { y: 0.30, h: 2.06, yaw: 0, size: 420 },
 };
 
 export function createThumbs(renderer, getEnv) {
@@ -30,12 +33,13 @@ export function createThumbs(renderer, getEnv) {
   let queue = [];          // [{ key, spec, cb }]
   const out = document.createElement('canvas');
 
-  function render(spec, size = 200) {
+  function render(spec, size = VIEWS[spec.view].size || 200) {
     scene.environment = getEnv();
     const v = VIEWS[spec.view], pr = renderer.getPixelRatio(), dom = renderer.domElement;
     size = Math.min(size, dom.width, dom.height);
     let av = null, obj;
     if (spec.view === 'pet') { obj = buildPetMesh(spec.pet); obj.position.set(0, 0, 0); }
+    else if (spec.view === 'hand') obj = buildManicureHand(spec.style);
     else {
       av = buildRobloxAvatar(spec.style, spec.eq || {}, { showNametag: false });
       av.blinkSeed = 1;
@@ -56,7 +60,7 @@ export function createThumbs(renderer, getEnv) {
     renderer.setScissorTest(false);
     renderer.setViewport(0, 0, dom.width / pr, dom.height / pr);
     scene.remove(obj);
-    if (av) disposeAvatar(av); else obj.traverse(o => o.geometry?.dispose());
+    if (av) disposeAvatar(av); else obj.traverse(o => { if (!o.geometry?.userData.shared) o.geometry?.dispose(); });
     return out.toDataURL('image/jpeg', 0.88);
   }
 

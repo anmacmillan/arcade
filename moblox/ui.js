@@ -1,11 +1,12 @@
 // Moblox — Classic Roblox HUD, Leaderboard, Chat, 6-Slot Hotbar, Egg Hatchery, Tower HUD, Fashion Show & Shop
 import {
   SAVE, persist, PRESETS, CATALOG, EGGS, RARITY_META, EMOTES, QUICK_CHATS,
-  HAIRSTYLES, OUTFITS, FABRICS, SFX, audio, isMuted, toggleMute, isMusicOn, toggleMusic, startMusicIfEnabled, coinMult,
+  HAIRSTYLES, OUTFITS, FABRICS, MAKEUP, LASHES, NAILS, JEWELS, GLOWS, RANKS, myRank, vipOpen, SFX, audio, isMuted, toggleMute, isMusicOn, toggleMusic, startMusicIfEnabled, coinMult,
 } from './state.js';
 import { TOWER_MUTATORS } from './tower.js';
 import { themeMatch, showPets } from './fashion.js';
 import { makeFabricCanvas } from './couture.js';
+import { HOUSES, viewUrl } from './houses.js';
 
 const $ = id => document.getElementById(id);
 
@@ -97,6 +98,7 @@ export function createUI(actions) {
     { id: 'style',  icon: '👗', label: 'Style' },
     { id: 'fabric', icon: '🎨', label: 'Fabric' },
     { id: 'hair',   icon: '💇‍♀️', label: 'Hair' },
+    { id: 'beauty', icon: '💅', label: 'Beauty' },
     { id: 'wings',  icon: '🦋', label: 'Wings' },
     { id: 'crown',  icon: '👑', label: 'Crown' },
     { id: 'pet',    icon: '🐾', label: 'Pet' },
@@ -106,20 +108,30 @@ export function createUI(actions) {
     ['#78e8ff', 'Ice blue'], ['#5e60ce', 'Sapphire'], ['#4a1c78', 'Violet'], ['#341c54', 'Plum'], ['#1f3566', 'Navy'], ['#1d1f2b', 'Midnight'], ['#f4f4f8', 'Pearl'],
   ];
   const HAIR_COLOURS = [['#ffd873', 'Golden'], ['#6b4228', 'Chestnut'], ['#1d1828', 'Raven'], ['#d9534f', 'Ginger'], ['#ff85d8', 'Pink'], ['#78e8ff', 'Blue'], ['#f5f5f5', 'Silver']];
-  let wardrobeOpen = false, wardrobeTab = 'style', builtTab = null;
+  let wardrobeOpen = false, wardrobeTab = 'style', beautyPart = 'makeup', builtTab = null, boothOpen = false;
   let show = null; // latest { fState, style, eq, podiumInfo }
   let rectCache = null, rectAt = 0, themeB = 0;
   const slotPics = new Map(); // last picture shown in each card, so recolouring never flashes blank
   const fabricPics = new Map();
   const nameOf = (list, id) => list.find(i => i.id === id)?.name || id;
 
-  function setWardrobe(open, tab) {
+  function setWardrobe(open, tab, part) {
     wardrobeOpen = open;
     if (tab) wardrobeTab = tab;
+    if (part) beautyPart = part;
     if (!open) builtTab = null;
   }
+  function setBooth(on) { boothOpen = on; if (on) setPolaroids([]); }
 
   const clockText = secs => { const t = Math.max(0, Math.ceil(secs)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+
+  const timeText = f => (f.preview ? 'Preview' : f.freeRoam ? '🕊️ No rush' : clockText(f.timer));
+  /** Career chip: rank, stars and the bar towards the next Fashion House. */
+  function rankChip() {
+    const r = myRank(), next = RANKS[r.n], st = SAVE.fashionStars, pct = next ? Math.round(((st - r.at) / (next.at - r.at)) * 100) : 100;
+    return `<div class="rkChip ${next ? '' : 'top'}" title="${next ? `${next.at - st} ★ to ${next.name}` : 'Top Model!'}"><span class="rkName">${r.emoji} ${r.name}</span><span class="rkBar"><i style="width:${pct}%"></i></span><span class="rkStars">${st}${next ? ` / ${next.at}` : ''} ★</span></div>`;
+  }
+  const starsFor = item => RANKS[(item.vip || item.rank) - 1].at;
 
   function renderFashionUI(fState, style, eq, podiumInfo = null) {
     show = { fState, style, eq, podiumInfo };
@@ -127,15 +139,16 @@ export function createUI(actions) {
     const cur = fState.contestants[fState.walkIdx];
     const view = fState.phase === 'podium' ? 'podium'
       : fState.phase === 'runway' ? (cur?.isMe ? 'strut' : 'judge')
-      : wardrobeOpen ? 'studio' : 'walk';
+      : wardrobeOpen ? 'studio' : boothOpen ? 'booth' : 'walk';
     document.body.dataset.salon = view;
     renderThemeCard(view, cur);
     $('fashionWardrobe').classList.toggle('hidden', view !== 'studio');
     $('studioSpin').classList.toggle('hidden', view !== 'studio');
-    $('fashionRunwayBar').classList.toggle('hidden', fState.phase !== 'runway');
+    $('fashionRunwayBar').classList.toggle('hidden', fState.phase !== 'runway' && view !== 'booth');
     $('fashionPodiumBox').classList.toggle('hidden', view !== 'podium');
     if (view === 'studio') renderWardrobe();
     else if (fState.phase === 'runway') renderRunwayBar(cur);
+    else if (view === 'booth') renderBoothBar();
     else if (view === 'podium' && podiumInfo) renderPodium(podiumInfo);
   }
 
@@ -149,6 +162,7 @@ export function createUI(actions) {
         ['outfit', escapeHtml(or(OUTFITS, th.outfits))],
         ['wings', escapeHtml(or(CATALOG.wings, th.wings))],
         ['crown', escapeHtml(or(CATALOG.hats, th.hats))],
+        ['beauty', 'Makeup or nails'],
         ['pet', 'Any pet'],
       ];
       const n = Object.values(m).filter(Boolean).length;
@@ -157,13 +171,18 @@ export function createUI(actions) {
         <div class="tcName">${escapeHtml(th.name)}</div>
         <div class="tcHint">${escapeHtml(th.hint)}</div>
         <ul class="tcList">${rows.map(([k, t]) => `<li class="${m[k] ? 'ok' : ''}"><b>${m[k] ? '✓' : ''}</b><span>${t}</span></li>`).join('')}</ul>
-        <div class="tcFoot"><span class="tcStars">${'★'.repeat(n)}<em>${'★'.repeat(5 - n)}</em></span><span class="tcTime">${clockText(fState.timer)}</span></div>`;
+        <div class="tcFoot"><span class="tcStars">${'★'.repeat(n)}<em>${'★'.repeat(6 - n)}</em></span><span class="tcTime">${timeText(fState)}</span></div>${rankChip()}`;
     } else if (view === 'walk') {
+      const pv = fState.preview;
       bar.innerHTML = `
-        <div class="tcName">${escapeHtml(th.name)} <span class="tcTime">${clockText(fState.timer)}</span></div>
-        <div class="tcBtns"><button class="bqBtn" id="openWardrobeBtn" type="button">👗 Dress up</button><button class="bqBtn go" id="quickWalkBtn" type="button">✨ Walk runway ▶</button></div>`;
+        <div class="tcTop"><span class="tcName">${escapeHtml(th.name)}</span><span class="tcTime">${timeText(fState)}</span>${rankChip()}</div>
+        <div class="tcBtns"><button class="bqBtn" id="openWardrobeBtn" type="button">👗 Dress up</button>${pv ? '' : `<button class="bqBtn ${fState.freeRoam ? 'lit' : ''}" id="freeRoamBtn" type="button" aria-pressed="${fState.freeRoam}">🕊️ Free Roam</button>`}<button class="bqBtn" id="housesBtn" type="button">🏛️ Houses</button>${pv ? '<button class="bqBtn go" id="endPreviewBtn" type="button">↩ End preview</button>' : '<button class="bqBtn go" id="quickWalkBtn" type="button">✨ Walk runway ▶</button>'}</div>`;
       $('openWardrobeBtn').onclick = () => { audio(); actions.onWardrobe(true, wardrobeTab); };
-      $('quickWalkBtn').onclick = () => { audio(); actions.onFashionWalk(); };
+      $('housesBtn').onclick = () => { audio(); showHouses(true); };
+      if (pv) $('endPreviewBtn').onclick = () => { audio(); actions.onVisitHouse(SAVE.fashionHouse); };
+      else { $('freeRoamBtn').onclick = () => { audio(); actions.onFreeRoam(); }; $('quickWalkBtn').onclick = () => { audio(); actions.onFashionWalk(); }; }
+    } else if (view === 'booth') {
+      bar.innerHTML = `<div class="tcName">📸 Selfie Booth</div><div class="tcHint">Pick a pose and smile! <span class="tcTime">${timeText(fState)}</span></div>`;
     } else {
       bar.innerHTML = `<div class="tcName">${escapeHtml(th.name)}</div>${view === 'podium' ? '' : `<div class="tcHint">${cur?.isMe ? 'Your moment on the catwalk' : `Now modelling: ${escapeHtml(cur?.name || '')}`}</div>`}`;
     }
@@ -177,32 +196,43 @@ export function createUI(actions) {
 
   /** What each picture card should photograph. */
   function photoFor(tab, id, style, eq) {
-    if (id === 'none') return null;
+    if (id === 'none' && tab !== 'makeup') return null;
     const look = [style.shirt, style.fabric, style.pants, style.skin, style.hair].join();
     if (tab === 'style') return [`o|${id}|${look}|${style.hairstyle}`, { view: 'outfit', style: { ...style, outfit: id } }];
     if (tab === 'hair') return [`h|${id}|${look}|${style.outfit}`, { view: 'head', style: { ...style, hairstyle: id } }];
     if (tab === 'wings') return [`w|${id}|${look}|${style.outfit}|${style.hairstyle}`, { view: 'wings', style, eq: { wings: id } }];
     if (tab === 'crown') return [`c|${id}|${look}|${style.outfit}|${style.hairstyle}`, { view: 'hat', style, eq: { hat: id } }];
+    if (tab === 'makeup') return [`m|${id}|${look}|${style.hairstyle}|${style.lashes}`, { view: 'face', style: { ...style, makeup: id } }];
+    if (tab === 'lashes') return [`l|${id}|${look}|${style.hairstyle}|${style.makeup}`, { view: 'face', style: { ...style, lashes: id } }];
+    if (tab === 'jewels') return [`j|${id}|${look}|${style.hairstyle}|${style.outfit}|${style.makeup}`, { view: 'bust', style: { ...style, jewels: id } }];
+    if (tab === 'hand') return [`n|${style.nails}|${style.skin}|${style.shirt}`, { view: 'hand', style }];
     return [`p|${id}`, { view: 'pet', pet: id }];
   }
 
+  const lockTag = it => (vipOpen(it) ? (it.vip ? '<span class="wVip">VIP</span>' : '') : `<span class="wLock">🔒 ${starsFor(it)} ★</span>`);
   const card = (kind, tab, it) => `
-    <button class="wCard" data-kind="${kind}" data-val="${it.id}" type="button">
-      <span class="wPic" data-slot="${tab}|${it.id}">${it.id === 'none' ? '<span class="wNone">None</span>' : `<span class="wWait">${it.emoji}</span>`}</span>
+    <button class="wCard ${vipOpen(it) ? '' : 'locked'}" data-kind="${kind}" data-val="${it.id}" type="button">
+      <span class="wPic" data-slot="${tab}|${it.id}">${it.id === 'none' && tab !== 'makeup' ? '<span class="wNone">None</span>' : `<span class="wWait">${it.emoji}</span>`}</span>${lockTag(it)}
       <span class="wName">${it.id === 'none' ? it.name : `${it.emoji} ${escapeHtml(it.name)}`}</span>
     </button>`;
+  const polish = it => `<button class="wNail" data-kind="nails" data-val="${it.id}" type="button"><i class="${it.glitter ? 'glit' : it.chrome ? 'chrome' : ''}" style="--n:${it.cols.length > 1 ? `linear-gradient(90deg, ${it.cols.join(',')})` : it.tip ? `linear-gradient(${it.tip} 30%, ${it.cols[0]} 36%)` : it.cols[0]}"></i><span>${escapeHtml(it.name)}</span></button>`;
   const gems = (title, kind, cols) => `
     <h3 class="wSec">${title}</h3>
     <div class="wGems">${cols.map(([c, n]) => `<button class="wGem" data-kind="${kind}" data-val="${c}" style="--g:${c}" title="${n}" aria-label="${n}" type="button"></button>`).join('')}</div>`;
 
   function panelHtml(tab) {
-    const grid = (kind, list) => `<div class="wGrid">${list.map(it => card(kind, tab, it)).join('')}</div>`;
+    const grid = (kind, list, t = tab, cls = '') => `<div class="wGrid ${cls}">${list.map(it => card(kind, t, it)).join('')}</div>`;
+    if (tab === 'beauty') {
+      const seg = `<div class="wSeg" role="tablist">${[['makeup', '💄 Makeup'], ['nails', '💅 Nail Bar']].map(([id, l]) => `<button class="${beautyPart === id ? 'on' : ''}" data-part="${id}" type="button">${l}</button>`).join('')}</div>`;
+      if (beautyPart === 'nails') return `${seg}<div class="wHand"><span class="wPic" data-slot="hand|now"><span class="wWait">💅</span></span><span class="wHandLbl" id="handLbl"></span></div><h3 class="wSec">Choose a polish</h3><div class="wNails">${NAILS.map(polish).join('')}</div>`;
+      return `${seg}${grid('makeup', MAKEUP, 'makeup')}<h3 class="wSec">Lashes &amp; sparkle</h3>${grid('lashes', LASHES, 'lashes')}`;
+    }
     if (tab === 'style') return grid('outfit', OUTFITS) + gems('Colour', 'shirt', DRESS_COLOURS);
     if (tab === 'fabric') return `<div class="wGrid">${FABRICS.map(it => `
-        <button class="wCard cloth" data-kind="fabric" data-val="${it.id}" type="button"><span class="wPic" data-cloth="${it.id}"></span><span class="wName">${it.emoji} ${escapeHtml(it.name)}</span></button>`).join('')}</div>` + gems('Colour', 'shirt', DRESS_COLOURS);
+        <button class="wCard cloth ${vipOpen(it) ? '' : 'locked'}" data-kind="fabric" data-val="${it.id}" type="button"><span class="wPic" data-cloth="${it.id}"></span>${lockTag(it)}<span class="wName">${it.emoji} ${escapeHtml(it.name)}</span></button>`).join('')}</div>` + gems('Colour', 'shirt', DRESS_COLOURS);
     if (tab === 'hair') return grid('hairstyle', HAIRSTYLES) + gems('Hair colour', 'hair', HAIR_COLOURS);
     if (tab === 'wings') return grid('wings', CATALOG.wings);
-    if (tab === 'crown') return grid('hat', CATALOG.hats);
+    if (tab === 'crown') return grid('hat', CATALOG.hats) + '<h3 class="wSec">Jewels</h3>' + grid('jewels', JEWELS, 'jewels') + `<h3 class="wSec">Couture Glow</h3><div class="wSeg">${GLOWS.map(g => `<button class="${vipOpen(g) ? '' : 'locked'}" data-kind="glow" data-val="${g.id}" type="button">${g.emoji} ${g.name}${vipOpen(g) ? '' : ` 🔒 ${starsFor(g)} ★`}</button>`).join('')}</div>`;
     return grid('pet', showPets(SAVE.owned.pets));
   }
 
@@ -217,10 +247,15 @@ export function createUI(actions) {
       $('closeWardrobeBtn').onclick = () => { audio(); actions.onWardrobe(false); };
       $('surpriseBtn').onclick = () => { audio(); actions.onFashionSurprise(); };
       $('walkRunwayBtn').onclick = () => { audio(); actions.onFashionWalk(); };
-      box.querySelectorAll('.wTab').forEach(b => b.onclick = () => { audio(); SFX.chat(); wardrobeTab = b.dataset.tab; actions.onStudioTab(wardrobeTab); renderWardrobe(); });
+      box.querySelectorAll('.wTab').forEach(b => b.onclick = () => { audio(); SFX.chat(); wardrobeTab = b.dataset.tab; actions.onStudioTab(wardrobeTab, beautyPart); renderWardrobe(); });
       $('wPanel').onclick = e => {
-        const b = e.target.closest('[data-kind]');
-        if (b) { audio(); actions.onFashionPick(b.dataset.kind, b.dataset.val); }
+        const part = e.target.closest('[data-part]'), b = e.target.closest('[data-kind]');
+        if (part) { audio(); SFX.chat(); beautyPart = part.dataset.part; builtTab = null; actions.onStudioTab('beauty', beautyPart); renderWardrobe(); return; }
+        if (!b) return;
+        audio();
+        const list = { wings: CATALOG.wings, hat: CATALOG.hats, fabric: FABRICS, makeup: MAKEUP, jewels: JEWELS, glow: GLOWS }[b.dataset.kind], it = list?.find(i => i.id === b.dataset.val);
+        if (it && !vipOpen(it)) { SFX.oof(); popText(`🔒 ${RANKS[it.vip - 1].name}: ${starsFor(it)} ★`, true); return; }
+        actions.onFashionPick(b.dataset.kind, b.dataset.val);
       };
     }
     const panel = $('wPanel'), { style, eq } = show;
@@ -232,7 +267,8 @@ export function createUI(actions) {
       box.querySelectorAll('.wTab').forEach(t => { const on = t.dataset.tab === wardrobeTab; t.classList.toggle('on', on); t.setAttribute('aria-selected', on); });
     }
     // Ticks
-    const worn = { outfit: style.outfit || 'skirt', fabric: style.fabric || 'satin', shirt: style.shirt, hairstyle: style.hairstyle || 'ponytails', hair: style.hair, wings: eq.wings, hat: eq.hat, pet: eq.pet };
+    const worn = { outfit: style.outfit || 'skirt', fabric: style.fabric || 'satin', shirt: style.shirt, hairstyle: style.hairstyle || 'ponytails', hair: style.hair, wings: eq.wings, hat: eq.hat, pet: eq.pet, makeup: style.makeup || 'none', lashes: style.lashes || 'soft', nails: style.nails || 'none', jewels: style.jewels || 'none', glow: style.glow || 'none' };
+    if ($('handLbl')) $('handLbl').textContent = nameOf(NAILS, worn.nails);
     panel.querySelectorAll('[data-kind]').forEach(b => b.classList.toggle('on', worn[b.dataset.kind] === b.dataset.val));
     // Pictures: real cloth & real 3D try-ons
     panel.querySelectorAll('[data-cloth]').forEach(p => { p.style.backgroundImage = `url(${fabricPic(p.dataset.cloth, style.shirt)})`; });
@@ -248,24 +284,36 @@ export function createUI(actions) {
     });
   }
 
+  const POSES = [['starPose', '✨ Star pose'], ['dance', '💃 Dance'], ['twirl', '🌀 Twirl'], ['wave', '👋 Wave'], ['flip', '🤸 Flip']];
+  const poseBtns = POSES.map(([id, l]) => `<button class="bqBtn" data-fpose="${id}" type="button">${l}</button>`).join('');
+  const camPill = () => `<button class="camPill" id="camPill" type="button" title="Change camera">🎥 Cam: <b>${actions.camMode()}</b></button>`;
+  const wirePoses = bar => {
+    bar.querySelectorAll('[data-fpose]').forEach(b => b.onclick = () => { audio(); actions.onFashionPose(b.dataset.fpose); });
+    const c = $('camPill'); if (c) c.onclick = () => { audio(); c.querySelector('b').textContent = actions.onCamMode(); };
+  };
+  function renderBoothBar() {
+    const bar = $('fashionRunwayBar');
+    bar.innerHTML = `<div class="rwLbl">Strike a pose! <small>The camera clicks at the best moment</small></div><div class="rwRow">${poseBtns}<button class="bqBtn go" id="leaveBoothBtn" type="button">Leave ▶</button></div>`;
+    wirePoses(bar); $('leaveBoothBtn').onclick = () => { audio(); actions.onLeaveBooth(); };
+  }
+  function setPolaroids(list) { $('polaroids').innerHTML = list.map((u, i) => `<figure style="--r:${[-5, 4, -3, 6][i % 4]}deg"><img src="${u}" alt="Photo ${i + 1}"></figure>`).join(''); }
+
   function renderRunwayBar(cur) {
     const bar = $('fashionRunwayBar');
     if (cur?.isMe) {
       bar.innerHTML = `
-        <div class="rwLbl">Strut your stuff! <small>Strike a pose for bonus stars</small></div>
+        <div class="rwLbl">Strut your stuff! <small>Every new pose wins points</small>${camPill()}</div>
         <div class="rwRow">
-          <button class="bqBtn" data-fpose="starPose" type="button">✨ Star pose</button>
-          <button class="bqBtn" data-fpose="dance" type="button">💃 Dance</button>
-          <button class="bqBtn" data-fpose="wave" type="button">👋 Wave</button>
-          <button class="bqBtn" data-fpose="flip" type="button">🤸 Flip</button>
+          ${poseBtns}
           <button class="bqBtn go" id="doneWalkBtn" type="button">Done ▶</button>
         </div>`;
-      bar.querySelectorAll('[data-fpose]').forEach(b => b.onclick = () => { audio(); actions.onFashionPose(b.dataset.fpose); });
+      wirePoses(bar);
       $('doneWalkBtn').onclick = () => { audio(); actions.onFashionNextWalker(); };
     } else if (cur) {
       bar.innerHTML = `
-        <div class="rwLbl">You’re the judge! <small>How well does ${escapeHtml(cur.name)} suit the theme?</small></div>
+        <div class="rwLbl">You’re the judge! <small>How well does ${escapeHtml(cur.name)} suit the theme?</small>${camPill()}</div>
         <div class="rwRow stars" id="voteRow">${[1, 2, 3, 4, 5].map(n => `<button class="voteStar" data-vote="${n}" type="button" aria-label="${n} star${n > 1 ? 's' : ''}">★</button>`).join('')}</div>`;
+      wirePoses(bar);
       const row = $('voteRow'), light = n => row.querySelectorAll('[data-vote]').forEach(b => b.classList.toggle('lit', Number(b.dataset.vote) <= n));
       row.onpointerover = e => { const b = e.target.closest('[data-vote]'); if (b) light(Number(b.dataset.vote)); };
       row.onpointerleave = () => light(0);
@@ -286,20 +334,52 @@ export function createUI(actions) {
     const praise = ['You won the show!', 'So close! Second place!', 'Third place, lovely look!', 'Great style! Try again?'][Math.min(info.myPlace - 1, 3)];
     $('fashionPodiumBox').innerHTML = `
       <h2>${praise}</h2>
-      ${info.gained ? `<p class="pdPrize">Your prize: +${info.gained} 🪙</p>` : ''}
+      ${info.stars ? `<div class="pdStars"><b>+${info.total} ★</b><span>Show ${info.stars.show} · Place ${info.stars.place} · Theme ${info.stars.theme}</span><span>+${info.gained} 🪙</span></div>${rankChip()}` : ''}
       <div class="pdList">${info.ranked.map((c, i) => `
         <div class="pdRow ${c.isMe ? 'me' : ''}"><span class="pdMedal">${medals[i] || '✨'}</span><span class="pdName">${escapeHtml(c.name)}</span><span class="pdScore">★ ${c.score.toFixed(1)}</span></div>`).join('')}</div>
       <button class="bqBtn go" id="nextFashionBtn" type="button">👗 Next theme ▶</button>
-      <button class="bqBtn" id="exitFashionBtn" type="button">🌈 Back to the obby</button>`;
+      <div class="pdRowBtns"><button class="bqBtn" id="podiumHousesBtn" type="button">🏛️ Houses</button><button class="bqBtn" id="exitFashionBtn" type="button">🌈 Obby</button></div>`;
+    $('podiumHousesBtn').onclick = () => { audio(); showHouses(true); };
     $('nextFashionBtn').onclick = () => { audio(); actions.onFashionNextRound(); };
     $('exitFashionBtn').onclick = () => { audio(); actions.onToggleFashion(); };
   }
 
+  /* -------- Fashion Houses & career -------- */
+  function showHouses(on) {
+    const m = $('housesModal');
+    m.classList.toggle('hidden', !on);
+    if (!on || !show) return;
+    const f = show.fState, r = myRank();
+    $('housesCard').innerHTML = `
+      <header class="hsHead"><div><h2>The Fashion Houses</h2><p>Earn stars in every show to open the next one.</p></div>${rankChip()}<button class="wClose" id="closeHousesBtn" type="button" aria-label="Close">✕</button></header>
+      <div class="hsGrid">${HOUSES.map(h => {
+        const open = r.n >= h.rank, here = f.houseId === h.id, need = RANKS[h.rank - 1];
+        return `<article class="hsCard ${open ? '' : 'locked'} ${here ? 'here' : ''}">
+          <div class="hsPic" style="background-image:url(${viewUrl(h.id)})">${open ? '' : `<span class="hsLock">🔒 ${need.at} ★</span>`}${here ? '<span class="hsHere">You are here</span>' : ''}</div>
+          <h3>${h.emoji} ${escapeHtml(h.name)}</h3><p class="hsCity">${escapeHtml(h.city)} · ${need.emoji} ${need.name}</p><p>${escapeHtml(h.blurb)}</p>
+          <button class="bqBtn ${open && !here ? 'go' : ''}" data-house="${h.id}" type="button" ${here ? 'disabled' : ''}>${here ? 'Here now' : open ? 'Visit ▶' : '👀 Try preview'}</button>
+        </article>`; }).join('')}</div>
+      <p class="hsNext">${RANKS[r.n] ? `Next: ${RANKS[r.n].emoji} ${RANKS[r.n].name} at ${RANKS[r.n].at} ★ opens ${escapeHtml(RANKS[r.n].perk)}` : '👑 Top Model: every house, every VIP treat, and double show coins!'}</p>`;
+    $('closeHousesBtn').onclick = () => { audio(); showHouses(false); };
+    $('housesCard').querySelectorAll('[data-house]').forEach(b => b.onclick = () => { audio(); showHouses(false); actions.onVisitHouse(b.dataset.house); });
+  }
+  function showRankUp(rank) {
+    const h = HOUSES.find(x => x.rank === rank.n);
+    $('rankModal').classList.remove('hidden');
+    $('rankCard').innerHTML = `<div class="rkEmoji">${rank.emoji}</div><p class="tcKicker">You have been promoted!</p><h2>${rank.name}</h2><p>${escapeHtml(rank.perk)}</p>
+      ${h ? `<div class="hsPic" style="background-image:url(${viewUrl(h.id)})"></div><button class="bqBtn go" id="rankVisitBtn" type="button">Visit ${escapeHtml(h.name)} ▶</button>` : ''}<button class="bqBtn" id="rankLaterBtn" type="button">${h ? 'Later' : 'Amazing!'}</button>`;
+    const close = () => $('rankModal').classList.add('hidden');
+    $('rankLaterBtn').onclick = () => { audio(); close(); };
+    if (h) $('rankVisitBtn').onclick = () => { audio(); close(); actions.onVisitHouse(h.id); };
+  }
+  /** Is a full-screen panel covering the game? (the clock waits while it is) */
+  const panelOpen = () => ['housesModal', 'rankModal', 'shopModal', 'eggModal'].some(id => !$(id).classList.contains('hidden'));
+
   function updateFashionTimer(fState) {
     const el = fState.phase === 'dress' && $('fashionThemeBar').querySelector('.tcTime');
     if (!el) return;
-    const t = clockText(fState.timer);
-    if (el.textContent !== t) { el.textContent = t; el.classList.toggle('hurry', fState.timer < 20); }
+    const t = timeText(fState);
+    if (el.textContent !== t) { el.textContent = t; el.classList.toggle('hurry', fState.timer < 20 && !fState.freeRoam && !fState.preview); }
   }
 
   /** The clear part of the screen between HUD panels: the salon camera centres the model here. */
@@ -320,7 +400,7 @@ export function createUI(actions) {
         spin.style.left = `${(r.l + r.r) / 2}px`; spin.style.bottom = `${H - r.b + 4}px`;
         r.b -= 50;
       }
-    } else if (view === 'strut' || view === 'judge') { r.t = theme.bottom + 4; r.b = box('fashionRunwayBar').top - 8; }
+    } else if (view === 'strut' || view === 'judge' || view === 'booth') { r.t = theme.bottom + 4; r.b = box('fashionRunwayBar').top - 8; }
     return (rectCache = r);
   }
 
@@ -519,7 +599,7 @@ export function createUI(actions) {
          </div>` +
         makeChoice('Hairstyle (Free!)', 'hairstyle', HAIRSTYLES) +
         makeChoice('Outfit Style (Free!)', 'outfit', OUTFITS) +
-        makeChoice('Couture Fabric (Free!)', 'fabric', FABRICS) +
+        makeChoice('Couture Fabric (Free!)', 'fabric', FABRICS.filter(vipOpen)) +
         makeSwatches('Outfit Colour', 'shirt', ['#ff6ab5', '#1ed2c5', '#4a1c78', '#ffb830', '#ff4d6d', '#5e60ce', '#32d583', '#1d1f2b']) +
         makeSwatches('Pants', 'pants', ['#6847b8', '#274c9c', '#171224', '#1f3566', '#ff85a2', '#2b9348', '#f4f4f8']) +
         makeSwatches('Hair Colour', 'hair', ['#ffd873', '#6b4228', '#1d1828', '#d9534f', '#ff85d8', '#78e8ff', '#f5f5f5']) +
@@ -581,7 +661,7 @@ export function createUI(actions) {
     }
 
     const eqKey = activeTab === 'pets' ? 'pet' : activeTab === 'hats' ? 'hat' : activeTab === 'trails' ? 'trail' : activeTab === 'gear' ? 'gear' : 'wings';
-    body.innerHTML = prefixHtml + `<div class="shopGrid">${CATALOG[activeTab].map(it => {
+    body.innerHTML = prefixHtml + `<div class="shopGrid">${CATALOG[activeTab].filter(it => !it.vip).map(it => {
       const owned = SAVE.owned[activeTab].includes(it.id);
       const eq = SAVE.eq[eqKey] === it.id;
       const rMeta = it.rarity ? RARITY_META[it.rarity] : null;
@@ -715,8 +795,17 @@ export function createUI(actions) {
     updateHud,
     updateEventBar,
     updateTowerHud,
+    setActiveFashionPose(id) {
+      $('fashionRunwayBar')?.querySelectorAll('[data-fpose]').forEach(b => b.classList.toggle('lit', !!id && b.dataset.fpose === id));
+    },
     renderFashionUI,
     setWardrobe,
+    setBooth,
+    setPolaroids,
+    showHouses,
+    showRankUp,
+    panelOpen,
+    showWing(name) { showBanner(name, 1.7); },
     getStageRect,
     getThemeBottom,
     updateFashionTimer,
